@@ -168,6 +168,13 @@ body[data-stage="night"]{--bgimg:url(assets/bg-night.webp)}
  .tile.shop .tname{font-size:calc(6.9px * var(--boardZoom,1.9) / 1.35)}
 }
 </style>
+
+<style>
+/* 背景画像は盤面(#board)の1枚だけ。ページ全体と盤面外枠には敷かない（ダブり防止） */
+body{background:linear-gradient(180deg,#141a33,#1b2340 45%,#241038)!important}
+#boardWrap{background:linear-gradient(180deg,#20264a,#171c38)!important}
+#board{background:var(--bgimg) center/cover no-repeat!important}
+</style>
 </head><body>
 <header><b>🎲 星屑タウン</b><span id="conn">待機中</span></header>
 <main>
