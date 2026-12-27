@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>SCOUT（スカウト） | ゲームROOM405</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:#faf5e9;color:#3b362b;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 8%,rgba(233,180,76,.25) 0 90px,transparent 91px),radial-gradient(circle at 88% 18%,rgba(140,175,140,.22) 0 110px,transparent 111px),radial-gradient(circle at 80% 92%,rgba(199,62,46,.10) 0 80px,transparent 81px)}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;flex-wrap:wrap;position:relative}
+header h1{font-size:24px;margin:0;color:#c73e2e}
+header .sub{font-size:12px;color:#7a7263}
+#conn{margin-left:auto;font-size:12px;background:#fffdf7;border:1px solid #e3d7bd;border-radius:999px;padding:4px 10px}
+main{max-width:1080px;margin:0 auto;padding:0 12px 40px;position:relative}
+.card{background:#fffdf7;border:1px solid #e8dfc8;border-radius:18px;padding:16px;box-shadow:0 4px 18px rgba(120,100,40,.10)}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:700;background:#7fa37a;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+button.red{background:#c73e2e}
+button.sub{background:#e9b44c;color:#4a3a10}
+button.ghostbtn{background:#fff;color:#55503f;border:1px solid #ddd2b8;box-shadow:none}
+input{font-family:inherit;font-size:16px;padding:10px 12px;border:1px solid #d8cdb0;border-radius:12px;background:#fff}
+.hidden{display:none!important}
+#home{max-width:480px;margin:24px auto}
+#home label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+#home input{width:100%}
+#home .row{display:flex;gap:8px;margin-top:10px}
+#home .row input{flex:1;text-transform:uppercase}
+#createBtn{width:100%;margin-top:18px;font-size:17px;padding:13px}
+.note{font-size:12.5px;color:#7a7263;line-height:1.7}
+#status{font-size:13px;color:#b03a2a;min-height:18px;margin-top:10px}
+#roomHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;color:#7a7263}
+#roomCode{font-size:22px;font-weight:800;letter-spacing:.16em;color:#c73e2e}
+body.playing header,body.orient header{padding:6px 16px}
+body.playing header h1,body.orient header h1{font-size:18px}
+body.playing header .sub,body.orient header .sub{display:none}
+body.playing #roomHead,body.orient #roomHead{justify-content:flex-end;margin-bottom:4px;font-size:11px}
+body.playing #roomCode,body.orient #roomCode{font-size:14px}
+body.playing #roomHead button,body.orient #roomHead button{padding:4px 10px;font-size:11px}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+@media(max-width:900px){#layout{grid-template-columns:1fr}}
+#table{background:repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 3px,transparent 3px 6px),radial-gradient(ellipse at 50% 42%,#8e2434,#6d1626 58%,#4c0d1a);border:12px solid #5a3220;border-radius:26px;box-shadow:inset 0 0 0 3px #c9a227,inset 0 0 0 6px rgba(90,50,32,.85),inset 0 0 52px rgba(0,0,0,.45),0 8px 22px rgba(90,40,20,.32);padding:10px;display:grid;gap:6px;grid-template-areas:". top ." "left center right" ". bottom .";grid-template-columns:minmax(74px,.72fr) minmax(0,1.7fr) minmax(74px,.72fr);grid-template-rows:auto minmax(150px,auto) auto;align-items:center;transition:filter .4s}
+body.lobby #table{filter:saturate(.45) brightness(1.06)}
+body.playing #table{box-shadow:inset 0 0 0 3px #e9b44c,inset 0 0 0 6px rgba(90,50,32,.85),inset 0 0 52px rgba(0,0,0,.45),0 0 0 3px #e9b44c,0 8px 22px rgba(90,40,20,.32)}
+#seatTop{grid-area:top;display:flex;gap:8px;justify-content:center}
+#seatLeft{grid-area:left}#seatRight{grid-area:right}#seatBottom{grid-area:bottom}
+.seat{text-align:center;color:#fff;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 6px;border-radius:14px;min-width:0}
+body:not(.lobby) .seat.empty{visibility:hidden}
+.seat.empty{border:2px dashed rgba(255,255,255,.35);color:rgba(255,255,255,.55);font-size:12px;font-weight:700;min-height:56px;width:100%}
+.seat.turn{background:rgba(233,180,76,.28);box-shadow:0 0 0 3px #e9b44c,0 0 18px rgba(233,180,76,.8)}
+.seat .nm{font-weight:800;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.5);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.me .nm{color:#ffe9a8}
+.seat .backs{display:flex;justify-content:center;align-items:flex-end;min-height:36px}
+.backcard{width:24px;height:34px;border-radius:4px;background:repeating-linear-gradient(45deg,#2c4a7c 0 4px,#1b3054 4px 8px);border:2px solid #fff8e6;box-shadow:0 2px 4px rgba(0,0,0,.4);margin-left:-13px;transform-origin:50% 100%}
+.backcard:first-child{margin-left:0}
+.seat .cnt{font-size:13px;font-weight:800;background:rgba(0,0,0,.35);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.seat .cnt b{font-size:17px}
+.seat .pts{font-size:11px;font-weight:700;color:#ffe9a8;text-shadow:0 1px 2px rgba(0,0,0,.5);line-height:1.35}
+#center{grid-area:center;text-align:center;color:#fff;min-width:0}
+#phasePill{display:inline-block;font-size:15px;font-weight:800;border-radius:999px;padding:4px 18px;background:#7a7263;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+body.playing #phasePill{background:#c73e2e;animation:pulse 1.6s infinite}
+body.roundend #phasePill,body.finished #phasePill{background:#7fa37a}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.stats{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 4px}
+.stat{background:rgba(0,0,0,.32);border:1.5px solid rgba(255,255,255,.35);border-radius:12px;padding:4px 7px;min-width:56px}
+.stat .lab{font-size:10px;font-weight:700;color:#ffe9a8}
+.stat .val{font-size:18px;font-weight:800;line-height:1.25}
+#banner{text-align:center;font-size:15px;font-weight:800;padding:7px 10px;border-radius:12px;background:rgba(255,253,247,.94);color:#3b362b;margin:8px 0 4px}
+#banner.good{background:#eaf4e6}
+#banner.bad{background:#fdecea;color:#a52a1c}
+#pileLab{font-size:11px;font-weight:700;color:#f3d9c8;margin-top:6px}
+#pile{display:flex;justify-content:center;align-items:center;min-height:82px;padding:4px 2px 2px;gap:3px;flex-wrap:nowrap}
+.pcard{position:relative;width:50px;height:70px;flex:none;border-radius:9px;background:linear-gradient(160deg,#fff,#f3ead2);border:2px solid #d8cdb0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3px 0;color:#3b362b;box-shadow:0 3px 6px rgba(0,0,0,.35)}
+.pcard .up{font-size:24px;font-weight:800;line-height:1}
+.pcard .down{font-size:13px;font-weight:700;color:#a52a1c;transform:rotate(180deg);line-height:1}
+.pcard.endable{border-color:#e9b44c;cursor:pointer;box-shadow:0 0 0 3px #e9b44c,0 3px 6px rgba(0,0,0,.35)}
+.pcard.picked{border-color:#c73e2e;box-shadow:0 0 0 3px #c73e2e,0 3px 6px rgba(0,0,0,.35);transform:translateY(-6px)}
+.flycard{position:fixed;z-index:200;width:50px;height:70px;border-radius:9px;background:linear-gradient(160deg,#fff,#f3ead2);border:2.5px solid #c73e2e;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#c73e2e;box-shadow:0 10px 20px rgba(0,0,0,.4);pointer-events:none;transition:transform .55s cubic-bezier(.25,.8,.35,1)}
+#handWrap{text-align:center;margin-top:10px}
+#handLab{font-size:13px;font-weight:800;color:#7a7263}
+#hand{display:flex;gap:4px;flex-wrap:nowrap;justify-content:center;align-items:stretch;margin:8px 0}
+.hcard{position:relative;flex:1 1 0;min-width:0;max-width:64px;height:92px;border-radius:11px;background:linear-gradient(160deg,#fffdf7,#f7ecc9);border:3px solid #d8cdb0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 0;color:#3b362b;box-shadow:0 4px 8px rgba(120,100,40,.22);cursor:pointer}
+.hcard .up{font-size:30px;font-weight:800;line-height:1.05}
+.hcard .down{font-size:15px;font-weight:700;color:#a52a1c;transform:rotate(180deg);line-height:1}
+.hcard.sel{border-color:#c73e2e;background:linear-gradient(160deg,#fff,#fbe3c2);transform:translateY(-8px)}
+.hcard.inserted{border-color:#7fa37a;border-style:dashed}
+.hcard:disabled{opacity:.85;cursor:default}
+.slot{flex:none;width:20px;align-self:center;height:52px;border-radius:8px;border:2px dashed #c9b98a;background:#fff8e6;color:#a52a1c;font-size:16px;font-weight:800;padding:0;box-shadow:none}
+.slot.picked{background:#c73e2e;color:#fff;border-style:solid}
+#selInfo{font-size:13.5px;font-weight:800;min-height:20px;margin:4px 0}
+#selInfo.ok{color:#3e7a3a}
+#selInfo.ng{color:#a52a1c}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;align-items:center}
+.actions button{font-size:16px;padding:12px 20px}
+#modeBox{background:#fff8e6;border:2px solid #e9b44c;border-radius:14px;padding:10px;text-align:center;margin-top:10px;font-size:14px;font-weight:700;line-height:1.6}
+#modeBox button{padding:8px 14px;font-size:14px}
+#centerActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+#centerActions button{font-size:17px;padding:12px 26px}
+#scoreTable{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+#scoreTable th,#scoreTable td{border-bottom:1px solid #e8dfc8;padding:5px 4px;text-align:center}
+#scoreTable th{color:#a52a1c}
+#scoreTable tr.me td{background:#fff3d6;font-weight:800}
+#chatLog{height:180px;overflow-y:auto;background:#fff;border:1px solid #e8dfc8;border-radius:12px;padding:8px;font-size:13.5px;line-height:1.55}
+#chatLog .sys{color:#7a7263;font-size:12.5px}
+#chatRow{display:flex;gap:6px;margin-top:8px}
+#chatRow input{flex:1;min-width:0}
+h2{font-size:16px;margin:0 0 10px;color:#c73e2e}
+ul.rules{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.75}
+#backLink{position:fixed;left:10px;bottom:10px;z-index:99;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)}
+@media(max-width:600px){
+ header{padding:8px 10px}
+ header h1{font-size:19px}
+ #conn{padding:2px 8px;font-size:11px}
+ main{padding:0 6px 10px}
+ .card{padding:8px}
+ #table{border-width:6px;border-radius:20px;padding:5px 3px;gap:3px;grid-template-columns:minmax(60px,.66fr) minmax(0,1.75fr) minmax(60px,.66fr);grid-template-rows:auto minmax(0,auto) auto}
+ .seat{min-height:0;padding:2px 1px;gap:1px}
+ .seat .nm{font-size:12px}
+ .seat .backs{min-height:25px}
+ .backcard{width:16px;height:23px;margin-left:-11px;border-width:1.5px}
+ .seat .cnt{font-size:10px;padding:0 6px}.seat .cnt b{font-size:14px}
+ .seat .pts{font-size:10px}
+ #phasePill{font-size:13px;padding:2px 14px}
+ .stats{flex-wrap:nowrap;gap:4px;margin:5px 0 2px}
+ .stat{min-width:0;padding:2px 4px;border-radius:9px}
+ .stat .lab{font-size:9px;white-space:nowrap}
+ .stat .val{font-size:14px;line-height:1.2}
+ #banner{font-size:12px;line-height:1.35;padding:5px 7px;margin:5px 0 2px}
+ #pileLab{font-size:10px;margin-top:3px}
+ #pile{min-height:58px;padding:2px 0 0;gap:2px}
+ .pcard{width:38px;height:54px;border-radius:7px}
+ .pcard .up{font-size:19px}.pcard .down{font-size:11px}
+ #handWrap{margin-top:6px}
+ #handLab{font-size:12px}
+ #hand{margin:12px 0 5px;gap:2px}
+ .hcard{max-width:52px;height:72px;border-radius:9px;border-width:2.5px;padding:3px 0}
+ .hcard .up{font-size:23px}.hcard .down{font-size:12px}
+ .slot{width:15px;height:44px;font-size:13px}
+ #selInfo{font-size:12.5px;min-height:18px}
+ .actions{margin-top:5px}
+ .actions button{font-size:14.5px;padding:10px 14px}
+ #modeBox{margin-top:6px;padding:8px;font-size:13px}
+ #backLink{position:static;display:inline-block;margin:0;font-size:11px;padding:8px 10px;white-space:nowrap}
+ #scoreTable{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>SCOUT（スカウト）</h1>
+  <span class="sub">No.405-04 ・ 並べ替えできない手札で、場より強い組を出すカードゲーム（2〜5人）</span>
+  <span id="conn">未接続</span>
+</header>
+<main>
+  <section id="home" class="card">
+    <h2>部屋に入る</h2>
+    <label>あなたの名前（部屋の中で重複させないでください）</label>
+    <input id="name" maxlength="12" placeholder="名前" autocomplete="off">
+    <button id="createBtn" class="red">部屋を作る</button>
+    <label>部屋コードで参加</label>
+    <div class="row">
+      <input id="codeIn" maxlength="6" placeholder="コード（6文字）" autocomplete="off">
+      <button id="joinBtn">参加する</button>
+    </div>
+    <div class="row hidden" id="returnBox" style="margin-top:12px">
+      <button id="returnBtn" class="sub" style="flex:1"></button>
+      <button id="forgetBtn" class="ghostbtn">記録を消す</button>
+    </div>
+    <div id="status"></div>
+    <p class="note">共通ロビーから来た場合は自動で参加します。手札は本人にだけ表示されます（暗号化して配られます）。</p>
+    <p><a href="index.html" style="color:#c73e2e;font-weight:700;font-size:13px;text-decoration:none">← ゲームROOM405</a></p>
+  </section>
+
+  <section id="room" class="hidden">
+    <div id="roomHead">
+      <span>部屋コード</span><span id="roomCode"></span>
+      <button id="copyBtn" class="ghostbtn">招待文をコピー</button>
+      <button id="leaveBtn" class="ghostbtn">退出</button>
+    </div>
+    <div id="layout">
+      <div class="card">
+        <div id="table">
+          <div id="seatTop"></div>
+          <div id="seatLeft"></div>
+          <div id="center">
+            <span id="phasePill">接続中…</span>
+            <div class="stats">
+              <div class="stat"><div class="lab">ラウンド</div><div class="val" id="stRound">-</div></div>
+              <div class="stat"><div class="lab">手番</div><div class="val" id="stTurn" style="font-size:14px">-</div></div>
+            </div>
+            <div id="banner">接続しています…</div>
+            <div id="pileLab">場のセット</div>
+            <div id="pile"></div>
+            <div id="centerActions">
+              <button id="startBtn" class="red hidden">ゲーム開始</button>
+              <button id="nextBtn" class="red hidden">次のラウンドへ</button>
+              <button id="rematchBtn" class="red hidden">もう一度遊ぶ</button>
+            </div>
+          </div>
+          <div id="seatRight"></div>
+          <div id="seatBottom"></div>
+        </div>
+        <div id="handWrap">
+          <div id="handLab">あなたの手札（並べ替え不可・上の数字を使います）</div>
+          <div id="hand"></div>
+          <div id="selInfo"></div>
+          <div class="actions" id="mainActions">
+            <a id="backLink" href="index.html">← ゲームROOM405</a>
+            <button id="showBtn" class="red">ショー（Enter）</button>
+            <button id="scoutBtn" class="sub">スカウト</button>
+            <button id="ssBtn" class="sub">スカウト＆ショー</button>
+          </div>
+          <div id="modeBox" class="hidden"></div>
+          <div id="orientBox" class="hidden" style="margin-top:10px">
+            <p class="note" style="font-weight:800;color:#3b362b">ラウンド開始時だけ、手札全体を180度回して使う数字を変えられます。どちらにしますか？</p>
+            <div class="actions">
+              <button id="flipBtn" class="sub">ひっくり返した見た目を見る</button>
+              <button id="keepBtn" class="red">この向きで決定</button>
+            </div>
+          </div>
+          <p class="note" id="hostNote"></p>
+        </div>
+        <div id="scoreWrap" style="margin-top:12px">
+          <h2>得点</h2>
+          <table id="scoreTable"></table>
+          <div id="roundResult" class="note" style="font-weight:700"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <h2>相談チャット</h2>
+          <div id="chatLog"></div>
+          <div id="chatRow">
+            <input id="chatIn" maxlength="200" placeholder="メッセージ" autocomplete="off">
+            <button id="chatBtn">送信</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>遊び方</h2>
+          <ul class="rules">
+            <li>カードは上下で違う数字。ラウンド開始時に手札全体の向きを決めたら、<b>並べ替えも向き変更もできません</b>。</li>
+            <li>手番では<b>ショー</b>（手札で隣り合う同数セットか連番を出す。場のセットより強い場合のみ）か、<b>スカウト</b>（場のセットの端の1枚を取って、手札の好きな位置・向きで入れる）を選びます。</li>
+            <li>強さは「枚数が多い方 ＞ 同枚数なら同数セット ＞ 連番 ＞ 数字が大きい方」。</li>
+            <li>ショーすると、場にあったセットは自分の得点カードになります。スカウトされると、場のセットの持ち主はチップ1枚（1点）をもらえます。</li>
+            <li><b>スカウト＆ショー</b>はラウンドに1回、スカウトしてすぐショーできます（2人プレイでは使いません）。</li>
+            <li>誰かが手札を出し切るか、場のセットの持ち主まで全員スカウトで回るとラウンド終了。獲得カード＋チップが各1点、残り手札は1枚-1点（ラウンドを終わらせた人はマイナスなし）。</li>
+            <li>ラウンド数は人数分（2人プレイは2ラウンド）。合計点が一番高い人の勝ちです。</li>
+            <li>2人プレイ: 各自チップ3枚を持ち、スカウトのたびに自分のチップを1枚払って、もう一度自分の番になります。残ったチップは1枚1点です。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const BROKERS=window.__MQTT_BROKER__?[window.__MQTT_BROKER__]
+  :['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+let uid=Math.random().toString(36).slice(2,10);
+let client=null,brokerIdx=0,connectedOnce=false;
+let code=null,isHost=false,myName='',state=null,myHand=[],stateSeq=0;
+let myKeyPair=null,myPubJwk=null,joinTimer=null,sessionLeft=false;
+const base=()=>'scout/v1/'+code.toLowerCase()+'-k7x3q9w2z8/';
+// --- セットの判定 ---
+function setInfo(cards){ // cards: [{a,b}] 上の数字aで判定
+  const v=cards.map(c=>c.a);
+  if(!v.length)return null;
+  if(v.length===1)return{len:1,type:'set',val:v[0],label:v[0]+'（1枚）'};
+  if(v.every(x=>x===v[0]))return{len:v.length,type:'set',val:v[0],label:v.join('・')+'（同数'+v.length+'枚）'};
+  const asc=v.every((x,i)=>i===0||x===v[i-1]+1);
+  const desc=v.every((x,i)=>i===0||x===v[i-1]-1);
+  if(asc||desc)return{len:v.length,type:'run',val:Math.max(...v),label:v.join('・')+'（連番'+v.length+'枚）'};
+  return null;
+}
+function beats(info,activeCards){ // infoが場より強いか
+  if(!info)return false;
+  if(!activeCards||!activeCards.length)return true;
+  const cur=setInfo(activeCards);
+  if(info.len!==cur.len)return info.len>cur.len;
+  if(info.type!==cur.type)return info.type==='set';
+  return info.val>cur.val;
+}
+function hasShow(hand,activeCards){
+  for(let i=0;i<hand.length;i++)for(let j=i;j<hand.length;j++){
+    const info=setInfo(hand.slice(i,j+1));
+    if(info&&beats(info,activeCards))return true;
+  }
+  return false;
+}
+function loadMqttLib(){
+  if(window.mqtt)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const urls=['https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
+    let i=0;const tryNext=()=>{if(window.mqtt)return resolve();if(i>=urls.length)return reject(new Error('mqtt load failed'));
+      const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>window.mqtt?resolve():tryNext();sc.onerror=tryNext;document.head.appendChild(sc)};
+    tryNext()});
+}
+async function makeKeys(){
+  if(myKeyPair)return;
+  myKeyPair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  myPubJwk=await crypto.subtle.exportKey('jwk',myKeyPair.publicKey);
+}
+async function encryptFor(pubJwk,obj){
+  const pub=await crypto.subtle.importKey('jwk',pubJwk,{name:'ECDH',namedCurve:'P-256'},true,[]);
+  const eph=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  const aes=await crypto.subtle.deriveKey({name:'ECDH',public:pub},eph.privateKey,{name:'AES-GCM',length:256},false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,new TextEncoder().encode(JSON.stringify(obj)));
+  return {epk:await crypto.subtle.exportKey('jwk',eph.publicKey),iv:b64(iv),data:b64(data)};
+}
+async function decryptMine(m){
+  const epk=await crypto.subtle.importKey('jwk',m.epk,{name:'ECDH',namedCurve:'P-256'},true,[]);
+  const aes=await crypto.subtle.deriveKey({name:'ECDH',public:epk},myKeyPair.privateKey,{name:'AES-GCM',length:256},false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},aes,unb64(m.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function publish(topic,obj,retain){
+  if(client&&client.connected)client.publish(base()+topic,JSON.stringify(obj),{qos:1,retain:!!retain});
+}
+function publicState(){
+  const s=state;
+  return {code:s.code,phase:s.phase,hostId:s.hostId,round:s.round,totalRounds:s.totalRounds,
+    turnId:s.players[s.turnIdx]?s.players[s.turnIdx].id:null,startId:s.players[s.startIdx]?s.players[s.startIdx].id:null,
+    active:s.active?{cards:s.active.cards,ownerId:s.active.ownerId,
+      ownerName:(s.players.find(p=>p.id===s.active.ownerId)||{}).name||''}:null,
+    streak:s.streak,chat:s.chat,log:s.log,lastRound:s.lastRound,lastAct:s.lastAct,seq:s.seq,hostSeen:Date.now(),
+    players:s.players.map(p=>({id:p.id,name:p.name,count:(s.hands[p.id]||[]).length,
+      total:p.total,captured:p.captured,chips:p.chips,ssUsed:p.ssUsed,ready:p.ready}))};
+}
+function saveSession(){
+  if(code)LS.set('scout_session',{code,name:myName,isHost,left:sessionLeft,
+    snapshot:isHost&&state?state:null,seq:stateSeq});
+}
+async function sendHands(){
+  if(!isHost||!state)return;
+  for(const p of state.players){
+    const hand=state.hands[p.id]||[];
+    if(p.id===uid){myHand=hand;continue}
+    if(!p.pub)continue;
+    try{
+      const enc=await encryptFor(p.pub,{hand,seq:state.seq});
+      publish('priv',{t:'priv',to:p.id,...enc});
+    }catch(e){}
+  }
+}
+function pubState(){
+  if(!isHost||!state)return;
+  state.seq=++stateSeq;
+  publish('state',{t:'s',state:publicState()},true);
+  saveSession();
+  sendHands();
+  render();
+}
+function logMsg(text){state.log.push(text);state.log=state.log.slice(-40)}
+function newState(){
+  return {code,phase:'lobby',hostId:uid,players:[],hands:{},round:0,totalRounds:0,
+    startIdx:0,turnIdx:0,active:null,streak:0,reserve:null,chat:[],log:[],lastRound:null,lastAct:null,seq:0};
+}
+function buildDeck(n){
+  const deck=[];
+  for(let i=1;i<=10;i++)for(let j=i+1;j<=10;j++){
+    if(n===3&&(i===10||j===10))continue;
+    if((n===2||n===4)&&i===9&&j===10)continue;
+    deck.push(Math.random()<.5?{a:i,b:j}:{a:j,b:i});
+  }
+  return shuffle(deck);
+}
+function dealRound(){
+  const n=state.players.length;
+  let deck;
+  if(n===2&&state.round===2&&state.reserve){deck=state.reserve;state.reserve=null}
+  else{
+    deck=buildDeck(n);
+    if(n===2){state.reserve=deck.slice(22);deck=deck.slice(0,22)}
+  }
+  const per=deck.length/n;
+  state.hands={};
+  state.players.forEach((p,i)=>{
+    state.hands[p.id]=deck.slice(i*per,(i+1)*per);
+    p.captured=0;p.ssUsed=false;p.ready=false;
+    p.chips=(n===2?3:0);
+  });
+  state.active=null;state.streak=0;state.lastRound=null;state.lastAct=null;
+  state.turnIdx=state.startIdx;
+  state.phase='orient';
+}
+function endRound(enderId,reason){
+  const n=state.players.length;
+  const detail=state.players.map(p=>{
+    const hand=(state.hands[p.id]||[]).length;
+    const penalty=(p.id===enderId)?0:hand;
+    const score=p.captured+p.chips-penalty;
+    p.total+=score;
+    return {name:p.name,captured:p.captured,chips:p.chips,hand,penalty,score,total:p.total};
+  });
+  state.lastRound={round:state.round,reason,detail};
+  const ender=state.players.find(p=>p.id===enderId);
+  logMsg('🏁 ラウンド'+state.round+'終了（'+reason+'）。'+detail.map(d=>d.name+' '+(d.score>=0?'+':'')+d.score+'点').join('、'));
+  if(state.round>=state.totalRounds){
+    state.phase='finished';
+    const max=Math.max(...state.players.map(p=>p.total));
+    const winners=state.players.filter(p=>p.total===max).map(p=>p.name).join('・');
+    logMsg('🏆 ゲーム終了！優勝は'+winners+'さん（'+max+'点）');
+  }else state.phase='roundend';
+}
+function doShow(me,hand,start,end){
+  // handは作業用コピー。成功したら {hand} を返す
+  if(start<0||end<start||end>=hand.length)return null;
+  const shown=hand.slice(start,end+1);
+  const info=setInfo(shown);
+  if(!info)return null;
+  if(state.active&&state.active.cards.length&&!beats(info,state.active.cards))return null;
+  const rest=hand.slice(0,start).concat(hand.slice(end+1));
+  return {shown,info,rest};
+}
+function commitShow(me,result){
+  if(state.active&&state.active.cards.length)me.captured+=state.active.cards.length;
+  state.hands[me.id]=result.rest;
+  state.active={cards:result.shown,ownerId:me.id};
+  state.streak=0;
+  state.lastAct={kind:'show',byId:me.id,byName:me.name,vals:result.shown.map(c=>c.a)};
+  logMsg(me.name+'がショー: '+result.info.label);
+  if(result.rest.length===0){endRound(me.id,me.name+'が手札を出し切りました');return}
+  const n=state.players.length;
+  if(n===2){
+    const opp=state.players.find(p=>p.id!==me.id);
+    if(opp.chips<=0&&!hasShow(state.hands[opp.id]||[],state.active.cards)){
+      endRound(me.id,'相手がショーもスカウトもできなくなりました');return;
+    }
+    state.turnIdx=state.players.indexOf(opp);
+  }else{
+    state.turnIdx=(state.turnIdx+1)%n;
+  }
+}
+function doScout(me,hand,side,pos,flip){
+  if(!state.active||!state.active.cards.length)return null;
+  if(pos<0||pos>hand.length)return null;
+  const cards=[...state.active.cards];
+  const taken=side==='L'?cards.shift():cards.pop();
+  const card=flip?{a:taken.b,b:taken.a}:{a:taken.a,b:taken.b};
+  const newHand=[...hand.slice(0,pos),card,...hand.slice(pos)];
+  return {taken,card,newHand,remain:cards};
+}
+function commitScout(me,r,ss){
+  const n=state.players.length;
+  const owner=state.players.find(p=>p.id===state.active.ownerId);
+  state.hands[me.id]=r.newHand;
+  state.active=r.remain.length?{cards:r.remain,ownerId:state.active.ownerId}:null;
+  state.lastAct={kind:'scout',byId:me.id,byName:me.name,vals:[r.taken.a]};
+  if(n===2){
+    me.chips--;
+    logMsg(me.name+'がスカウト（'+r.taken.a+'を獲得、チップ残り'+me.chips+'）');
+    // 続けて自分の番。チップ切れでショーもできなければ終了
+    if(!ss&&me.chips<=0&&state.active&&!hasShow(state.hands[me.id],state.active.cards)){
+      endRound(owner.id,'ショーもスカウトもできなくなりました');
+    }
+    // turnIdxはそのまま（同じ人の番）
+  }else{
+    if(owner)owner.chips++;
+    state.streak++;
+    logMsg(me.name+'がスカウト（'+r.taken.a+'を獲得、'+(owner?owner.name:'')+'にチップ1枚）');
+    if(!ss){
+      if(state.streak>=n-1){endRound(owner.id,'全員がスカウトで回りました');return}
+      state.turnIdx=(state.turnIdx+1)%n;
+    }
+  }
+}
+function applyAct(a){
+  if(!isHost||!state)return;
+  const me=state.players.find(p=>p.id===a.from);
+  if(a.type==='join'){
+    const name=String(a.name||'').slice(0,12).trim();
+    if(!name)return;
+    const existing=state.players.find(p=>p.name===name);
+    if(existing){
+      if(existing.id!==a.from){
+        state.hands[a.from]=state.hands[existing.id]||[];
+        delete state.hands[existing.id];
+        if(state.active&&state.active.ownerId===existing.id)state.active.ownerId=a.from;
+        existing.id=a.from;
+      }
+      existing.pub=a.pub||existing.pub;
+      logMsg(name+'さんが戻ってきました');
+    }else if(state.phase==='lobby'&&state.players.length<5){
+      state.players.push({id:a.from,name,pub:a.pub||null,total:0,captured:0,chips:0,ssUsed:false,ready:false});
+      state.hands[a.from]=[];
+      logMsg(name+'さんが参加しました');
+    }else return;
+    pubState();return;
+  }
+  if(!me)return;
+  if(a.type==='chat'){
+    const text=String(a.text||'').slice(0,200).trim();
+    if(text){state.chat.push({name:me.name,text});state.chat=state.chat.slice(-60);pubState()}
+    return;
+  }
+  if(a.type==='start'||a.type==='rematch'){
+    if(a.from!==state.hostId)return;
+    const n=state.players.length;
+    if(n<2||n>5)return;
+    if(a.type==='start'&&state.phase!=='lobby')return;
+    state.players.forEach(p=>p.total=0);
+    state.totalRounds=n;state.round=1;state.reserve=null;
+    state.startIdx=Math.floor(Math.random()*n);
+    logMsg('ゲーム開始！'+n+'人・全'+n+'ラウンド。最初のスタートは'+state.players[state.startIdx].name+'さん');
+    dealRound();pubState();return;
+  }
+  if(a.type==='next'){
+    if(a.from!==state.hostId||state.phase!=='roundend')return;
+    state.round++;
+    state.startIdx=(state.startIdx+1)%state.players.length;
+    logMsg('ラウンド'+state.round+'開始。スタートは'+state.players[state.startIdx].name+'さん');
+    dealRound();pubState();return;
+  }
+  if(a.type==='orient'){
+    if(state.phase!=='orient'||me.ready)return;
+    if(a.flip){
+      state.hands[me.id]=[...(state.hands[me.id]||[])].reverse().map(c=>({a:c.b,b:c.a}));
+    }
+    me.ready=true;
+    if(state.players.every(p=>p.ready)){
+      state.phase='playing';
+      logMsg('全員の向きが決まりました。'+state.players[state.turnIdx].name+'さんからショーしてください');
+    }
+    pubState();return;
+  }
+  if(state.phase!=='playing')return;
+  if(state.players[state.turnIdx].id!==a.from)return;
+  const hand=state.hands[a.from]||[];
+  if(a.type==='show'){
+    const r=doShow(me,hand,a.start|0,a.end|0);
+    if(!r)return;
+    commitShow(me,r);pubState();return;
+  }
+  if(a.type==='scout'){
+    if(state.players.length===2&&me.chips<=0)return;
+    const r=doScout(me,hand,a.side,a.pos|0,!!a.flip);
+    if(!r)return;
+    commitScout(me,r,false);pubState();return;
+  }
+  if(a.type==='sshow'){
+    const n=state.players.length;
+    if(n===2||me.ssUsed)return;
+    const sr=doScout(me,hand,a.side,a.pos|0,!!a.flip);
+    if(!sr)return;
+    // スカウト後の場に対してショーを検証（失敗したら全体を不成立）
+    const savedActive=state.active;
+    state.active=sr.remain.length?{cards:sr.remain,ownerId:savedActive.ownerId}:null;
+    const r=doShow(me,sr.newHand,a.start|0,a.end|0);
+    state.active=savedActive;
+    if(!r)return;
+    me.ssUsed=true;
+    logMsg(me.name+'がスカウト＆ショー！');
+    commitScout(me,sr,true);
+    commitShow(me,r);
+    pubState();return;
+  }
+}
+function act(a){
+  a.from=uid;a.name=myName;
+  if(isHost){applyAct(a);return}
+  publish('act',{t:'a',a});
+}
+</script>
+
+<script>
+// --- 接続 ---
+async function connect(){
+  await makeKeys();
+  await loadMqttLib();
+  const url=BROKERS[brokerIdx];
+  const c=mqtt.connect(url,{clientId:'scout-'+uid+'-'+Math.random().toString(36).slice(2,8),
+    reconnectPeriod:2000,connectTimeout:8000});
+  client=c;
+  let failTimer=setTimeout(()=>{if(!connectedOnce&&brokerIdx<BROKERS.length-1){brokerIdx++;try{c.end(true)}catch(e){}connect()}},9000);
+  c.on('connect',()=>{
+    connectedOnce=true;clearTimeout(failTimer);
+    $('conn').textContent='接続済み';
+    c.subscribe(base()+'state',{qos:1});
+    c.subscribe(base()+'act',{qos:1});
+    c.subscribe(base()+'priv',{qos:1});
+    if(isHost){pubState()}
+    else{
+      act({type:'join',pub:myPubJwk});
+      clearInterval(joinTimer);
+      joinTimer=setInterval(()=>{
+        if(state&&state.players.some(p=>p.id===uid)){clearInterval(joinTimer);return}
+        act({type:'join',pub:myPubJwk});
+      },4000);
+    }
+  });
+  c.on('reconnect',()=>{$('conn').textContent='再接続中…'});
+  c.on('offline',()=>{$('conn').textContent='再接続中…'});
+  c.on('error',()=>{});
+  c.on('message',async(topic,payload)=>{
+    let msg;try{msg=JSON.parse(payload.toString())}catch(e){return}
+    const kind=topic.split('/').pop();
+    if(kind==='act'&&msg.t==='a'&&msg.a&&isHost)applyAct(msg.a);
+    else if(kind==='state'&&msg.t==='s'&&!isHost){
+      if(state&&msg.state.seq<=(state.seq||0)&&msg.state.hostId===state.hostId)return;
+      state=msg.state;render();
+    }
+    else if(kind==='priv'&&msg.t==='priv'&&msg.to===uid&&!isHost){
+      try{
+        const d=await decryptMine(msg);
+        myHand=d.hand||[];render();
+      }catch(e){}
+    }
+  });
+}
+function enterRoom(){
+  $('home').classList.add('hidden');
+  $('room').classList.remove('hidden');
+  $('roomCode').textContent=code;
+  $('conn').textContent='接続中…';
+  connect().catch(()=>{$('conn').textContent='接続できません'});
+  render();
+}
+function genCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s='';for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+$('createBtn').onclick=()=>{
+  myName=$('name').value.trim().slice(0,12);
+  if(!myName){$('status').textContent='名前を入力してください';return}
+  code=genCode();isHost=true;sessionLeft=false;
+  state=newState();
+  state.players.push({id:uid,name:myName,pub:null,total:0,captured:0,chips:0,ssUsed:false,ready:false});
+  state.hands[uid]=[];
+  logMsg(myName+'さんが部屋を作りました');
+  saveSession();enterRoom();
+};
+$('joinBtn').onclick=()=>{
+  myName=$('name').value.trim().slice(0,12);
+  code=$('codeIn').value.trim().toUpperCase();
+  if(!myName){$('status').textContent='名前を入力してください';return}
+  if(code.length!==6){$('status').textContent='部屋コードは6文字です';return}
+  isHost=false;state=null;sessionLeft=false;
+  saveSession();enterRoom();
+};
+$('leaveBtn').onclick=()=>{
+  sessionLeft=true;saveSession();
+  if(client)try{client.end(true)}catch(e){}
+  location.href=location.pathname;
+};
+$('copyBtn').onclick=()=>{
+  const text='SCOUT（スカウト）（ゲームROOM405 No.405-04）で遊びましょう！\n'+location.origin+location.pathname+'\n部屋コード: '+code;
+  if(navigator.clipboard)navigator.clipboard.writeText(text);
+  $('copyBtn').textContent='コピーしました';
+  setTimeout(()=>$('copyBtn').textContent='招待文をコピー',1500);
+};
+$('startBtn').onclick=()=>act({type:'start'});
+$('nextBtn').onclick=()=>act({type:'next'});
+$('rematchBtn').onclick=()=>act({type:'rematch'});
+let orientPreviewFlip=false,orientRound=0;
+$('keepBtn').onclick=()=>act({type:'orient',flip:orientPreviewFlip});
+$('flipBtn').onclick=()=>{orientPreviewFlip=!orientPreviewFlip;render()};
+function sendChat(){
+  const v=$('chatIn').value.trim();
+  if(!v)return;
+  $('chatIn').value='';
+  act({type:'chat',text:v});
+}
+$('chatBtn').onclick=sendChat;
+$('chatIn').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)sendChat();
+});
+
+// --- ローカルUI状態 ---
+let sel=null; // {s,e} ショー選択範囲
+let mode=null; // null | 'scout' | 'ss1'（スカウト選択中） | 'ss2'（ショー選択中）
+let scoutSel={side:null,pos:null,flip:false};
+let uiKey='';
+function resetUi(){sel=null;mode=null;scoutSel={side:null,pos:null,flip:false}}
+function myTurn(s){return s&&s.phase==='playing'&&s.turnId===uid}
+function previewHand(){ // ss2: スカウト後の手札プレビュー
+  const s=isHost?publicState():state;
+  if(mode!=='ss2'||!s||!s.active)return myHand;
+  const cards=s.active.cards;
+  const taken=scoutSel.side==='L'?cards[0]:cards[cards.length-1];
+  const card=scoutSel.flip?{a:taken.b,b:taken.a}:{a:taken.a,b:taken.b};
+  return [...myHand.slice(0,scoutSel.pos),card,...myHand.slice(scoutSel.pos)];
+}
+function activeAfterScout(s){
+  if(!s.active)return null;
+  const cards=scoutSel.side==='L'?s.active.cards.slice(1):s.active.cards.slice(0,-1);
+  return cards.length?cards:null;
+}
+function selStatus(s){
+  // 選択範囲の判定メッセージと可否
+  const hand=mode==='ss2'?previewHand():myHand;
+  if(!sel)return{ok:false,msg:myTurn(s)?'手札をタップして出す範囲を選んでください（1枚でもOK）':''};
+  const cards=hand.slice(sel.s,sel.e+1);
+  const info=setInfo(cards);
+  if(!info)return{ok:false,msg:'✗ '+cards.map(c=>c.a).join('・')+' は同数でも連番でもありません'};
+  const target=mode==='ss2'?activeAfterScout(s):(s.active?s.active.cards:null);
+  if(target&&target.length&&!beats(info,target)){
+    const cur=setInfo(target);
+    return{ok:false,msg:'✗ '+info.label+' は場の '+cur.label+' より強くありません'};
+  }
+  return{ok:true,msg:'○ '+info.label+' を出せます'};
+}
+$('showBtn').onclick=()=>{
+  const s=isHost?publicState():state;
+  if(!myTurn(s)||mode)return;
+  if(!selStatus(s).ok)return;
+  act({type:'show',start:sel.s,end:sel.e});
+  resetUi();
+};
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  const t=document.activeElement;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
+  e.preventDefault();
+  if(mode==='ss2')confirmSS();
+  else $('showBtn').click();
+});
+$('scoutBtn').onclick=()=>{
+  const s=isHost?publicState():state;
+  if(!myTurn(s)||!s.active)return;
+  mode='scout';sel=null;scoutSel={side:null,pos:null,flip:false};render();
+};
+$('ssBtn').onclick=()=>{
+  const s=isHost?publicState():state;
+  if(!myTurn(s)||!s.active)return;
+  mode='ss1';sel=null;scoutSel={side:null,pos:null,flip:false};render();
+};
+function confirmScout(){
+  if(scoutSel.side===null||scoutSel.pos===null)return;
+  act({type:'scout',side:scoutSel.side,pos:scoutSel.pos,flip:scoutSel.flip});
+  resetUi();
+}
+function confirmSS(){
+  const s=isHost?publicState():state;
+  if(!sel||!selStatus(s).ok)return;
+  act({type:'sshow',side:scoutSel.side,pos:scoutSel.pos,flip:scoutSel.flip,start:sel.s,end:sel.e});
+  resetUi();
+}
+function seatHtml(p,s){
+  if(!p)return '<div class="seat empty">空席</div>';
+  const backs=p.count>0?'<div class="backs">'+Array.from({length:Math.min(p.count,12)},(_,i)=>
+    '<div class="backcard" style="transform:rotate('+((i-(Math.min(p.count,12)-1)/2)*5)+'deg)"></div>').join('')+'</div>':'';
+  const cnt=s.phase==='lobby'?'<div class="cnt">参加中</div>'
+    :'<div class="cnt">手札 <b>'+p.count+'</b> 枚</div>';
+  const pts=s.phase==='lobby'?'':'<div class="pts">合計'+p.total+'点'+
+    (s.players.length===2?'・チップ'+p.chips:'・獲得'+p.captured+'・チップ'+p.chips)+
+    (s.players.length>2?(p.ssUsed?'・S&S使用済':'・S&Sあり'):'')+
+    (s.phase==='orient'?(p.ready?'・✓向き決定':'・向き選択中'):'')+'</div>';
+  return '<div class="seat'+(p.id===uid?' me':'')+(s.turnId===p.id&&s.phase==='playing'?' turn':'')+
+    '" data-pname="'+esc(p.name)+'">'+
+    '<div class="nm">'+esc(p.name)+(p.id===s.hostId?' 👑':'')+(p.id===uid?'（あなた）':'')+
+    (s.turnId===p.id&&s.phase==='playing'?' ◀手番':'')+'</div>'+backs+cnt+pts+'</div>';
+}
+function renderSeats(s){
+  const meIdx=Math.max(0,s.players.findIndex(p=>p.id===uid));
+  const others=[];
+  for(let i=1;i<s.players.length;i++)others.push(s.players[(meIdx+i)%s.players.length]);
+  // 時計回りに 左→上→右 へ（5人時は上が2人）
+  const seat={top:[],left:null,right:null,bottom:s.players[meIdx]||null};
+  if(others.length===1)seat.top=[others[0]];
+  else if(others.length===2){seat.left=others[0];seat.right=others[1]}
+  else if(others.length===3){seat.left=others[0];seat.top=[others[1]];seat.right=others[2]}
+  else if(others.length>=4){seat.left=others[0];seat.top=[others[1],others[2]];seat.right=others[3]}
+  $('seatTop').innerHTML=seat.top.length?seat.top.map(p=>seatHtml(p,s)).join(''):'<div class="seat empty">空席</div>';
+  $('seatLeft').innerHTML=seatHtml(seat.left,s);
+  $('seatRight').innerHTML=seatHtml(seat.right,s);
+  $('seatBottom').innerHTML=seatHtml(seat.bottom,s);
+}
+let prevActKey=null;
+function animateAct(s){
+  if(!s.lastAct)return;
+  const key=s.seq+'-'+s.lastAct.kind+'-'+s.lastAct.byId;
+  if(prevActKey===null||prevActKey===key){prevActKey=key;return}
+  prevActKey=key;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const pile=$('pile');if(!pile)return;
+  const pr=pile.getBoundingClientRect();
+  const seat=document.querySelector('.seat[data-pname="'+CSS.escape(s.lastAct.byName)+'"]');
+  if(!seat)return;
+  const sr=seat.getBoundingClientRect();
+  const from=s.lastAct.kind==='show'?sr:pr;
+  const to=s.lastAct.kind==='show'?pr:sr;
+  s.lastAct.vals.slice(0,6).forEach((v,i)=>{
+    const el=document.createElement('div');
+    el.className='flycard';el.textContent=v;
+    el.style.left=from.left+from.width/2-25+i*8+'px';
+    el.style.top=from.top+from.height/2-35+'px';
+    document.body.appendChild(el);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      el.style.transform='translate('+(to.left+to.width/2-(from.left+from.width/2))+'px,'+
+        (to.top+to.height/2-(from.top+from.height/2))+'px) rotate(-2deg)';
+    }));
+    setTimeout(()=>el.remove(),620+i*70);
+  });
+}
+function cardHtml(c,cls,attrs){
+  return '<button class="'+cls+'" '+(attrs||'')+'><span class="up">'+c.a+'</span><span class="down">'+c.b+'</span></button>';
+}
+function render(){
+  if(!code)return;
+  const s=isHost?publicState():state;
+  if(!s){$('banner').textContent='部屋に接続しています…';return}
+  const key=s.phase+'/'+s.round+'/'+s.turnId+'/'+s.seq;
+  if(key!==uiKey){
+    // 手番やフェーズが変わったら選択をリセット（自分の操作直後のseq変化では保持しない）
+    if(!myTurn(s)||mode===null)resetUi();
+    uiKey=key;
+  }
+  const me=s.players.find(p=>p.id===uid);
+  $('stRound').textContent=s.round?s.round+' / '+s.totalRounds:'-';
+  const turnP=s.players.find(p=>p.id===s.turnId);
+  $('stTurn').textContent=s.phase==='playing'&&turnP?turnP.name:'-';
+  const banner=$('banner');banner.className='';
+  if(s.phase==='lobby'){
+    banner.textContent='参加者を待っています（'+s.players.length+'人 / 2〜5人）'+(isHost?' 全員そろったら開始してください':' 部屋主の開始を待っています');
+  }else if(s.phase==='orient'){
+    banner.textContent='ラウンド'+s.round+'：手札の向きを選んでください（'+s.players.filter(p=>p.ready).length+'/'+s.players.length+'人決定）';
+  }else if(s.phase==='playing'){
+    banner.textContent=myTurn(s)?'あなたの番です！ショーかスカウトを選んでください'
+      :(turnP?turnP.name+'さんの番です':'');
+    if(myTurn(s))banner.className='good';
+  }else if(s.phase==='roundend'){
+    banner.textContent='ラウンド'+s.round+'終了！'+(isHost?'「次のラウンドへ」を押してください':'部屋主が次へ進めます');
+    banner.className='good';
+  }else if(s.phase==='finished'){
+    const max=Math.max(...s.players.map(p=>p.total));
+    const winners=s.players.filter(p=>p.total===max).map(p=>p.name).join('・');
+    banner.textContent='🏆 ゲーム終了！優勝は'+winners+'さん（'+max+'点）';
+    banner.className='good';
+  }
+  document.body.className=s.phase;
+  $('phasePill').textContent={lobby:'⏳ 開始前（参加者待ち）',orient:'🔄 向き選択中',playing:'▶ プレイ中',
+    roundend:'🏁 ラウンド終了',finished:'🏆 ゲーム終了'}[s.phase]||s.phase;
+  renderSeats(s);
+  // 場のセット
+  const scoutMode=(mode==='scout'||mode==='ss1')&&myTurn(s);
+  if(s.active&&s.active.cards.length){
+    $('pileLab').textContent='場のセット（'+s.active.ownerName+'さんのショー）'+(scoutMode?'：端のカードをタップして選んでください':'');
+    $('pile').innerHTML=s.active.cards.map((c,i)=>{
+      const isEnd=i===0||i===s.active.cards.length-1;
+      const side=i===0?'L':'R';
+      const picked=scoutMode&&scoutSel.side===side&&isEnd&&(s.active.cards.length>1||true);
+      return cardHtml(c,'pcard'+(scoutMode&&isEnd?' endable':'')+(picked?' picked':''),
+        'data-side="'+side+'" '+(scoutMode&&isEnd?'':'disabled'));
+    }).join('');
+    document.querySelectorAll('#pile .pcard.endable').forEach(el=>{
+      el.onclick=()=>{scoutSel.side=el.dataset.side;render()};
+    });
+  }else{
+    $('pileLab').textContent='場のセット';
+    $('pile').innerHTML='<span style="color:#f3d9c8;font-size:13px;font-weight:700">場は空です。自由にショーできます</span>';
+  }
+  animateAct(s);
+  // 手札
+  if(s.phase==='orient'&&orientRound!==s.round){orientRound=s.round;orientPreviewFlip=false}
+  const hand=mode==='ss2'?previewHand()
+    :(s.phase==='orient'&&orientPreviewFlip?[...myHand].reverse().map(c=>({a:c.b,b:c.a})):myHand);
+  $('flipBtn').textContent=orientPreviewFlip?'元の向きに戻して見る':'ひっくり返した見た目を見る';
+  const showSlots=(mode==='scout'||mode==='ss1')&&scoutSel.side!==null;
+  let handHtml='';
+  hand.forEach((c,i)=>{
+    if(showSlots)handHtml+='<button class="slot'+(scoutSel.pos===i?' picked':'')+'" data-pos="'+i+'">＋</button>';
+    const isSel=sel&&i>=sel.s&&i<=sel.e;
+    const isIns=mode==='ss2'&&i===scoutSel.pos;
+    handHtml+=cardHtml(c,'hcard'+(isSel?' sel':'')+(isIns?' inserted':''),'data-i="'+i+'"');
+  });
+  if(showSlots)handHtml+='<button class="slot'+(scoutSel.pos===hand.length?' picked':'')+'" data-pos="'+hand.length+'">＋</button>';
+  $('hand').innerHTML=hand.length||showSlots?handHtml
+    :'<span class="note">'+(s.phase==='lobby'?'手札はまだ配られていません':'手札はありません')+'</span>';
+  document.querySelectorAll('#hand .hcard').forEach(el=>{
+    el.onclick=()=>{
+      if(!myTurn(s)||mode==='scout'||mode==='ss1')return;
+      const i=+el.dataset.i;
+      if(!sel||(sel.s!==sel.e)||i<sel.s)sel={s:i,e:i};
+      else if(i===sel.s)sel=null;
+      else sel={s:sel.s,e:i};
+      render();
+    };
+  });
+  document.querySelectorAll('#hand .slot').forEach(el=>{
+    el.onclick=()=>{scoutSel.pos=+el.dataset.pos;render()};
+  });
+  const st=selStatus(s);
+  const si=$('selInfo');
+  si.textContent=(mode==='ss2'?'スカウト＆ショー: ':'')+st.msg;
+  si.className=st.ok?'ok':(sel?'ng':'');
+  si.id='selInfo';
+  // ボタン状態
+  const canAct=myTurn(s);
+  $('showBtn').disabled=!(canAct&&!mode&&st.ok);
+  $('scoutBtn').disabled=!(canAct&&!mode&&s.active&&(s.players.length>2||(me&&me.chips>0)));
+  $('ssBtn').classList.toggle('hidden',s.players.length<=2);
+  $('ssBtn').disabled=!(canAct&&!mode&&s.active&&me&&!me.ssUsed);
+  $('startBtn').classList.toggle('hidden',!(isHost&&s.phase==='lobby'));
+  $('startBtn').disabled=s.players.length<2;
+  $('startBtn').textContent='ゲーム開始（'+s.players.length+'人）';
+  $('nextBtn').classList.toggle('hidden',!(isHost&&s.phase==='roundend'));
+  $('rematchBtn').classList.toggle('hidden',!(isHost&&s.phase==='finished'));
+  $('orientBox').classList.toggle('hidden',!(s.phase==='orient'&&me&&!me.ready));
+  // モードボックス
+  const mb=$('modeBox');
+  if(mode&&canAct){
+    mb.classList.remove('hidden');
+    const taken=s.active?(scoutSel.side==='L'?s.active.cards[0]:scoutSel.side==='R'?s.active.cards[s.active.cards.length-1]:null):null;
+    let html='';
+    if(mode==='scout'||mode==='ss1'){
+      html='<b>'+(mode==='scout'?'スカウト':'スカウト＆ショー')+'</b>：'+
+        (scoutSel.side===null?'場のセットの左端か右端をタップしてください'
+          :'取るカードは「'+taken.a+'／'+taken.b+'」。手札の＋をタップして入れる位置を選んでください')+
+        (taken?'<div class="actions"><span>使う数字:</span>'+
+          '<button id="flipOff" class="'+(scoutSel.flip?'ghostbtn':'red')+'">'+taken.a+'</button>'+
+          '<button id="flipOn" class="'+(scoutSel.flip?'red':'ghostbtn')+'">'+taken.b+'</button></div>':'')+
+        '<div class="actions">'+
+        (mode==='scout'
+          ?'<button id="modeOk" class="red" '+(scoutSel.side!==null&&scoutSel.pos!==null?'':'disabled')+'>この位置に入れる</button>'
+          :'<button id="modeOk" class="red" '+(scoutSel.side!==null&&scoutSel.pos!==null?'':'disabled')+'>次へ：ショーを選ぶ</button>')+
+        '<button id="modeCancel" class="ghostbtn">やめる</button></div>';
+    }else if(mode==='ss2'){
+      html='<b>スカウト＆ショー</b>：入れたカード（緑の破線）を含む手札から、場に残ったセットより強い組を選んでください'+
+        '<div class="actions"><button id="modeOk" class="red" '+(st.ok?'':'disabled')+'>スカウト＆ショー実行（Enter）</button>'+
+        '<button id="modeBack" class="ghostbtn">戻る</button>'+
+        '<button id="modeCancel" class="ghostbtn">やめる</button></div>';
+    }
+    mb.innerHTML=html;
+    const fo=$('flipOff'),fn=$('flipOn'),ok=$('modeOk'),cc=$('modeCancel'),bk=$('modeBack');
+    if(fo)fo.onclick=()=>{scoutSel.flip=false;render()};
+    if(fn)fn.onclick=()=>{scoutSel.flip=true;render()};
+    if(cc)cc.onclick=()=>{resetUi();render()};
+    if(bk)bk.onclick=()=>{mode='ss1';sel=null;render()};
+    if(ok)ok.onclick=()=>{
+      if(mode==='scout')confirmScout();
+      else if(mode==='ss1'){mode='ss2';sel=null;render()}
+      else if(mode==='ss2')confirmSS();
+    };
+  }else mb.classList.add('hidden');
+  $('hostNote').textContent=isHost?'あなたが部屋主です。':'';
+  // 得点表
+  const rows=s.players.map(p=>{
+    const d=s.lastRound?s.lastRound.detail.find(x=>x.name===p.name):null;
+    return '<tr'+(p.id===uid?' class="me"':'')+'><td>'+esc(p.name)+'</td><td>'+p.count+'枚</td><td>'+p.captured+'</td><td>'+p.chips+'</td>'+
+      '<td>'+(d?(d.score>=0?'+':'')+d.score:'-')+'</td><td><b>'+p.total+'</b></td></tr>';
+  }).join('');
+  $('scoreTable').innerHTML='<tr><th>プレイヤー</th><th>手札</th><th>獲得カード</th><th>チップ</th><th>前ラウンド</th><th>合計</th></tr>'+rows;
+  $('roundResult').textContent=s.lastRound?
+    'ラウンド'+s.lastRound.round+'結果（'+s.lastRound.reason+'）: '+
+    s.lastRound.detail.map(d=>d.name+' 獲得'+d.captured+'＋チップ'+d.chips+'－手札'+d.penalty+'＝'+(d.score>=0?'+':'')+d.score+'点').join(' ／ '):'';
+  const log=s.log.map(t=>'<div class="sys">'+esc(t)+'</div>').join('');
+  const chat=s.chat.map(c=>'<div><b>'+esc(c.name)+'</b>: '+esc(c.text)+'</div>').join('');
+  const cl=$('chatLog');
+  const nearBottom=cl.scrollHeight-cl.scrollTop-cl.clientHeight<60;
+  cl.innerHTML=log+chat;
+  if(nearBottom)cl.scrollTop=cl.scrollHeight;
+}
+// 復帰
+function restoreFrom(s){
+  myName=s.name;code=s.code;sessionLeft=false;
+  if(s.isHost&&s.snapshot){
+    isHost=true;state=s.snapshot;stateSeq=s.seq||state.seq||0;state.hostId=uid;
+    const me=state.players.find(p=>p.name===myName);
+    if(me&&me.id!==uid){
+      state.hands[uid]=state.hands[me.id]||[];delete state.hands[me.id];
+      if(state.active&&state.active.ownerId===me.id)state.active.ownerId=uid;
+      me.id=uid;
+    }
+    myHand=state.hands[uid]||[];
+  }else{isHost=false;state=null}
+  saveSession();enterRoom();
+}
+(function restore(){
+  if(new URLSearchParams(location.search).get('lobby'))return;
+  const s=LS.get('scout_session');
+  if(!s)return;
+  $('name').value=s.name||'';$('codeIn').value=s.code||'';
+  if(s.left){
+    $('returnBtn').textContent='前回の部屋に戻る（'+s.code+'・'+s.name+'）';
+    $('returnBox').classList.remove('hidden');
+    $('returnBtn').onclick=()=>restoreFrom(s);
+    $('forgetBtn').onclick=()=>{LS.del('scout_session');$('returnBox').classList.add('hidden')};
+    return;
+  }
+  restoreFrom(s);
+})();
+window.__game={getState:()=>isHost?publicState():state,getHand:()=>myHand.map(c=>({...c})),act,
+  isHost:()=>isHost,uid:()=>uid,
+  debugDeal:(hands)=>{ // テスト用（?test=1 の部屋主のみ）
+    if(!isHost||!new URLSearchParams(location.search).get('test'))return false;
+    state.players.forEach((p,i)=>{state.hands[p.id]=(hands[i]||[]).map(c=>({a:c[0],b:c[1]}))});
+    pubState();return true;
+  },
+  debugSet:(patch)=>{if(!isHost||!new URLSearchParams(location.search).get('test'))return false;
+    Object.assign(state,patch);pubState();return true}};
+</script>
+<script>
+// 共通ロビー（ゲームROOM405）からの自動参加
+(function(){
+const __p=new URLSearchParams(location.search);
+if(!__p.get('lobby')||!__p.get('room')||!__p.get('name'))return;
+const __code=__p.get('room').toUpperCase(),__host=__p.get('host')==='1',__go=__p.get('go')||'';
+myName=__p.get('name').slice(0,12);
+try{$('name').value=myName;$('codeIn').value=__code;}catch(e){}
+let __seen='';try{__seen=localStorage.getItem('scout_go')||'';}catch(e){}
+code=__code;sessionLeft=false;
+if(__host&&__go&&__seen!==__go){
+  try{localStorage.setItem('scout_go',__go);}catch(e){}
+  isHost=true;state=newState();
+  state.players.push({id:uid,name:myName,pub:null,total:0,captured:0,chips:0,ssUsed:false,ready:false});
+  state.hands[uid]=[];
+  logMsg(myName+'さんが部屋を作りました');
+  saveSession();enterRoom();
+}else if(__host){
+  const __s=LS.get('scout_session');
+  if(__s&&__s.isHost&&__s.snapshot&&__s.code===__code)restoreFrom(__s);
+  else{
+    isHost=true;state=newState();
+    state.players.push({id:uid,name:myName,pub:null,total:0,captured:0,chips:0,ssUsed:false,ready:false});
+    state.hands[uid]=[];
+    saveSession();enterRoom();
+  }
+}else{
+  isHost=false;state=null;saveSession();enterRoom();
+}
+const __back=$('backLink');
+__back.textContent='← ロビーに戻る';
+__back.href='index.html?lobby='+__code+'&name='+encodeURIComponent(myName)+'&host='+(__host?'1':'0');
+})();
+</script>
+</body>
+</html>

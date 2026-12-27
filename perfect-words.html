@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>パーフェクトワーズ | ゲームROOM405</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:radial-gradient(circle at 92% -40px,#e9d9a8 0 120px,transparent 121px),radial-gradient(circle at -60px 30%,#dfe8d8 0 140px,transparent 141px),#faf5e9;color:#3b362b}
+header{background:#fffaf0;color:#3b362b;border-bottom:3px solid #d9a93b;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header b{font-size:17px;color:#b03427;letter-spacing:1px}main{max-width:1400px;margin:auto;padding:12px}
+#home{max-width:760px;margin:10px auto}
+.card{background:#fffdf7;border:1px solid #e7dcc3;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 2px 6px #8a7a4a22}
+input,button,select{font-size:16px;padding:10px;border-radius:10px;border:1px solid #cbbf9f;background:#fffef9;color:#3b362b}
+button{background:#5f7f57;color:#fff;border:0;cursor:pointer}button:disabled{background:#c9c2b2}
+button.sub{background:#f7ecd2;color:#7a5c14;border:1px solid #d9a93b}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+.pill{display:inline-block;background:#e3ead9;border-radius:999px;padding:4px 10px;margin:2px}
+.warn{color:#c0392b;font-weight:bold}.small{font-size:13px;color:#7a7261}
+#boardWrap{overflow:auto;-webkit-overflow-scrolling:touch;background:#e9ecd8;border-radius:12px;max-height:62vh}
+#board{position:relative;margin:auto}
+.cell{position:absolute;width:96px;height:100px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3px 4px;font-weight:bold;line-height:1.15;box-shadow:0 1px 3px #0003}
+.word{border:2.5px solid #4f8f8a;color:#3b362b;background:radial-gradient(circle at 12% 18%,#ffffff90 0 5px,transparent 6px),radial-gradient(circle at 88% 30%,#ffffff80 0 4px,transparent 5px),radial-gradient(circle at 80% 85%,#ffffff70 0 6px,transparent 7px),linear-gradient(180deg,#eef6f1,#b9d9d2)}
+.word.crab{border-color:#d97742;background:radial-gradient(circle at 12% 18%,#ffffff90 0 5px,transparent 6px),radial-gradient(circle at 88% 30%,#ffffff80 0 4px,transparent 5px),radial-gradient(circle at 80% 85%,#ffffff70 0 6px,transparent 7px),linear-gradient(180deg,#fff3e4,#f5cf9f)}
+.face{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%}
+.face .tag{background:#4f8f8a;color:#fff;border-radius:999px;font-size:8px;font-weight:bold;letter-spacing:1px;padding:1px 8px;line-height:1.5}
+.crab .face .tag{background:#d97742}
+.face .panel{background:#fffffff2;border:1px solid #4f8f8a55;border-radius:8px;padding:2px 3px;width:100%;box-shadow:0 1px 2px #0002}
+.crab .face .panel{border-color:#d9774255}
+.face .r{display:block;font-size:9px;color:#7d8474;font-weight:normal;line-height:1.2;min-height:11px}
+.face .w{display:block;font-weight:bold;line-height:1.2;overflow-wrap:anywhere}
+.face .icon{display:flex;align-items:center;justify-content:center;background:#ffffffa6;border:1px solid #4f8f8a44;border-radius:50%;line-height:1}
+.crab .face .icon{border-color:#d9774244}
+.cell .face .icon{width:30px;height:30px;font-size:21px}
+.arrow{background:linear-gradient(180deg,#d1604f,#c73e2e);border:2.5px solid #9c2b1f;color:#fff;font-size:21px}
+.spot{background:#ffffff88;border:2px dashed #5f7f57;cursor:pointer;color:#5f7f57;font-size:22px}
+.arrowspot{background:#fbe9e0cc;border:3px dashed #c73e2e;color:#9c2b1f;cursor:pointer;box-shadow:0 0 0 3px #e0a08e66,0 1px 3px #0003;animation:arrowPulse 1.4s ease-in-out infinite}
+.arrowspot.waiting{cursor:default;animation:none;opacity:.75}
+.arrowspot.chosen{background:#f6cdbd;border-style:solid;outline:3px solid #d9a93b}
+.cell.enterTarget{outline:4px solid #d9a93b;outline-offset:2px;box-shadow:0 0 0 3px #fff,0 0 16px #d9a93baa;z-index:4}
+@keyframes arrowPulse{0%,100%{box-shadow:0 0 0 2px #e0a08e55}50%{box-shadow:0 0 0 6px #e0a08eaa}}
+.aprev{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.25}
+.aprev b{font-size:19px;background:#c73e2e;color:#fff;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.aprev b.alt{background:#fff;color:#9c2b1f;border:2px solid #c73e2e}
+.aprev small{font-size:10px;font-weight:bold;color:#9c2b1f}
+#arrowCard{border:2.5px solid #c73e2e;background:linear-gradient(180deg,#fdf0e9,#f8ded2)}
+#arrowCard h3{margin:2px 0 10px;color:#9c2b1f}
+.arrowrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.acard{flex:0 0 108px;width:108px;border:2.5px solid #9c2b1f;border-radius:14px;padding:7px 6px 9px;text-align:center;color:#fff;box-shadow:0 2px 6px #9c2b1f55;background:radial-gradient(circle at 12% 15%,#ffffff70 0 6px,transparent 7px),radial-gradient(circle at 88% 25%,#ffffff60 0 5px,transparent 6px),radial-gradient(circle at 82% 88%,#ffffff50 0 7px,transparent 8px),linear-gradient(180deg,#d1604f,#c73e2e)}
+.acard .face{gap:4px}.acard .face .tag{background:#9c2b1f;font-size:10px;padding:1px 12px}
+.acard .face .panel{border-color:#9c2b1f55;border-radius:10px;padding:4px 3px 5px;color:#9c2b1f}
+.acard .face .r{color:#b96a5c}
+.acard .face .icon{width:58px;height:58px;font-size:34px;color:#9c2b1f;border-color:#9c2b1f44}
+.arrowguide{flex:1;min-width:200px}
+.arrowguide .big{font-size:17px;font-weight:bold;color:#9c2b1f;margin:0 0 6px}
+.arrowguide p{margin:4px 0}
+#arrowChoice{margin-top:10px}
+#arrowChoice:empty{display:none}
+#arrowChoice .choicebox{background:#fff;border:2px solid #c73e2e;border-radius:12px;padding:10px}
+#arrowChoice button{margin:4px 4px 0 0}
+#arrowOpts details{margin-top:10px}
+#arrowOpts summary{cursor:pointer;color:#9c2b1f;font-size:13px}
+@media(max-width:480px){.acard{flex-basis:96px;width:96px}.acard .face .icon{width:50px;height:50px;font-size:30px}.arrowguide{min-width:160px}}
+.market{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.mcard{border:2.5px solid #4f8f8a;border-radius:14px;padding:7px 6px 9px;text-align:center;cursor:pointer;color:#3b362b;box-shadow:0 1px 3px #0003;background:radial-gradient(circle at 12% 15%,#ffffff90 0 6px,transparent 7px),radial-gradient(circle at 88% 25%,#ffffff80 0 5px,transparent 6px),radial-gradient(circle at 82% 88%,#ffffff70 0 7px,transparent 8px),linear-gradient(180deg,#eef6f1,#b9d9d2)}
+.mcard.crab{border-color:#d97742;background:radial-gradient(circle at 12% 15%,#ffffff90 0 6px,transparent 7px),radial-gradient(circle at 88% 25%,#ffffff80 0 5px,transparent 6px),radial-gradient(circle at 82% 88%,#ffffff70 0 7px,transparent 8px),linear-gradient(180deg,#fff3e4,#f5cf9f)}
+.mcard.sel{outline:3px solid #d9a93b;transform:translateY(-2px)}
+.mcard .face{gap:4px}.mcard .face .tag{font-size:10px;padding:1px 12px}
+.mcard .face .panel{border-radius:10px;padding:4px 3px 5px}
+.mcard .face .r{font-size:11px;min-height:13px}
+.mcard .face .icon{width:58px;height:58px;font-size:42px}
+@media(max-width:480px){.market{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.mcard .face .icon{width:50px;height:50px;font-size:36px}}
+#chatLog{max-height:160px;overflow:auto}.chatmsg{margin:4px 0}
+#chatIn{min-width:0;flex:1}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e7dcc3;padding:6px;text-align:left}
+.zoom button{padding:6px 12px}
+/* ゲーム画面レイアウト: 狭い画面は縦積み、広い画面（900px〜）は盤面＋右サイドの2カラム */
+#game{grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;
+  grid-template-areas:"room" "arrow" "board" "market" "history" "guess" "vote" "result" "chat"}
+#game>.card{margin:0;min-width:0}
+#roomCard{grid-area:room}#arrowCard{grid-area:arrow}#boardCard{grid-area:board}
+#marketCard{grid-area:market}#guessCard{grid-area:guess}#voteCard{grid-area:vote}
+#resultCard{grid-area:result}#chatCard{grid-area:chat}
+@media(min-width:900px){
+  main{padding:10px 14px}
+  /* PC: 1画面に盤面・操作・履歴・チャットを常時表示（スクロールで探させない） */
+  #game{height:calc(100dvh - 70px);gap:10px;align-items:stretch;
+    grid-template-columns:minmax(0,1fr) 350px;grid-template-rows:auto minmax(0,1fr) 196px;
+    grid-template-areas:"room room" "board side" "history chat"}
+  #arrowCard,#marketCard,#guessCard,#voteCard,#resultCard{grid-area:side;min-height:0;overflow:auto}
+  #boardCard{min-height:0;display:flex;padding:8px}
+  #boardWrap{flex:1;max-height:none;min-height:0;height:100%}
+  #historyCard,#chatCard{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  #historyLog{flex:1;max-height:none;min-height:0}
+  #roomCard{padding:7px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px}
+  #roomCard p{margin:3px 0}
+  #marketCard h3{margin:2px 0 7px}
+  #marketCard p{display:none}
+  .market{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .mcard{padding:4px 5px 5px}
+  .mcard .face{gap:1px}
+  .mcard .face .tag{font-size:8px;padding:0 9px;line-height:1.4}
+  .mcard .face .panel{padding:1px 3px 2px}
+  .mcard .face .r{font-size:9px;min-height:10px}
+  .mcard .face .icon{width:27px;height:27px;font-size:20px}
+  #chatCard h3{margin:2px 0 5px}
+  #chatCard .warn{margin:3px 0;font-size:13px}
+  #chatLog{flex:1;max-height:none;min-height:36px;overflow:auto}
+  #guessCard input{min-width:0;padding:7px}
+  #resultCard{font-size:13px}#resultCard td,#resultCard th{padding:4px}
+}
+@media(min-width:1150px){
+  #game{grid-template-columns:minmax(0,1fr) 370px 310px;
+    grid-template-rows:auto minmax(168px,.72fr) minmax(228px,1.28fr);
+    grid-template-areas:"room room room" "board side history" "board side chat"}
+}
+
+/* 改善: 番・フェーズ通知、チャット固定、履歴、パン */
+body.myturn{box-shadow:inset 0 0 0 5px #d9a93b,inset 0 0 34px #d9a93b88}
+#banner{position:fixed;left:50%;top:64px;transform:translate(-50%,-16px);z-index:60;background:#b03427;color:#fff;
+ font-size:22px;font-weight:bold;padding:14px 26px;border-radius:16px;box-shadow:0 6px 24px #0006;opacity:0;pointer-events:none;transition:.25s;text-align:center;max-width:92vw}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#phase{font-size:16px;font-weight:bold;background:#f7e7bd;border:2px solid #d9a93b}
+#phase.flash{animation:phaseFlash 1s ease-in-out 3}
+@keyframes phaseFlash{50%{background:#d9a93b;transform:scale(1.18)}}
+.pill.turn{background:#d9a93b;font-weight:bold;box-shadow:0 0 0 3px #d9a93b66}
+.cell.last{outline:4px solid #e53935;outline-offset:1px;z-index:3;animation:lastPulse 1.2s ease-in-out infinite}
+@keyframes lastPulse{50%{outline-color:#ff8a80;box-shadow:0 0 0 7px #e5393544}}
+#boardWrap{overflow:hidden;touch-action:none;cursor:grab;position:relative}
+#boardWrap.panning{cursor:grabbing}
+#boardWrap.handmode{cursor:grab}
+#boardWrap.handmode .spot,#boardWrap.handmode .arrowspot{pointer-events:none}
+#board{transform-origin:0 0;margin:0}
+#historyLog{max-height:180px;overflow:auto;font-size:14px}
+#historyLog div{padding:3px 2px;border-bottom:1px solid #ece1c8}
+#historyLog div:first-child{background:#f7ecd2;font-weight:bold}
+#chatCard:not(.open) .warn,#chatCard:not(.open) #chatLog,#chatCard:not(.open) .row{display:none}
+#chatCard:not(.open){height:auto}
+#chatBadge{display:none;background:#e53935;color:#fff;border-radius:999px;padding:1px 9px;font-size:13px;margin-left:6px}
+#chatCard.flash{animation:chatFlash 1s ease-in-out 3}
+@keyframes chatFlash{50%{box-shadow:0 0 0 5px #d9a93b}}
+#historyCard{grid-area:history}
+#chatToasts{position:fixed;right:12px;top:64px;z-index:70;display:flex;flex-direction:column;gap:8px;max-width:min(340px,88vw)}
+.chatToast{background:#fff8e6;color:#3b362b;font-weight:bold;border:2px solid #d9a93b;border-radius:14px;padding:10px 14px;box-shadow:0 6px 20px #0006;cursor:pointer;animation:toastIn .25s ease-out;overflow-wrap:anywhere}
+.chatToast b{color:#b03427}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}}
+#chatHead{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#chatCard.floating{position:fixed;z-index:55;margin:0;box-shadow:0 8px 28px #0005;display:flex;flex-direction:column}
+#chatCard.floating #chatLog{flex:1;min-height:40px;max-height:none;overflow:auto}
+#chatReset{padding:2px 8px;font-size:12px;float:right}
+@media(min-width:900px){
+ /* PCではチャットは折りたたまず常時表示（場のカードに重ねない） */
+ #chatCard{position:static;width:auto;height:auto;margin:0;box-shadow:0 2px 6px #8a7a4a22}
+ #chatCard .warn{display:block}
+ #chatCard #chatLog{display:block}
+ #chatCard .row{display:flex}
+}
+@media(max-width:899px){
+ body{padding-bottom:64px}
+ #chatCard{position:fixed;left:8px;right:8px;bottom:8px;z-index:50;margin:0;padding:10px 12px;box-shadow:0 -2px 16px #0004}
+ #chatCard h3{margin:0;cursor:pointer}
+ #chatCard .warn,#chatCard #chatLog,#chatCard .row{display:none}
+ #chatCard.open .warn,#chatCard.open .row{display:flex}
+ #chatCard.open #chatLog{display:block;max-height:34vh}
+ #chatCard.open .warn{display:block}
+}
+h2{color:#b03427}h3{color:#4c6b45}
+#createBtn,#startBtn,#guessBtn,#voteBtn,#rematchBtn{background:#c73e2e}
+#roomCode{color:#b03427}
+body.myturn{box-shadow:inset 0 0 0 5px #c73e2e,inset 0 0 34px #c73e2e66}
+.cell.last{outline:4px solid #ff1744;outline-offset:2px;box-shadow:0 0 0 3px #fff,0 0 14px #ff174488}
+
+.resultComment{font-size:26px;font-weight:bold;color:#b03427;text-align:center;line-height:1.35;margin:8px 0;padding:12px 8px;background:#f7ecd2;border:2px solid #d9a93b;border-radius:14px}
+.resultTotal{text-align:center;font-size:20px;margin:6px 0}
+.resultWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.resultWrap table{min-width:470px;font-size:13.5px}
+.resultWrap th.playerHead{background:#e3ead9;text-align:center;white-space:nowrap}
+.resultWrap td.wordsCell{min-width:96px}
+.resultWrap td.ans{text-align:center;white-space:nowrap}
+.resultWrap td.ptsCell{text-align:center;font-weight:bold;font-size:16px;white-space:nowrap}
+.ansChip{display:inline-block;padding:3px 9px;border-radius:999px;background:#f3efe4;border:1.5px solid #d8cdb2;color:#3b362b}
+.ansChip.matched{background:#dcebd2;border-color:#5f7f57;font-weight:bold}
+.ansChip.similar{outline:2.5px solid #8e6cc8;outline-offset:1px}
+button.ansChip{font-size:14px;cursor:pointer}
+button.ansChip.selected{outline:3px solid #d9a93b;background:#f7ecd2}
+.ansChip .ungroup{margin-left:5px;color:#b03427;font-weight:bold}
+.markBadge{display:inline-block;background:#c73e2e;color:#fff;border-radius:6px;padding:0 6px;font-weight:bold;margin-left:4px}
+.similarNote{font-size:13px;color:#5b4a86;background:#efe9f7;border:1px solid #c9b8e8;border-radius:10px;padding:8px 10px}
+.similarReset{padding:2px 8px;font-size:12px;margin-top:4px}
+</style></head><body>
+<header><b>パーフェクトワーズ</b><span><button class="sub" id="muteBtn" style="padding:4px 10px">🔊 音ON</button> <span id="conn" class="small" style="color:#5f7f57">接続中…</span></span></header>
+<main><div id="banner"></div><div id="chatToasts"></div>
+<div id="home" class="card">
+<h2>パーフェクトワーズ</h2><p>ログインなしで、離れた人と遊べます。</p>
+<p>部屋を作る人が部屋コードを伝え、他の人は同じページを開いてコードで参加します（2〜6人）。</p>
+<div class="row"><input id="name" class="grow" placeholder="あなたの名前" maxlength="12"></div>
+<div class="row" style="margin-top:8px"><button id="createBtn" class="grow">部屋を作る</button></div>
+<hr>
+<div class="row"><input id="codeIn" class="grow" placeholder="部屋コード（6文字）" maxlength="6" style="text-transform:uppercase">
+<button id="joinBtn">参加する</button></div>
+<p id="homeMsg" class="warn"></p>
+<details><summary>遊び方</summary><p class="small">順番に、場の9枚か山札の1番上から単語を1つ選び、盤面のカード・矢印に上下左右で隣り合う場所に置きます。2語以上の列ができたら矢印タイルを置きます。部屋主が選んだ回答数（5・7・10）の矢印まで置けたら、各矢印の列から連想する言葉を秘密で入力し、×2と×（得点なし）を投票して公開します。みんなの連想が一致するほど得点です。得点は、2人対戦は一致で2点、3〜4人は2人一致で1点・3人以上で2点、5〜6人は3人一致で1点・4人以上で2点で、どの人数でも2人以上が同じ回答なら最低0.5点入ります（×2は倍、×は0点）。公開後、似た意味の回答は部屋主が「同じ意味」としてまとめて得点を直せます。</p></details>
+</div>
+
+<div id="game" style="display:none">
+<div class="card" id="roomCard"><div class="row"><b id="roomCode" style="font-size:22px;letter-spacing:2px"></b>
+<button class="sub" id="copyBtn">招待文をコピー</button><span id="phase" class="pill"></span>
+<span class="grow"></span><span class="zoom"><button class="sub" id="handBtn" title="手づかみで盤面を動かす">✋</button><button class="sub" id="zoomOut">−</button><button class="sub" id="zoomIn">＋</button></span></div>
+<div id="players"></div><p id="status" style="font-weight:bold"></p>
+<div class="row" id="configRow" style="display:none"><label>回答数（矢印の数） <select id="answerCount"><option value="5">5（サクッと）</option><option value="7">7</option><option value="10" selected>10（通常）</option></select></label><span class="small" id="configNote"></span></div>
+<div class="row"><button id="startBtn" style="display:none">ゲーム開始</button>
+<button id="claimBtn" class="sub" style="display:none">部屋主を引き継ぐ</button>
+<button id="rematchBtn" style="display:none">同じ部屋で再戦</button><button id="leaveBtn" class="sub">部屋を出る</button></div></div>
+
+<div class="card" id="arrowCard" style="display:none"><h3>矢印カードを置く番です</h3>
+<div class="arrowrow"><div class="acard" id="arrowFace"></div>
+<div class="arrowguide"><p class="big" id="arrowGuide"></p><p class="small" id="arrowGuideSub"></p></div></div>
+<div id="arrowChoice"></div><div id="arrowOpts"></div></div>
+<div class="card" id="boardCard"><div id="boardWrap"><div id="board"></div></div></div>
+<div class="card" id="marketCard"><h3>場のカード（9枚＋山札の1番上）<span class="small" id="deckInfo"></span> <span class="small">PCではEnterでも置けます</span></h3>
+<div class="market" id="market"></div><p class="small">自分の番に単語を選んでから、盤面の点線の場所を押してください。PCでは場所にマウスを合わせる（または矢印キーで選ぶ）と金枠が付き、Enterキーでも置けます。</p></div>
+<div class="card" id="guessCard" style="display:none"><h3>秘密の連想語</h3>
+<p class="small">各矢印の列を見て、連想する言葉を1つずつ入力してください。他の人には公開まで見えません。同じ言葉の使い回しと、列の単語を含む答えは禁止です。</p>
+<div id="guessForm"></div><p id="guessCount" style="font-weight:bold"></p><div class="row"><button id="guessBtn">連想語を提出</button><button id="guessRetry" class="sub" style="display:none">再送する</button><button id="guessEdit" class="sub" style="display:none">書き直す</button></div><p id="guessMsg" class="warn"></p></div>
+<div class="card" id="voteCard" style="display:none"><h3>×2 と × の投票</h3>
+<p class="small">公開前に、得点を2倍にしたい矢印と、得点なしにしたい矢印を1つずつ選んでください。選択肢には、あなたがその矢印に入れた回答も表示されます。</p>
+<div class="row"><label>×2 <select id="voteDouble"></select></label>
+<label>× <select id="voteZero"></select></label><button id="voteBtn">投票する</button></div>
+<p id="voteCount" style="font-weight:bold"></p><p id="voteMsg" class="warn"></p></div>
+<div class="card" id="resultCard" style="display:none"><h3>結果</h3><div id="result"></div></div>
+
+<div class="card" id="historyCard"><h3 style="margin:2px 0 6px">配置の履歴</h3><div id="historyLog"><div class="small">まだ配置はありません</div></div></div>
+<div class="card" id="chatCard"><h3 id="chatHead" title="ドラッグで移動できます">⠿ 💬 相談チャット<span id="chatBadge"></span><button id="chatReset" class="sub" title="チャットの位置を元に戻す">位置リセット</button></h3><p class="warn">相談は自由ですが、連想した答えそのものは書かないでください。</p>
+<div id="chatLog"></div><div class="row"><input id="chatIn" class="grow" placeholder="メッセージ" maxlength="200">
+<button id="chatBtn">送信</button></div></div>
+</div>
+</main>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const WORDS={"sea": [[{"w": "酸", "r": "さん", "k": "sea"}, {"w": "稲妻", "r": "いなづま", "k": "sea"}], [{"w": "アクション", "r": "", "k": "sea"}, {"w": "つながり", "r": "", "k": "sea"}], [{"w": "冒険", "r": "ぼうけん", "k": "sea"}, {"w": "ライオン", "r": "", "k": "sea"}], [{"w": "アフリカ", "r": "", "k": "sea"}, {"w": "生きている", "r": "いきている", "k": "sea"}], [{"w": "エージェント", "r": "", "k": "sea"}, {"w": "ロンドン", "r": "", "k": "sea"}], [{"w": "空気", "r": "くうき", "k": "sea"}, {"w": "長い", "r": "ながい", "k": "sea"}], [{"w": "お酒", "r": "おさけ", "k": "sea"}, {"w": "領主", "r": "りょうしゅ", "k": "sea"}], [{"w": "アメリカ", "r": "", "k": "sea"}, {"w": "愛", "r": "あい", "k": "sea"}], [{"w": "両生類", "r": "りょうせいるい", "k": "sea"}, {"w": "運", "r": "うん", "k": "sea"}], [{"w": "アンテナ", "r": "", "k": "sea"}, {"w": "贅沢", "r": "ぜいたく", "k": "sea"}], [{"w": "りんご", "r": "", "k": "sea"}, {"w": "機械", "r": "きかい", "k": "sea"}], [{"w": "鎧", "r": "よろい", "k": "sea"}, {"w": "魔法", "r": "まほう", "k": "sea"}], [{"w": "アジア", "r": "", "k": "sea"}, {"w": "悪意のある", "r": "あくいのある", "k": "sea"}], [{"w": "大西洋", "r": "たいせいよう", "k": "sea"}, {"w": "肉", "r": "にく", "k": "sea"}], [{"w": "オーストラリア", "r": "", "k": "sea"}, {"w": "火星", "r": "かせい", "k": "sea"}], [{"w": "秋", "r": "あき", "k": "sea"}, {"w": "師匠", "r": "ししょう", "k": "sea"}], [{"w": "赤ちゃん", "r": "あかちゃん", "k": "sea"}, {"w": "地図", "r": "ちず", "k": "sea"}], [{"w": "背中", "r": "せなか", "k": "sea"}, {"w": "機械的な", "r": "きかいてきな", "k": "sea"}], [{"w": "悪い", "r": "わるい", "k": "sea"}, {"w": "地中海", "r": "ちちゅうかい", "k": "sea"}], [{"w": "ボール", "r": "", "k": "sea"}, {"w": "スペイン", "r": "", "k": "sea"}], [{"w": "バンド", "r": "", "k": "sea"}, {"w": "人魚", "r": "にんぎょ", "k": "sea"}], [{"w": "戦い", "r": "たたかい", "k": "sea"}, {"w": "メキシコ", "r": "", "k": "sea"}], [{"w": "海辺", "r": "うみべ", "k": "sea"}, {"w": "真ん中", "r": "まんなか", "k": "sea"}], [{"w": "野獣", "r": "やじゅう", "k": "sea"}, {"w": "アメリカ合衆国", "r": "あめりかがっしゅうこく", "k": "sea"}], [{"w": "美しい", "r": "うつくしい", "k": "sea"}, {"w": "鉱山", "r": "こうざん", "k": "sea"}], [{"w": "ベッド", "r": "", "k": "sea"}, {"w": "愛人", "r": "あいじん", "k": "sea"}], [{"w": "ハチ", "r": "", "k": "sea"}, {"w": "お母さん", "r": "おかあさん", "k": "sea"}], [{"w": "北京", "r": "ぺきん", "k": "sea"}, {"w": "サル", "r": "", "k": "sea"}], [{"w": "ベルリン", "r": "", "k": "sea"}, {"w": "モンスター", "r": "", "k": "sea"}], [{"w": "血", "r": "ち", "k": "sea"}, {"w": "月", "r": "がつ", "k": "sea"}], [{"w": "ボート", "r": "", "k": "sea"}, {"w": "モスクワ", "r": "", "k": "sea"}], [{"w": "骨", "r": "ほね", "k": "sea"}, {"w": "母", "r": "はは", "k": "sea"}], [{"w": "本", "r": "ほん", "k": "sea"}, {"w": "山", "r": "やま", "k": "sea"}], [{"w": "ボス", "r": "", "k": "sea"}, {"w": "ネズミ", "r": "", "k": "sea"}], [{"w": "箱", "r": "はこ", "k": "sea"}, {"w": "新聞", "r": "しんぶん", "k": "sea"}], [{"w": "男の子", "r": "おとこのこ", "k": "sea"}, {"w": "筋肉", "r": "きんにく", "k": "sea"}], [{"w": "繁殖", "r": "はんしょく", "k": "sea"}, {"w": "博物館", "r": "はくぶつかん", "k": "sea"}], [{"w": "兄弟", "r": "きょうだい", "k": "sea"}, {"w": "きのこ", "r": "", "k": "sea"}], [{"w": "泡", "r": "あわ", "k": "sea"}, {"w": "いたずら好き", "r": "いたずらすき", "k": "sea"}], [{"w": "ケーキ", "r": "", "k": "sea"}, {"w": "人", "r": "にん", "k": "sea"}], [{"w": "カナダ", "r": "", "k": "sea"}, {"w": "警察", "r": "けいさつ", "k": "sea"}], [{"w": "大砲", "r": "たいほう", "k": "sea"}, {"w": "ニューヨーク", "r": "", "k": "sea"}], [{"w": "キャンバス", "r": "", "k": "sea"}, {"w": "口", "r": "くち", "k": "sea"}], [{"w": "マント", "r": "", "k": "sea"}, {"w": "貝", "r": "かい", "k": "sea"}], [{"w": "船長", "r": "せんちょう", "k": "sea"}, {"w": "悪夢", "r": "あくむ", "k": "sea"}], [{"w": "車", "r": "くるま", "k": "sea"}, {"w": "北", "r": "きた", "k": "sea"}], [{"w": "カーペット", "r": "", "k": "sea"}, {"w": "鼻", "r": "はな", "k": "sea"}], [{"w": "馬車", "r": "ばしゃ", "k": "sea"}, {"w": "ウサギ", "r": "", "k": "sea"}], [{"w": "にんじん", "r": "", "k": "sea"}, {"w": "海洋", "r": "かいよう", "k": "sea"}], [{"w": "城", "r": "しろ", "k": "sea"}, {"w": "オセアニア", "r": "", "k": "sea"}], [{"w": "猫", "r": "ねこ", "k": "sea"}, {"w": "事務所", "r": "じむしょ", "k": "sea"}], [{"w": "洞窟", "r": "どうくつ", "k": "sea"}, {"w": "靴", "r": "くつ", "k": "sea"}], [{"w": "シリアル", "r": "", "k": "sea"}, {"w": "油", "r": "あぶら", "k": "sea"}], [{"w": "魅力", "r": "みりょく", "k": "sea"}, {"w": "スコップ", "r": "", "k": "sea"}], [{"w": "シカゴ", "r": "", "k": "sea"}, {"w": "相手", "r": "あいて", "k": "sea"}], [{"w": "子ども", "r": "こども", "k": "sea"}, {"w": "ローマ", "r": "", "k": "sea"}], [{"w": "中国", "r": "ちゅうごく", "k": "sea"}, {"w": "太平洋", "r": "たいへいよう", "k": "sea"}], [{"w": "チョコレート", "r": "", "k": "sea"}, {"w": "絵画", "r": "かいが", "k": "sea"}], [{"w": "教会", "r": "きょうかい", "k": "sea"}, {"w": "紙", "r": "かみ", "k": "sea"}], [{"w": "円", "r": "えん", "k": "sea"}, {"w": "パレード", "r": "", "k": "sea"}], [{"w": "クラス", "r": "", "k": "sea"}, {"w": "パリ", "r": "", "k": "sea"}], [{"w": "爪", "r": "つめ", "k": "sea"}, {"w": "過去", "r": "かこ", "k": "sea"}], [{"w": "きれい", "r": "", "k": "sea"}, {"w": "平和", "r": "へいわ", "k": "sea"}], [{"w": "登る", "r": "のぼる", "k": "sea"}, {"w": "真珠", "r": "しんじゅ", "k": "sea"}], [{"w": "服", "r": "ふく", "k": "sea"}, {"w": "近所", "r": "きんじょ", "k": "sea"}], [{"w": "ピエロ", "r": "", "k": "sea"}, {"w": "電話", "r": "でんわ", "k": "sea"}], [{"w": "コメディ", "r": "", "k": "sea"}, {"w": "豚", "r": "ぶた", "k": "sea"}], [{"w": "コミュニティ", "r": "", "k": "sea"}, {"w": "パイロット", "r": "", "k": "sea"}], [{"w": "会社", "r": "かいしゃ", "k": "sea"}, {"w": "パイプ", "r": "", "k": "sea"}], [{"w": "芯", "r": "しん", "k": "sea"}, {"w": "海賊", "r": "かいぞく", "k": "sea"}], [{"w": "カップル", "r": "", "k": "sea"}, {"w": "平原", "r": "へいげん", "k": "sea"}], [{"w": "裁判所", "r": "さいばんしょ", "k": "sea"}, {"w": "計画", "r": "けいかく", "k": "sea"}], [{"w": "カニ", "r": "", "k": "sea"}, {"w": "飛行機", "r": "ひこうき", "k": "sea"}], [{"w": "はう", "r": "", "k": "sea"}, {"w": "惑星", "r": "わくせい", "k": "sea"}], [{"w": "王冠", "r": "おうかん", "k": "sea"}, {"w": "植物", "r": "しょくぶつ", "k": "sea"}], [{"w": "水晶", "r": "すいしょう", "k": "sea"}, {"w": "配管工", "r": "はいかんこう", "k": "sea"}], [{"w": "立方体", "r": "りっぽうたい", "k": "sea"}, {"w": "チーム", "r": "", "k": "sea"}], [{"w": "かわいい", "r": "", "k": "sea"}, {"w": "点", "r": "てん", "k": "sea"}], [{"w": "危険", "r": "きけん", "k": "sea"}, {"w": "網", "r": "あみ", "k": "sea"}], [{"w": "暗い", "r": "くらい", "k": "sea"}, {"w": "政治", "r": "せいじ", "k": "sea"}], [{"w": "デート", "r": "", "k": "sea"}, {"w": "池", "r": "いけ", "k": "sea"}], [{"w": "日", "r": "にち", "k": "sea"}, {"w": "持ち運びできる", "r": "もちはこびできる", "k": "sea"}], [{"w": "死んでいる", "r": "しんでいる", "k": "sea"}, {"w": "力", "r": "ちから", "k": "sea"}], [{"w": "12月", "r": "12がつ", "k": "sea"}, {"w": "大統領", "r": "だいとうりょう", "k": "sea"}], [{"w": "防御", "r": "ぼうぎょ", "k": "sea"}, {"w": "かわいらしい", "r": "", "k": "sea"}], [{"w": "砂漠", "r": "さばく", "k": "sea"}, {"w": "獲物", "r": "えもの", "k": "sea"}], [{"w": "デザート", "r": "", "k": "sea"}, {"w": "王女", "r": "おうじょ", "k": "sea"}], [{"w": "探偵", "r": "たんてい", "k": "sea"}, {"w": "製品", "r": "せいひん", "k": "sea"}], [{"w": "掘る", "r": "ほる", "k": "sea"}, {"w": "教授", "r": "きょうじゅ", "k": "sea"}], [{"w": "恐竜", "r": "きょうりゅう", "k": "sea"}, {"w": "証拠", "r": "しょうこ", "k": "sea"}], [{"w": "円盤", "r": "えんばん", "k": "sea"}, {"w": "保護", "r": "ほご", "k": "sea"}], [{"w": "ダイバー", "r": "", "k": "sea"}, {"w": "紫", "r": "むらさき", "k": "sea"}], [{"w": "医者", "r": "いしゃ", "k": "sea"}, {"w": "ピラミッド", "r": "", "k": "sea"}], [{"w": "犬", "r": "いぬ", "k": "sea"}, {"w": "女王", "r": "じょおう", "k": "sea"}], [{"w": "ドラゴン", "r": "", "k": "sea"}, {"w": "メモ", "r": "", "k": "sea"}], [{"w": "ドラマ", "r": "", "k": "sea"}, {"w": "レース", "r": "", "k": "sea"}], [{"w": "絵", "r": "え", "k": "sea"}, {"w": "関係", "r": "かんけい", "k": "sea"}], [{"w": "夢", "r": "ゆめ", "k": "sea"}, {"w": "レストラン", "r": "", "k": "sea"}], [{"w": "ドレス", "r": "", "k": "sea"}, {"w": "革命", "r": "かくめい", "k": "sea"}], [{"w": "乾いた", "r": "かわいた", "k": "sea"}, {"w": "戦争", "r": "せんそう", "k": "sea"}], [{"w": "小人", "r": "こども", "k": "sea"}, {"w": "右", "r": "みぎ", "k": "sea"}], [{"w": "地球", "r": "ちきゅう", "k": "sea"}, {"w": "指輪", "r": "ゆびわ", "k": "sea"}], [{"w": "食べる", "r": "たべる", "k": "sea"}, {"w": "リオデジャネイロ", "r": "", "k": "sea"}], [{"w": "端", "r": "はじ", "k": "sea"}, {"w": "川", "r": "かわ", "k": "sea"}], [{"w": "卵", "r": "たまご", "k": "sea"}, {"w": "ロボット", "r": "", "k": "sea"}], [{"w": "エジプト", "r": "", "k": "sea"}, {"w": "岩", "r": "いわ", "k": "sea"}], [{"w": "電子機器", "r": "でんしきき", "k": "sea"}, {"w": "ロケット", "r": "", "k": "sea"}], [{"w": "終わり", "r": "おわり", "k": "sea"}, {"w": "げっ歯類", "r": "げっはるい", "k": "sea"}], [{"w": "敵", "r": "てき", "k": "sea"}, {"w": "転がる", "r": "ころがる", "k": "sea"}], [{"w": "イングランド", "r": "", "k": "sea"}, {"w": "起源", "r": "きげん", "k": "sea"}], [{"w": "時代", "r": "じだい", "k": "sea"}, {"w": "部屋", "r": "へや", "k": "sea"}], [{"w": "ヨーロッパ", "r": "", "k": "sea"}, {"w": "根", "r": "ね", "k": "sea"}], [{"w": "値段が高い", "r": "ねだんがたかい", "k": "sea"}, {"w": "武器", "r": "ぶき", "k": "sea"}], [{"w": "妖精", "r": "ようせい", "k": "sea"}, {"w": "丸い", "r": "まるい", "k": "sea"}], [{"w": "家族", "r": "かぞく", "k": "sea"}, {"w": "列", "r": "れつ", "k": "sea"}], [{"w": "農場", "r": "のうじょう", "k": "sea"}, {"w": "走る", "r": "はしる", "k": "sea"}], [{"w": "ファッション", "r": "", "k": "sea"}, {"w": "ロシア", "r": "", "k": "sea"}], [{"w": "父", "r": "ちち", "k": "sea"}, {"w": "悲しい", "r": "かなしい", "k": "sea"}], [{"w": "羽", "r": "はね", "k": "sea"}, {"w": "サハラ砂漠", "r": "さはらさばく", "k": "sea"}], [{"w": "ネコ科の動物", "r": "ねこかのどうぶつ", "k": "sea"}, {"w": "ソース", "r": "", "k": "sea"}], [{"w": "野原", "r": "のはら", "k": "sea"}, {"w": "ソーセージ", "r": "", "k": "sea"}], [{"w": "けんか", "r": "", "k": "sea"}, {"w": "うろこ", "r": "", "k": "sea"}], [{"w": "姿", "r": "すがた", "k": "sea"}, {"w": "学校", "r": "がっこう", "k": "sea"}], [{"w": "火", "r": "ひ", "k": "sea"}, {"w": "科学", "r": "かがく", "k": "sea"}], [{"w": "消防士", "r": "しょうぼうし", "k": "sea"}, {"w": "スコットランド", "r": "", "k": "sea"}], [{"w": "飛行", "r": "ひこう", "k": "sea"}, {"w": "海", "r": "うみ", "k": "sea"}], [{"w": "小麦粉", "r": "こむぎこ", "k": "sea"}, {"w": "不思議", "r": "ふしぎ", "k": "sea"}], [{"w": "花", "r": "はな", "k": "sea"}, {"w": "秘密", "r": "ひみつ", "k": "sea"}], [{"w": "ハエ", "r": "", "k": "sea"}, {"w": "種", "r": "たね", "k": "sea"}], [{"w": "飛ぶ", "r": "とぶ", "k": "sea"}, {"w": "シリーズ", "r": "", "k": "sea"}], [{"w": "足", "r": "あし", "k": "sea"}, {"w": "サービス", "r": "", "k": "sea"}], [{"w": "森", "r": "もり", "k": "sea"}, {"w": "影", "r": "かげ", "k": "sea"}], [{"w": "フランス", "r": "", "k": "sea"}, {"w": "貝殻", "r": "かいがら", "k": "sea"}], [{"w": "カエル", "r": "", "k": "sea"}, {"w": "夜", "r": "よる", "k": "sea"}], [{"w": "前", "r": "まえ", "k": "sea"}, {"w": "船", "r": "ふね", "k": "sea"}], [{"w": "毛皮", "r": "けがわ", "k": "sea"}, {"w": "鬼", "r": "おに", "k": "sea"}], [{"w": "未来", "r": "みらい", "k": "sea"}, {"w": "短い", "r": "みじかい", "k": "sea"}], [{"w": "ゲーム", "r": "", "k": "sea"}, {"w": "病気", "r": "びょうき", "k": "sea"}], [{"w": "将軍", "r": "しょうぐん", "k": "sea"}, {"w": "標識", "r": "ひょうしき", "k": "sea"}], [{"w": "天才", "r": "てんさい", "k": "sea"}, {"w": "皮膚", "r": "ひふ", "k": "sea"}], [{"w": "ドイツ", "r": "", "k": "sea"}, {"w": "空", "r": "そら", "k": "sea"}], [{"w": "幽霊", "r": "ゆうれい", "k": "sea"}, {"w": "坂", "r": "さか", "k": "sea"}], [{"w": "女の子", "r": "おんなのこ", "k": "sea"}, {"w": "小さい", "r": "ちーさい", "k": "sea"}], [{"w": "神・女神", "r": "かみ・めがみ", "k": "sea"}, {"w": "雪", "r": "ゆき", "k": "sea"}], [{"w": "良い", "r": "よい", "k": "sea"}, {"w": "兵士", "r": "へいし", "k": "sea"}], [{"w": "穀物", "r": "こくもつ", "k": "sea"}, {"w": "音", "r": "おと", "k": "sea"}], [{"w": "ぶどう", "r": "", "k": "sea"}, {"w": "南", "r": "みなみ", "k": "sea"}], [{"w": "草", "r": "くさ", "k": "sea"}, {"w": "古い", "r": "ふるい", "k": "sea"}], [{"w": "ギリシャ", "r": "", "k": "sea"}, {"w": "水星", "r": "すいせい", "k": "sea"}], [{"w": "地面", "r": "じめん", "k": "sea"}, {"w": "生物の種類", "r": "せいぶつのしゅるい", "k": "sea"}], [{"w": "グループ", "r": "", "k": "sea"}, {"w": "速さ", "r": "はやさ", "k": "sea"}], [{"w": "警備員", "r": "けいびいん", "k": "sea"}, {"w": "スパイス", "r": "", "k": "sea"}], [{"w": "髪", "r": "かみ", "k": "sea"}, {"w": "クモ", "r": "", "k": "sea"}], [{"w": "帽子", "r": "ぼうし", "k": "sea"}, {"w": "春", "r": "はる", "k": "sea"}], [{"w": "心", "r": "こころ", "k": "sea"}, {"w": "スパイ", "r": "", "k": "sea"}], [{"w": "かかと", "r": "", "k": "sea"}, {"w": "星", "r": "ほし", "k": "sea"}], [{"w": "助け", "r": "たすけ", "k": "sea"}, {"w": "石", "r": "いし", "k": "sea"}], [{"w": "草食動物", "r": "そうしょくどうぶつ", "k": "sea"}, {"w": "強さ", "r": "つよさ", "k": "sea"}], [{"w": "群れ", "r": "むれ", "k": "sea"}, {"w": "強い", "r": "つよい", "k": "sea"}], [{"w": "ヒマラヤ", "r": "", "k": "sea"}, {"w": "吸う", "r": "すう", "k": "sea"}], [{"w": "穴", "r": "あな", "k": "sea"}, {"w": "夏", "r": "なつ", "k": "sea"}], [{"w": "ハリウッド", "r": "", "k": "sea"}, {"w": "山頂", "r": "さんちょう", "k": "sea"}], [{"w": "フック", "r": "", "k": "sea"}, {"w": "太陽", "r": "たいよう", "k": "sea"}], [{"w": "角", "r": "かく", "k": "sea"}, {"w": "沼", "r": "ぬま", "k": "sea"}], [{"w": "ホラー", "r": "", "k": "sea"}, {"w": "甘い", "r": "あまい", "k": "sea"}], [{"w": "馬", "r": "うま", "k": "sea"}, {"w": "泳ぐ", "r": "およぐ", "k": "sea"}], [{"w": "家", "r": "いえ", "k": "sea"}, {"w": "しっぽ", "r": "", "k": "sea"}], [{"w": "巨大な", "r": "きょだいな", "k": "sea"}, {"w": "味", "r": "あじ", "k": "sea"}], [{"w": "人間", "r": "にんげん", "k": "sea"}, {"w": "ぬいぐるみ", "r": "", "k": "sea"}], [{"w": "ハンター", "r": "", "k": "sea"}, {"w": "劇場", "r": "げきじょう", "k": "sea"}], [{"w": "氷", "r": "こおり", "k": "sea"}, {"w": "タイトル", "r": "", "k": "sea"}], [{"w": "正体", "r": "しょうたい", "k": "sea"}, {"w": "東京", "r": "とうきょう", "k": "sea"}], [{"w": "イメージ", "r": "", "k": "sea"}, {"w": "塔", "r": "とう", "k": "sea"}], [{"w": "インド", "r": "", "k": "sea"}, {"w": "おもちゃ", "r": "", "k": "sea"}], [{"w": "インド人", "r": "いんどにん", "k": "sea"}, {"w": "電車", "r": "でんしゃ", "k": "sea"}], [{"w": "発明家", "r": "はつめいか", "k": "sea"}, {"w": "お盆", "r": "おぼん", "k": "sea"}], [{"w": "イタリア", "r": "", "k": "sea"}, {"w": "宝物", "r": "たからもの", "k": "sea"}], [{"w": "ジャム", "r": "", "k": "sea"}, {"w": "いたずら", "r": "", "k": "sea"}], [{"w": "ジャマイカ", "r": "", "k": "sea"}, {"w": "単位", "r": "たんい", "k": "sea"}], [{"w": "日本", "r": "にっぽん", "k": "sea"}, {"w": "牛乳", "r": "ぎゅうにゅう", "k": "sea"}], [{"w": "ジャーナリスト", "r": "", "k": "sea"}, {"w": "多様性", "r": "たようせい", "k": "sea"}], [{"w": "ジュース", "r": "", "k": "sea"}, {"w": "ベネチア", "r": "", "k": "sea"}], [{"w": "ジャンプ", "r": "", "k": "sea"}, {"w": "声", "r": "こえ", "k": "sea"}], [{"w": "ジャングル", "r": "", "k": "sea"}, {"w": "魔法の杖", "r": "まほうのつえ", "k": "sea"}], [{"w": "正義", "r": "せいぎ", "k": "sea"}, {"w": "金持ち", "r": "かねもち", "k": "sea"}], [{"w": "王様", "r": "おうさま", "k": "sea"}, {"w": "腕時計", "r": "うでどけい", "k": "sea"}], [{"w": "キス", "r": "", "k": "sea"}, {"w": "水", "r": "みず", "k": "sea"}], [{"w": "騎士", "r": "きし", "k": "sea"}, {"w": "ロープ", "r": "", "k": "sea"}], [{"w": "淑女", "r": "しゅくじょ", "k": "sea"}, {"w": "クジラ", "r": "", "k": "sea"}], [{"w": "湖", "r": "みずうみ", "k": "sea"}, {"w": "車輪", "r": "しゃりん", "k": "sea"}], [{"w": "言葉", "r": "ことば", "k": "sea"}, {"w": "広い", "r": "ひろい", "k": "sea"}], [{"w": "ラスベガス", "r": "", "k": "sea"}, {"w": "野生の", "r": "やせいの", "k": "sea"}], [{"w": "最後", "r": "さいご", "k": "sea"}, {"w": "風", "r": "かぜ", "k": "sea"}], [{"w": "笑う", "r": "わらう", "k": "sea"}, {"w": "ワイン", "r": "", "k": "sea"}], [{"w": "怠け者", "r": "なまけもの", "k": "sea"}, {"w": "翼", "r": "つばさ", "k": "sea"}], [{"w": "リーダー", "r": "", "k": "sea"}, {"w": "冬", "r": "ふゆ", "k": "sea"}], [{"w": "葉", "r": "は", "k": "sea"}, {"w": "魔女", "r": "まじょ", "k": "sea"}], [{"w": "伝説", "r": "でんせつ", "k": "sea"}, {"w": "席", "r": "せき", "k": "sea"}], [{"w": "手紙", "r": "てがみ", "k": "sea"}, {"w": "木材", "r": "もくざい", "k": "sea"}], [{"w": "光", "r": "ひかり", "k": "sea"}, {"w": "羊毛", "r": "ようもう", "k": "sea"}]], "crab": [[{"w": "俳優・女優", "r": "はいゆう・じょゆう", "k": "crab"}, {"w": "熱い", "r": "あつい", "k": "crab"}], [{"w": "空中の", "r": "くうちゅうの", "k": "crab"}, {"w": "想像上の", "r": "そうぞううえの", "k": "crab"}], [{"w": "料理", "r": "りょうり", "k": "crab"}, {"w": "虫", "r": "むし", "k": "crab"}], [{"w": "古代の", "r": "こだいの", "k": "crab"}, {"w": "楽器", "r": "がっき", "k": "crab"}], [{"w": "動物", "r": "どうぶつ", "k": "crab"}, {"w": "仕事", "r": "しごと", "k": "crab"}], [{"w": "アニメの", "r": "", "k": "crab"}, {"w": "親切な", "r": "しんせつな", "k": "crab"}], [{"w": "水生の", "r": "すいせいの", "k": "crab"}, {"w": "台所", "r": "だいどころ", "k": "crab"}], [{"w": "芸術", "r": "げいじゅつ", "k": "crab"}, {"w": "大型の", "r": "おおがたの", "k": "crab"}], [{"w": "アスリート", "r": "", "k": "crab"}, {"w": "音楽", "r": "おんがく", "k": "crab"}], [{"w": "大きい", "r": "おおきい", "k": "crab"}, {"w": "ピンク", "r": "", "k": "crab"}], [{"w": "鳥", "r": "とり", "k": "crab"}, {"w": "男性の", "r": "だんせいの", "k": "crab"}], [{"w": "黒", "r": "くろ", "k": "crab"}, {"w": "スポーツ", "r": "", "k": "crab"}], [{"w": "青", "r": "あお", "k": "crab"}, {"w": "木", "r": "き", "k": "crab"}], [{"w": "ブランド", "r": "", "k": "crab"}, {"w": "神話", "r": "しんわ", "k": "crab"}], [{"w": "茶色", "r": "ちゃいろ", "k": "crab"}, {"w": "野菜", "r": "やさい", "k": "crab"}], [{"w": "建物", "r": "たてもの", "k": "crab"}, {"w": "白", "r": "しろ", "k": "crab"}], [{"w": "肉食動物", "r": "にくしょくどうぶつ", "k": "crab"}, {"w": "多色の", "r": "たしょくの", "k": "crab"}], [{"w": "漫画", "r": "まんが", "k": "crab"}, {"w": "液体", "r": "えきたい", "k": "crab"}], [{"w": "お祝い", "r": "おいわい", "k": "crab"}, {"w": "海の", "r": "うみの", "k": "crab"}], [{"w": "登場人物", "r": "とうじょうじんぶつ", "k": "crab"}, {"w": "自然", "r": "しぜん", "k": "crab"}], [{"w": "映画館", "r": "えいがかん", "k": "crab"}, {"w": "物", "r": "もの", "k": "crab"}], [{"w": "都会", "r": "とかい", "k": "crab"}, {"w": "オレンジ色", "r": "おれんじいろ", "k": "crab"}], [{"w": "冷たい", "r": "つめたい", "k": "crab"}, {"w": "パーティー", "r": "", "k": "crab"}], [{"w": "色", "r": "いろ", "k": "crab"}, {"w": "文学", "r": "ぶんがく", "k": "crab"}], [{"w": "カラフルな", "r": "", "k": "crab"}, {"w": "場所", "r": "ばしょ", "k": "crab"}], [{"w": "コミック", "r": "", "k": "crab"}, {"w": "職業", "r": "しょくぎょう", "k": "crab"}], [{"w": "建設", "r": "けんせつ", "k": "crab"}, {"w": "本物の", "r": "ほんものの", "k": "crab"}], [{"w": "国", "r": "くに", "k": "crab"}, {"w": "赤", "r": "あか", "k": "crab"}], [{"w": "発見", "r": "はっけん", "k": "crab"}, {"w": "宗教", "r": "しゅうきょう", "k": "crab"}], [{"w": "一品料理", "r": "いっぴんりょうり", "k": "crab"}, {"w": "爬虫類", "r": "はちゅうるい", "k": "crab"}], [{"w": "飲み物", "r": "のみもの", "k": "crab"}, {"w": "歌手", "r": "かしゅ", "k": "crab"}], [{"w": "電気の", "r": "でんきの", "k": "crab"}, {"w": "遅い", "r": "おそい", "k": "crab"}], [{"w": "行事", "r": "ぎょうじ", "k": "crab"}, {"w": "柔らかい", "r": "やわらかい", "k": "crab"}], [{"w": "悪", "r": "あく", "k": "crab"}, {"w": "歌", "r": "うた", "k": "crab"}], [{"w": "おとぎ話", "r": "おとぎはなし", "k": "crab"}, {"w": "宇宙", "r": "うちゅう", "k": "crab"}], [{"w": "速い", "r": "はやい", "k": "crab"}, {"w": "哺乳類", "r": "ほにゅうるい", "k": "crab"}], [{"w": "女性の", "r": "じょせいの", "k": "crab"}, {"w": "とても小さい", "r": "とてもちーさい", "k": "crab"}], [{"w": "架空の", "r": "かくうの", "k": "crab"}, {"w": "道具", "r": "どうぐ", "k": "crab"}], [{"w": "魚", "r": "さかな", "k": "crab"}, {"w": "乗り物", "r": "のりもの", "k": "crab"}], [{"w": "食べ物", "r": "たべもの", "k": "crab"}, {"w": "男性", "r": "だんせい", "k": "crab"}], [{"w": "果物", "r": "くだもの", "k": "crab"}, {"w": "記念碑", "r": "きねんひ", "k": "crab"}], [{"w": "巨人", "r": "きょじん", "k": "crab"}, {"w": "植物の", "r": "しょくぶつの", "k": "crab"}], [{"w": "灰色", "r": "はいいろ", "k": "crab"}, {"w": "車両", "r": "しゃりょう", "k": "crab"}], [{"w": "緑", "r": "みどり", "k": "crab"}, {"w": "映画", "r": "えいが", "k": "crab"}], [{"w": "硬い", "r": "かたい", "k": "crab"}, {"w": "女性", "r": "じょせい", "k": "crab"}], [{"w": "ヒーロー", "r": "", "k": "crab"}, {"w": "黄色", "r": "きいろ", "k": "crab"}], [{"w": "歴史", "r": "れきし", "k": "crab"}, {"w": "若い", "r": "わかい", "k": "crab"}]]};
+const ICONS={"酸":"🧪","アクション":"🎬","冒険":"🗺️","アフリカ":"🌍","エージェント":"🕵️","空気":"💨","お酒":"🍺","アメリカ":"🗽","両生類":"🦎","アンテナ":"📡","りんご":"🍎","鎧":"🛡️","アジア":"🌏","大西洋":"🌊","オーストラリア":"🇦🇺","秋":"🍂","赤ちゃん":"👶","背中":"🧍","悪い":"👎","ボール":"⚽","バンド":"🎸","戦い":"⚔️","海辺":"🏖️","野獣":"🐺","美しい":"🌸","ベッド":"🛏️","ハチ":"🐝","北京":"🏯","ベルリン":"🐻","血":"🩸","ボート":"⛵","骨":"🦴","本":"📖","ボス":"👔","箱":"📦","男の子":"👦","繁殖":"🥚","兄弟":"👬","泡":"🫧","ケーキ":"🍰","カナダ":"🇨🇦","大砲":"💣","キャンバス":"🎨","マント":"🦸","船長":"⚓","車":"🚗","カーペット":"🧶","馬車":"🎠","にんじん":"🥕","城":"🏰","猫":"🐱","洞窟":"🕳️","シリアル":"🥣","魅力":"✨","シカゴ":"🌆","子ども":"🧒","中国":"🇨🇳","チョコレート":"🍫","教会":"⛪","円":"⭕","クラス":"🏫","爪":"🐾","きれい":"🧼","登る":"🧗","服":"👕","ピエロ":"🤡","コメディ":"😂","コミュニティ":"👥","会社":"🏢","芯":"🎯","カップル":"💑","裁判所":"⚖️","カニ":"🦀","はう":"🐛","王冠":"👑","水晶":"🔮","立方体":"🧊","かわいい":"🥰","危険":"⚠️","暗い":"🌑","デート":"💕","日":"☀️","死んでいる":"💀","12月":"🎄","防御":"🧱","砂漠":"🏜️","デザート":"🍨","探偵":"🔎","掘る":"⛏️","恐竜":"🦕","円盤":"💿","ダイバー":"🤿","医者":"🩺","犬":"🐶","ドラゴン":"🐉","ドラマ":"🎭","絵":"✏️","夢":"💭","ドレス":"👗","乾いた":"🌵","小人":"🧝","地球":"🌎","食べる":"🍽️","端":"📐","卵":"🍳","エジプト":"🔺","電子機器":"🔌","終わり":"🏁","敵":"👿","イングランド":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","時代":"⏳","ヨーロッパ":"🇪🇺","値段が高い":"💸","妖精":"🧚","家族":"👪","農場":"🚜","ファッション":"👠","父":"👨","羽":"🪶","ネコ科の動物":"🐈","野原":"🌾","けんか":"🥊","姿":"👤","火":"🔥","消防士":"🧑‍🚒","飛行":"✈️","小麦粉":"🍞","花":"🌼","ハエ":"🪰","飛ぶ":"🕊️","足":"🦶","森":"🌲","フランス":"🇫🇷","カエル":"🐸","前":"➡️","毛皮":"🧥","未来":"🚀","ゲーム":"🎮","将軍":"🎖️","天才":"🧠","ドイツ":"🇩🇪","幽霊":"👻","女の子":"👧","神・女神":"👼","良い":"👍","穀物":"🌾","ぶどう":"🍇","草":"🌿","ギリシャ":"🇬🇷","地面":"🌱","グループ":"🧑‍🤝‍🧑","警備員":"💂","髪":"💇","帽子":"🎩","心":"❤️","かかと":"👞","助け":"🆘","草食動物":"🦒","群れ":"🐑","ヒマラヤ":"🏔️","穴":"⛳","ハリウッド":"🌴","フック":"🪝","角":"📯","ホラー":"😱","馬":"🐴","家":"🏠","巨大な":"🐘","人間":"🧑","ハンター":"🏹","氷":"❄️","正体":"🪪","イメージ":"🖼️","インド":"🇮🇳","インド人":"🪔","発明家":"💡","イタリア":"🇮🇹","ジャム":"🍓","ジャマイカ":"🇯🇲","日本":"🇯🇵","ジャーナリスト":"📰","ジュース":"🧃","ジャンプ":"🤸","ジャングル":"🦜","正義":"🕊️","王様":"🤴","キス":"💋","騎士":"♟️","淑女":"👩","湖":"🏞️","言葉":"💬","ラスベガス":"🎰","最後":"🔚","笑う":"😆","怠け者":"🦥","リーダー":"🧭","葉":"🍃","伝説":"📜","手紙":"✉️","光":"🔦","稲妻":"⚡","つながり":"🔗","ライオン":"🦁","生きている":"🌱","ロンドン":"🇬🇧","長い":"📏","領主":"🏰","愛":"💖","運":"🍀","贅沢":"💎","機械":"⚙️","魔法":"🪄","悪意のある":"😈","地図":"🗺️","火星":"🔴","師匠":"🥋","肉":"🥩","機械的な":"🤖","地中海":"🫒","水星":"🪐","人魚":"🧜‍♀️","メキシコ":"🇲🇽","真ん中":"↔️","牛乳":"🥛","鉱山":"💎","愛人":"💄","お母さん":"🤱","サル":"🐵","モンスター":"👾","月":"🌙","モスクワ":"🇷🇺","母":"👩‍👧","山":"⛰️","ネズミ":"🐭","口":"👄","筋肉":"💪","博物館":"🏛️","きのこ":"🍄","いたずら好き":"😜","近所":"🏘️","網":"🕸️","ニューヨーク":"🚕","新聞":"🗞️","夜":"🌃","悪夢":"😨","北":"⬆️","鼻":"👃","メモ":"📝","海洋":"🌊","オセアニア":"🏝️","事務所":"💼","鬼":"👹","油":"🛢️","古い":"👴","相手":"🆚","起源":"📍","太平洋":"🌏","絵画":"🎨","紙":"📄","パレード":"🎉","パリ":"🗼","過去":"⏪","平和":"☮️","真珠":"🦪","人":"👤","電話":"📱","豚":"🐷","パイロット":"🧑‍✈️","パイプ":"🔧","海賊":"🏴‍☠️","平原":"🏞️","計画":"📋","飛行機":"🛩️","惑星":"🪐","植物":"🪴","配管工":"🪠","ぬいぐるみ":"🧸","点":"👉","警察":"👮","政治":"🗳️","池":"🦆","持ち運びできる":"🎒","力":"🔋","大統領":"👔","かわいらしい":"🌷","獲物":"🦌","王女":"👸","製品":"🏷️","教授":"🎓","証拠":"🔍","保護":"🛡️","紫":"🟣","ピラミッド":"🔺","女王":"👑","ウサギ":"🐰","レース":"🏎️","関係":"💞","レストラン":"🍴","革命":"✊","金持ち":"💰","右":"➡️","指輪":"💍","リオデジャネイロ":"🇧🇷","川":"🏞️","ロボット":"🤖","岩":"🪨","ロケット":"🚀","げっ歯類":"🐀","転がる":"🎲","ローマ":"🏛️","部屋":"🚪","根":"🌳","ロープ":"🪢","丸い":"⚪","列":"↔️","走る":"🏃","ロシア":"🇷🇺","悲しい":"😢","サハラ砂漠":"🏜️","ソース":"🥫","ソーセージ":"🌭","うろこ":"🐟","学校":"🎒","科学":"🔬","スコットランド":"🏴󠁧󠁢󠁳󠁣󠁴󠁿","海":"🌊","席":"💺","秘密":"🤫","種":"🌱","シリーズ":"📺","サービス":"🛎️","影":"👤","貝殻":"🐚","貝":"🦐","船":"🚢","靴":"👟","短い":"🤏","病気":"🤒","標識":"🪧","皮膚":"🖐️","空":"☁️","坂":"⛰️","小さい":"🐜","雪":"☃️","兵士":"🪖","音":"🔊","南":"⬇️","スコップ":"♠️","スペイン":"🇪🇸","生物の種類":"🧬","速さ":"🏎️","スパイス":"🌶️","クモ":"🕷️","春":"🌸","スパイ":"🕵️","星":"⭐","石":"🗿","強さ":"🏋️","強い":"💪","吸う":"🌀","夏":"🏖️","山頂":"🚩","太陽":"☀️","沼":"🐊","甘い":"🍬","泳ぐ":"🏊","しっぽ":"🦊","味":"👅","チーム":"🤝","劇場":"🎭","タイトル":"📛","東京":"🌆","塔":"🗼","おもちゃ":"🪀","電車":"🚆","お盆":"🍽️","宝物":"🪙","いたずら":"🃏","単位":"🔢","アメリカ合衆国":"🇺🇸","多様性":"🌈","ベネチア":"🚣","声":"🗣️","魔法の杖":"✨","戦争":"💥","腕時計":"⌚","水":"💧","武器":"🔫","クジラ":"🐳","車輪":"🛞","広い":"🌐","野生の":"🌲","風":"🌬️","ワイン":"🍷","翼":"🪽","冬":"☃️","魔女":"🧙‍♀️","不思議":"🤩","木材":"🪵","羊毛":"🐑","俳優・女優":"🎭","空中の":"☁️","料理":"🍽️","古代の":"🏺","動物":"🐾","アニメの":"🎞️","水生の":"🐠","芸術":"🎨","アスリート":"🏃","大きい":"🐘","鳥":"🐦","黒":"⚫","青":"🔵","ブランド":"🏷️","茶色":"🟤","建物":"🏢","肉食動物":"🦁","漫画":"💬","お祝い":"🎉","登場人物":"🧑","映画館":"🎦","都会":"🌆","冷たい":"🥶","色":"🎨","カラフルな":"🌈","コミック":"📚","建設":"🚧","国":"🌍","発見":"🔭","一品料理":"🍛","飲み物":"🥤","電気の":"⚡","行事":"🎪","悪":"😈","おとぎ話":"📖","速い":"🏎️","女性の":"♀️","架空の":"🦄","魚":"🐟","食べ物":"🍔","果物":"🍎","巨人":"🧌","灰色":"🩶","緑":"🟢","硬い":"🪨","ヒーロー":"🦸","歴史":"📜","熱い":"🥵","想像上の":"💭","虫":"🐞","楽器":"🎻","仕事":"💼","親切な":"🤗","台所":"🍳","大型の":"🦒","液体":"💧","文学":"📚","男性の":"♂️","哺乳類":"🐶","男性":"👨","海の":"🌊","記念碑":"🗽","映画":"🎬","多色の":"🌈","音楽":"🎵","神話":"🐉","自然":"🌿","物":"📦","オレンジ色":"🟠","パーティー":"🥳","ピンク":"🩷","場所":"📍","職業":"🧑‍💼","本物の":"✅","赤":"🔴","宗教":"🕊️","爬虫類":"🦎","歌手":"🎤","遅い":"🐢","柔らかい":"☁️","歌":"🎶","宇宙":"🚀","スポーツ":"⚽","とても小さい":"🐜","道具":"🔨","乗り物":"🚌","木":"🌳","野菜":"🥦","植物の":"🌿","車両":"🚗","白":"⚪","女性":"👩","黄色":"🟡","若い":"🌱"};
+const iconFor=w=>ICONS[w]||'✨';
+function faceHTML(word,label,big){const n=[...word.w].length,fs=big?(n<=3?21:n===4?18:n===5?16:n===6?14:n===7?13:11.5):(n<=4?16:n<=6?13:10);
+  return '<span class="face"><span class="tag">'+esc(label)+'</span><span class="panel"><span class="r">'+esc(word.r||'')+'</span><span class="w" style="font-size:'+fs+'px">'+esc(word.w)+'</span></span><span class="icon">'+iconFor(word.w)+'</span></span>'}
+// 通信: MQTT over WebSocket（443ポートのEclipse第一候補）
+// 部屋主が権威。状態はretain付きpublish、参加者はアクションをpublish。
+// 連想語・投票は部屋主の公開鍵（ECDH P-256＋AES-GCM）で暗号化して送る。
+const $=id=>document.getElementById(id);
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const savedSession=LS.get('pwjp_session');
+let uid=(savedSession&&savedSession.uid)||Math.random().toString(36).slice(2,10);
+let client=null,code=null,isHost=false,state=null,myName='',sel=null,zoom=1,hostSecrets=null,lastHostSeen=0;
+let stateSeq=0,joinTimer=null,heartbeatTimer=null,brokerIdx=0,connectedOnce=false;
+let hostKeyPair=null,hostPubJwk=null,pendingSecret=null;
+let prevPhase=null,prevMyTurn=false,prevChatId=-1,boardDims='',chatUnread=0,chatOpen=false;
+let pendingGuess=null,pendingVote=null,guessSentAt=0,voteSentAt=0,resendTimer=null;
+let panX=0,panY=0,handMode=false,audioCtx=null,muted=!!LS.get('pwjp_muted');
+let recoveringHost=false,recoveredState=null,presenceTimer=null,leaving=false;
+let pendingActs=LS.get('pwjp_pending_acts')||[]; // 部屋主の確認（processedActs）が取れるまで再送する操作
+function savePendingActs(){LS.set('pwjp_pending_acts',pendingActs)}
+function beep(freqs){if(muted)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+ if(audioCtx.state==='suspended')audioCtx.resume();const t=audioCtx.currentTime;
+ freqs.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.type='sine';
+  g.gain.setValueAtTime(.16,t+i*.16);g.gain.exponentialRampToValueAtTime(.001,t+i*.16+.15);
+  o.connect(g).connect(audioCtx.destination);o.start(t+i*.16);o.stop(t+i*.16+.16)})}catch(e){}}
+let bannerTimer=null;
+function showBanner(text){const b=$('banner');b.textContent=text;b.classList.add('show');
+ clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.classList.remove('show'),2600)}
+document.addEventListener('pointerdown',()=>{if(!muted&&!audioCtx)beep([])},{once:true});
+function saveSession(){if(code)LS.set('pwjp_session',{code,name:myName,uid,isHost})}
+function saveHostSnapshot(){if(isHost&&state&&code)LS.set('pwjp_host_'+code,{state,hostSecrets,seq:stateSeq,ts:Date.now()})}
+const BROKERS=window.__MQTT_BROKER__?[window.__MQTT_BROKER__]:(new URLSearchParams(location.search).get('test')&&LS.get('pwjp_broker'))?[LS.get('pwjp_broker')]
+ :['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const ARROWS=[[1],[2,3],[4],[5,6],[7,8],[9],[10]];
+function answerCount(){return [5,7,10].includes(state&&state.answerCount)?state.answerCount:10}
+function arrowTiles(){const n=answerCount(),tiles=[];let next=1;
+  for(const t of ARROWS){if(next>n)break;const tile=t.filter(x=>x<=n);if(tile.length)tiles.push(tile);next+=t.length}return tiles}
+const key=(x,y)=>x+','+y, parse=k=>k.split(',').map(Number);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).trim().toLowerCase().replace(/[\s・ー\-]/g,'');
+const base=()=>'pwjp/v4/'+code.toLowerCase()+'-k7x3q9w2z8/';
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function loadMqttLib(){
+  if(window.mqtt)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const urls=['https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
+    let i=0;const tryNext=()=>{if(window.mqtt)return resolve();if(i>=urls.length)return reject(new Error('mqtt load failed'));
+      const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>window.mqtt?resolve():tryNext();sc.onerror=tryNext;document.head.appendChild(sc)};
+    tryNext()});
+}
+function publish(topic,obj,retain){
+  if(client&&client.connected)client.publish(base()+topic,JSON.stringify(obj),{qos:1,retain:!!retain});
+}
+function pubState(){
+  if(!isHost||!state)return;state.hostSeen=Date.now();state.seq=++stateSeq;
+  publish('state',{t:'s',state},true);saveHostSnapshot();
+}
+function pubHost(){
+  if(!isHost)return;
+  publish('host',{t:'h',hostId:uid,pub:hostPubJwk,ts:Date.now()},true);
+}
+async function makeHostKeys(){
+  hostKeyPair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  hostPubJwk=await crypto.subtle.exportKey('jwk',hostKeyPair.publicKey);
+}
+async function encryptForHost(a){
+  const pub=await crypto.subtle.importKey('jwk',hostPubJwk,{name:'ECDH',namedCurve:'P-256'},true,[]);
+  const eph=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  const aes=await crypto.subtle.deriveKey({name:'ECDH',public:pub},eph.privateKey,{name:'AES-GCM',length:256},false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,new TextEncoder().encode(JSON.stringify(a)));
+  return {type:'enc',from:uid,name:myName,epk:await crypto.subtle.exportKey('jwk',eph.publicKey),iv:b64(iv),data:b64(data)};
+}
+async function decryptFromGuest(a){
+  const epk=await crypto.subtle.importKey('jwk',a.epk,{name:'ECDH',namedCurve:'P-256'},true,[]);
+  const aes=await crypto.subtle.deriveKey({name:'ECDH',public:epk},hostKeyPair.privateKey,{name:'AES-GCM',length:256},false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(a.iv)},aes,unb64(a.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+const ACK_TYPES=['place','arrow','chat','start','rematch','guess','vote','config','similar'];
+async function sendAct(a){
+  let out=a;
+  if((a.type==='guess'||a.type==='vote')){
+    if(!hostPubJwk){pendingSecret=a;return false}
+    try{out=await encryptForHost(a)}catch(e){return false}
+  }
+  if(client&&client.connected){publish('act',{t:'a',a:out});return true}
+  return false;
+}
+async function act(a){
+  a.from=uid;a.name=myName;
+  if(!a.actId)a.actId=uid+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  if(isHost){applyAct(a);return}
+  a.code=code;
+  if(ACK_TYPES.includes(a.type)&&!pendingActs.some(x=>x.actId===a.actId)){
+    pendingActs.push(a);savePendingActs();
+  }
+  const sent=await sendAct(a);
+  if(!sent&&a.type!=='ping')$('status').textContent='送信待ちです。接続が戻り次第、自動で再送します…';
+}
+function flushPendingActs(){
+  if(isHost||!state)return;
+  const done=new Set(state.processedActs||[]);
+  const before=pendingActs.length;
+  pendingActs=pendingActs.filter(a=>a.code===undefined||a.code===code).filter(a=>!done.has(a.actId));
+  if(pendingActs.length!==before)savePendingActs();
+  pendingActs.forEach(a=>sendAct(a));
+}
+async function onMessage(topic,payload){
+  let msg;try{msg=JSON.parse(payload.toString())}catch(e){return}
+  const kind=topic.slice(base().length);
+  if(kind==='host'&&msg.t==='h'){
+    if(!isHost){hostPubJwk=msg.pub;lastHostSeen=Date.now();
+      if(pendingSecret){const a=pendingSecret;pendingSecret=null;sendAct(a)}}
+    return;
+  }
+  if(kind==='state'&&msg.t==='s'&&msg.state){
+    if(isHost)return;
+    if(recoveringHost){recoveredState=msg.state;lastHostSeen=Date.now();return}
+    if(state&&(msg.state.epoch||'')===(state.epoch||'')&&msg.state.seq<=(state.seq||0))return;
+    state=msg.state;lastHostSeen=Date.now();render();flushPendingActs();return;
+  }
+  if(kind==='act'&&msg.t==='a'&&msg.a&&isHost){
+    let a=msg.a;
+    if(a.type==='enc'){
+      try{a=await decryptFromGuest(a)}catch(e){return}
+      a.from=msg.a.from;a.name=msg.a.name;
+    }
+    applyAct(a);
+  }
+}
+async function connectMqtt(){
+  await loadMqttLib();
+  return new Promise(resolve=>{
+    let settled=false;
+    const tryBroker=()=>{
+      if(brokerIdx>=BROKERS.length){$('conn').textContent='接続できません';
+        $('status').textContent='通信サーバーに接続できません。時間をおいて再読み込みしてください。';
+        if(!settled){settled=true;resolve(false)}return}
+      $('conn').textContent='接続中…';
+      const c=mqtt.connect(BROKERS[brokerIdx],{clientId:'pwjp-'+uid+'-'+Math.random().toString(36).slice(2,8),
+        clean:true,reconnectPeriod:3000,connectTimeout:8000});
+      client=c;
+      const failTimer=setTimeout(()=>{if(!connectedOnce){try{c.end(true)}catch(e){}brokerIdx++;tryBroker()}},9000);
+      c.on('connect',()=>{
+        clearTimeout(failTimer);connectedOnce=true;$('conn').textContent='接続済み';
+        c.subscribe([base()+'state',base()+'act',base()+'host'],{qos:1});
+        if(isHost){pubHost();pubState()}
+        else if(recoveringHost){/* retained状態の収集中 */}
+        else if(state||code){act({type:'join'});flushPendingActs();
+          if(pendingGuess)sendGuess();if(pendingVote)sendVote()}
+        if(!settled){settled=true;resolve(true)}
+      });
+      c.on('message',onMessage);
+      c.on('reconnect',()=>{$('conn').textContent='再接続中…'});
+      c.on('offline',()=>{$('conn').textContent='再接続中…'});
+      c.on('error',()=>{if(!connectedOnce){clearTimeout(failTimer);try{c.end(true)}catch(e){}brokerIdx++;tryBroker()}});
+    };
+    tryBroker();
+  });
+}
+function checkConn(){$('conn').textContent='待機中'}
+function newState(hostName){
+  return {code,phase:'lobby',players:[{id:uid,name:hostName}],hostId:uid,board:{},deck:[],market:[],turn:0,
+  arrowIdx:0,pendingArrow:null,submitted:{},voted:{},chat:[],chatSeq:0,history:[],lastCell:null,result:null,answerCount:10,hostSeen:Date.now(),seq:0,epoch:Math.random().toString(36).slice(2,10),processedActs:[]};
+}
+function startGame(){
+  const sea=shuffle(WORDS.sea).slice(0,30),crab=shuffle(WORDS.crab).slice(0,10);
+  state.deck=shuffle([...sea,...crab].map(c=>({faces:c,kind:c[0].k})));
+  state.market=[];for(let i=0;i<9;i++)state.market.push(drawFace());state.deckTop=drawFace();
+  state.board={};state.phase='grid';state.turn=0;state.arrowIdx=0;state.pendingArrow=null;
+  state.submitted={};state.voted={};state.result=null;state.history=[];state.lastCell=null;hostSecrets={guesses:{},votes:{}};
+}
+function drawFace(){const card=state.deck.pop();if(!card)return null;const side=Math.random()<.5?0:1;return{card,side,word:card.faces[side]}}
+function linesThrough(x,y){
+  const out=[];
+  for(const[dx,dy,axis]of[[1,0,'h'],[0,1,'v']]){
+    let cells=[[x,y]],nx=x+dx,ny=y+dy;
+    while(state.board[key(nx,ny)]?.type==='word'){cells.push([nx,ny]);nx+=dx;ny+=dy}
+    nx=x-dx;ny=y-dy;while(state.board[key(nx,ny)]?.type==='word'){cells.unshift([nx,ny]);nx-=dx;ny-=dy}
+    if(cells.length>=2)out.push({axis,cells});
+  }return out;
+}
+function lineArrowed(line){
+  const[dx,dy]=line.axis==='h'?[1,0]:[0,1];
+  for(const[x,y]of line.cells)for(const s of[1,-1]){
+    const c=state.board[key(x+dx*s,y+dy*s)];
+    if(c&&c.type==='arrow'&&c.arrows.some(a=>a.dir[0]===-dx*s&&a.dir[1]===-dy*s))return true;
+  }return false;
+}
+function arrowOptions(line){
+  const[dx,dy]=line.axis==='h'?[1,0]:[0,1],opts=[];
+  const ends=[{cell:[line.cells[0][0]-dx,line.cells[0][1]-dy],dir:[dx,dy]},
+              {cell:[line.cells[line.cells.length-1][0]+dx,line.cells[line.cells.length-1][1]+dy],dir:[-dx,-dy]}];
+  for(const e of ends){
+    if(state.board[key(...e.cell)])continue;
+    for(const num of arrowTiles()[state.arrowIdx]){
+      const other=arrowTiles()[state.arrowIdx].find(n=>n!==num);
+      let ok=true;
+      if(other!==undefined){ // unused arrow points opposite
+        const ox=e.cell[0]-e.dir[0],oy=e.cell[1]-e.dir[1],oc=state.board[key(ox,oy)];
+        if(oc&&oc.type==='arrow')ok=false;
+        if(oc&&oc.type==='word'){const l=linesThrough(ox,oy).find(l=>l.axis===line.axis);if(l&&lineArrowed(l))ok=false}
+      }
+      if(ok)opts.push({cell:e.cell,dir:e.dir,num,line});
+    }
+  }return opts;
+}
+function addHistory(name,text,cell){state.history=state.history||[];state.history.push({name,text,cell:cell||null});state.history=state.history.slice(-60);if(cell)state.lastCell=cell}
+function markProcessed(a){if(!a.actId)return;state.processedActs=state.processedActs||[];
+  if(!state.processedActs.includes(a.actId))state.processedActs.push(a.actId);
+  state.processedActs=state.processedActs.slice(-120)}
+function remapPlayerId(oldId,newId){
+  const pl=state.players.find(p=>p.id===oldId);if(pl){pl.id=newId;pl.seen=Date.now()}
+  if(state.pendingArrow&&state.pendingArrow.player===oldId)state.pendingArrow.player=newId;
+  for(const m of[state.submitted,state.voted])if(m&&m[oldId]){m[newId]=m[oldId];delete m[oldId]}
+  if(hostSecrets){for(const m of[hostSecrets.guesses,hostSecrets.votes])
+    if(m&&m[oldId]){m[newId]=m[oldId];delete m[oldId]}}
+}
+function applyAct(a){
+  if(!isHost||!state)return;
+  let me=state.players.find(p=>p.id===a.from);
+  if(a.type==='ping'){if(me)me.seen=Date.now();return}
+  if(a.actId&&(state.processedActs||[]).includes(a.actId)){pubState();return}
+  markProcessed(a);
+  if(a.type==='join'){
+    const nm=String(a.name||'名無し').slice(0,12);
+    if(me){me.seen=Date.now()}
+    else{
+      const cands=state.players.filter(p=>p.name===nm);
+      // セッション喪失・旧バージョンからの再読み込み等でIDが変わっても、同名なら元のプレイヤーとして復帰
+      if(cands.length===1&&(state.phase!=='lobby'||!cands[0].seen||Date.now()-cands[0].seen>12000)){
+        remapPlayerId(cands[0].id,a.from);me=state.players.find(p=>p.id===a.from);
+        addHistory('システム',nm+'さんが再接続しました');
+      }else if(state.phase==='lobby'&&state.players.length<6&&cands.length===0){
+        state.players.push({id:a.from,name:nm,seen:Date.now()});
+      }/* それ以外は観戦（同名の人が既にいる等） */
+    }
+  }else if(a.type==='chat'&&me){
+    state.chatSeq=(state.chatSeq||0)+1;state.chat.push({id:state.chatSeq,name:me.name,text:String(a.text).slice(0,200)});state.chat=state.chat.slice(-30);
+  }else if(a.type==='config'&&me&&state.phase==='lobby'&&a.from===state.hostId&&[5,7,10].includes(a.answerCount)){state.answerCount=a.answerCount}
+  else if(a.type==='start'&&me&&state.phase==='lobby'&&state.players.length>=2){startGame()}
+  else if(a.type==='rematch'&&me&&state.phase==='result'){const ps=state.players,chat=state.chat,ac=answerCount();state=newState(state.players[0].name);state.players=ps;state.hostId=uid;state.chat=chat;state.answerCount=ac;startGame()}
+  else if(a.type==='place'&&me&&state.phase==='grid'&&state.players[state.turn]?.id===a.from&&!state.pendingArrow){
+    const{x,y,src,idx}=a;
+    if(state.board[key(x,y)])return;
+    const empty=Object.keys(state.board).length===0;
+    if(empty&&!(x===0&&y===0))return;
+    if(!empty&&![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>state.board[key(x+dx,y+dy)]))return;
+    let face;
+    if(src==='deck'){face=state.deckTop;if(!face)return;state.deckTop=drawFace()}
+    else{face=state.market[idx];if(!face)return;state.market[idx]=drawFace()}
+    state.board[key(x,y)]={type:'word',w:face.word.w,r:face.word.r,kind:face.word.k};addHistory(me.name,'「'+face.word.w+'」を置きました',key(x,y));
+    if(gridComplete()){state.phase='guess';hostSecrets={guesses:{},votes:{}};pubState();render();return}
+    const newLines=linesThrough(x,y).filter(l=>!lineArrowed(l));
+    let opts=[];if(state.arrowIdx<arrowTiles().length)for(const l of newLines)opts.push(...arrowOptions(l));
+    if(opts.length){state.pendingArrow={player:a.from,options:opts.map(o=>({cell:o.cell,dir:o.dir,num:o.num,words:o.line.cells.map(([cx,cy])=>state.board[key(cx,cy)].w)}))}}
+    else advanceTurn();
+  }
+  else if(a.type==='arrow'&&me&&state.pendingArrow&&state.pendingArrow.player===a.from){
+    const o=state.pendingArrow.options[a.idx];if(!o)return;
+    const tile=arrowTiles()[state.arrowIdx];
+    state.board[key(...o.cell)]={type:'arrow',arrows:tile.map(n=>({num:n,dir:n===o.num?o.dir:[-o.dir[0],-o.dir[1]]}))};
+    state.arrowIdx++;state.pendingArrow=null;addHistory(me.name,'矢印'+tile.join('・')+'を置きました',key(...o.cell));
+    if(gridComplete()){state.phase='guess';hostSecrets={guesses:{},votes:{}}}
+    else advanceTurn();
+  }
+  else if(a.type==='guess'&&me&&state.phase==='guess'){
+    const lines=arrowLines();
+    if(validateGuesses(a.guesses,lines)){hostSecrets.guesses[a.from]=a.guesses;state.submitted[a.from]=true;
+      if(state.secretError)delete state.secretError[a.from];
+      if(state.players.every(p=>state.submitted[p.id]))state.phase='vote'}
+    else{state.secretError=state.secretError||{};
+      state.secretError[a.from]='連想語が受け付けられませんでした（空欄・使い回し・列の単語を含む答えは禁止）。書き直して再提出してください。'}
+  }
+  else if(a.type==='vote'&&me&&state.phase==='vote'){
+    if(a.double!==a.zero&&a.double>=1&&a.double<=answerCount()&&a.zero>=1&&a.zero<=answerCount()){
+      hostSecrets.votes[a.from]={double:a.double,zero:a.zero};state.voted[a.from]=true;
+      if(state.players.every(p=>state.voted[p.id])){
+        if(state.players.every(p=>hostSecrets.guesses[p.id]))finishGame();
+        else{/* 部屋主交代等で連想語が失われた場合は提出からやり直し（結果で止まらない） */
+          state.phase='guess';state.submitted={};state.voted={};hostSecrets={guesses:{},votes:{}}}}
+    }
+  }
+  else if(a.type==='similar'&&me&&state.phase==='result'&&state.result&&a.from===state.hostId){
+    const row=state.result.rows.find(r=>r.num===a.num);
+    if(row&&Array.isArray(a.groups)){
+      const seen=new Set(),groups=[];
+      for(const g of a.groups){if(!Array.isArray(g))continue;
+        const gg=[...new Set(g.map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<state.players.length&&!seen.has(i)))];
+        gg.forEach(i=>seen.add(i));if(gg.length>=2)groups.push(gg)}
+      state.result.similar=state.result.similar||{};state.result.similar[a.num]=groups;
+      recalcResult();
+    }
+  }
+  markProcessed(a);pubState();render();
+}
+function advanceTurn(){state.turn=(state.turn+1)%state.players.length}
+function arrowLines(){
+  const out=[];
+  for(const[k,c]of Object.entries(state.board))if(c.type==='arrow'){
+    const[x,y]=parse(k);
+    for(const a of c.arrows){const words=[];let nx=x+a.dir[0],ny=y+a.dir[1];
+      while(state.board[key(nx,ny)]?.type==='word'){words.push(state.board[key(nx,ny)].w);nx+=a.dir[0];ny+=a.dir[1]}
+      out.push({num:a.num,words});}
+  }return out.sort((a,b)=>a.num-b.num);
+}
+function gridComplete(){
+  if(state.arrowIdx<arrowTiles().length)return false;
+  const lines=arrowLines();
+  return lines.length===answerCount()&&lines.every(l=>l.words.length>=2);
+}
+function validateGuesses(g,lines){
+  if(!Array.isArray(g)||g.length!==lines.length)return false;
+  const seen=new Set();
+  for(let i=0;i<lines.length;i++){const v=norm(g[i]||'');if(!v||seen.has(v))return false;seen.add(v);
+    for(const w of lines[i].words){const cw=norm(w);if(cw.length>=2&&(v.includes(cw)||cw.includes(v)))return false}}
+  return true;
+}
+function ptsFor(n,best,mark){
+  let pts=0;
+  if(n===2)pts=best>=2?2:0;else if(n<=4)pts=best>=3?2:best>=2?1:0;else pts=best>=4?2:best>=3?1:0;
+  if(best>=2&&pts<0.5)pts=0.5; // どの人数でも2人以上一致なら最低0.5点
+  if(mark==='×2')pts*=2;if(mark==='×')pts=0;
+  return pts;
+}
+function effectiveGroups(row,similar){
+  // 回答者インデックスのグループ分け: 同一回答（正規化一致）＋部屋主の「同じ意味」判定
+  const parent=row.answers.map((_,i)=>i);
+  const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+  const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[a]=b};
+  const byKey={};
+  row.answers.forEach((a,i)=>{const k=norm(a.guess);if(byKey[k]!==undefined)union(byKey[k],i);else byKey[k]=i});
+  for(const g of (similar||[]))for(let i=1;i<g.length;i++)union(g[0],g[i]);
+  const groups={};row.answers.forEach((_,i)=>{const r=find(i);(groups[r]=groups[r]||[]).push(i)});
+  return Object.values(groups);
+}
+function resultComment(total,maxTotal){
+  if(total<=0)return 'ブーイングの嵐です';
+  const r=maxTotal?total/maxTotal:0;
+  if(r>=1)return '老若男女が目を輝かせて称賛しています';
+  if(r>=0.85)return '伝説まであと一歩！観客総立ちで大歓声です';
+  if(r>=0.7)return 'スタンディングオベーション！会場は大盛り上がりです';
+  if(r>=0.55)return '拍手喝采！チームワークが光っています';
+  if(r>=0.4)return '「おっ、なかなかやるな」と観客が身を乗り出しています';
+  if(r>=0.2)return 'まばらな拍手が聞こえます。伸びしろしかありません';
+  return '会場がざわついています…「次こそは」と誰かがつぶやきました';
+}
+function recalcResult(){
+  const res=state.result;if(!res)return;
+  const n=state.players.length;let total=0;
+  for(const row of res.rows){
+    const groups=effectiveGroups(row,(res.similar||{})[row.num]);
+    row.groups=groups;
+    const best=Math.max(...groups.map(g=>g.length));
+    row.pts=ptsFor(n,best,row.mark);total+=row.pts;
+  }
+  res.total=total;
+  res.maxTotal=answerCount()*2+2;
+  const th=x=>Math.round(x*answerCount()/10);
+  res.rank=total>=th(17)?'Perfect Masters':total>=th(14)?'Incredible':total>=th(12)?'Amazing':total>=th(10)?'Gold':total>=th(8)?'Silver':total>=th(6)?'Bronze':'—';
+  res.comment=resultComment(total,res.maxTotal);
+}
+function finishGame(){
+  const tally=(field)=>{const c={};for(const v of Object.values(hostSecrets.votes))c[v[field]]=(c[v[field]]||0)+1;
+    return Number(Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0])};
+  let dbl=tally('double'),zero=tally('zero');
+  if(dbl===zero){const c={};for(const v of Object.values(hostSecrets.votes))if(v.zero!==dbl)c[v.zero]=(c[v.zero]||0)+1;
+    zero=Number(Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||(dbl===1?2:1))}
+  const lines=arrowLines();
+  const rows=lines.map((l,i)=>({
+    num:l.num,words:l.words,
+    answers:state.players.map(p=>({name:p.name,guess:hostSecrets.guesses[p.id][i]})),
+    pts:0,mark:l.num===dbl?'×2':l.num===zero?'×':'',groups:[]}));
+  state.result={rows,total:0,rank:'—',double:dbl,zero,similar:{},comment:'',maxTotal:answerCount()*2+2};
+  recalcResult();
+  state.phase='result';
+}
+// UI
+let arrowChoiceCell=null,arrowChoiceSig='';
+let enterTarget=null; // Enter配置の対象 {kind:'spot',x,y}|{kind:'arrow',cell:'x,y'}
+function paintEnterTarget(){document.querySelectorAll('#board .cell').forEach(d=>{
+  const on=enterTarget&&((enterTarget.kind==='spot'&&Number(d.dataset.x)===enterTarget.x&&Number(d.dataset.y)===enterTarget.y)||(enterTarget.kind==='arrow'&&key(Number(d.dataset.x),Number(d.dataset.y))===enterTarget.cell));
+  d.classList.toggle('enterTarget',!!on)})}
+const dirSym=d=>d[0]===1?'→':d[0]===-1?'←':d[1]===1?'↓':'↑';
+function arrowTileNums(){return arrowTiles()[state.arrowIdx]||[...new Set(state.pendingArrow.options.map(o=>o.num))]}
+function arrowOptLabel(o){const other=arrowTileNums().find(n=>n!==o.num);
+  return o.num+dirSym(o.dir)+(other!==undefined?'・'+other+dirSym([-o.dir[0],-o.dir[1]]):'')}
+function syncArrowChoice(){
+  const sig=state&&state.pendingArrow?state.pendingArrow.player+'|'+state.arrowIdx+'|'+state.pendingArrow.options.map(o=>o.cell.join(',')+':'+o.num).join(';'):'';
+  if(sig!==arrowChoiceSig){arrowChoiceSig=sig;arrowChoiceCell=null}
+}
+function startHeartbeat(){if(heartbeatTimer)clearInterval(heartbeatTimer);
+  heartbeatTimer=setInterval(()=>{if(isHost)pubHost()},8000);
+  if(presenceTimer)clearInterval(presenceTimer);
+  presenceTimer=setInterval(()=>{if(!isHost&&code&&client&&client.connected)act({type:'ping'})},8000)}
+function normalizeState(){
+  state.chat=state.chat||[];state.history=state.history||[];state.submitted=state.submitted||{};
+  state.voted=state.voted||{};state.processedActs=state.processedActs||[];
+  state.epoch=state.epoch||Math.random().toString(36).slice(2,10);
+  if(![5,7,10].includes(state.answerCount))state.answerCount=10;
+}
+async function enterRoom(c,host,restore){
+  code=c;$('home').style.display='none';$('game').style.display='grid';$('roomCode').textContent=code;
+  if(host&&restore){
+    // 復帰時はまずretained状態を収集し、snapshotと新しい方を採用する（盤面を新規ロビーで上書きしない）
+    isHost=false;recoveringHost=true;recoveredState=null;saveSession();
+    const snap=LS.get('pwjp_host_'+code);
+    if(snap&&snap.state&&snap.state.code===code){state=snap.state;normalizeState();prevPhase=state.phase;render()}
+    $('status').textContent='部屋に再接続しています…';
+    await connectMqtt();
+    const t0=Date.now();
+    while(Date.now()-t0<3500&&!recoveredState)await new Promise(r=>setTimeout(r,100));
+    await new Promise(r=>setTimeout(r,400)); // retainedの取りこぼし防止
+    recoveringHost=false;
+    const snapState=(snap&&snap.state&&snap.state.code===code)?snap.state:null;
+    if(recoveredState&&(!snapState||(recoveredState.seq||0)>(snapState.seq||0))){
+      state=recoveredState;normalizeState();
+      hostSecrets=(snap&&snap.hostSecrets)||{guesses:{},votes:{}};
+      // 連想語の実データが無いのに提出済みになっている場合は提出からやり直し
+      if((state.phase==='guess'||state.phase==='vote')&&
+         !state.players.every(pl=>!state.submitted[pl.id]||hostSecrets.guesses[pl.id])){
+        state.phase='guess';state.submitted={};state.voted={};hostSecrets={guesses:{},votes:{}};
+        showBanner('部屋主の復帰のため、連想語の提出から再開します');
+      }
+    }else if(snapState){
+      state=snapState;normalizeState();hostSecrets=(snap&&snap.hostSecrets)||{guesses:{},votes:{}};
+    }else{
+      state=newState(myName);hostSecrets={guesses:{},votes:{}};
+    }
+    isHost=true;state.hostId=uid;stateSeq=Math.max(state.seq||0,(snap&&snap.seq)||0);
+    const me=state.players.find(pl=>pl.id===uid);if(me)me.seen=Date.now();
+    saveSession();prevPhase=state.phase;render();
+    await makeHostKeys();pubHost();pubState();startHeartbeat();render();
+  }else if(host){
+    isHost=true;saveSession();
+    state=newState(myName);hostSecrets={guesses:{},votes:{}};normalizeState();
+    render();await makeHostKeys();await connectMqtt();pubHost();pubState();startHeartbeat();
+  }else{
+    isHost=false;saveSession();
+    const pg=LS.get('pwjp_pending_guess');if(pg&&pg.code===code)pendingGuess=pg.guesses;
+    const pv=LS.get('pwjp_pending_vote');if(pv&&pv.code===code)pendingVote=pv.vote;
+    $('status').textContent='部屋に接続しています…';
+    await connectMqtt();
+    joinTimer=setInterval(()=>{
+      if(state&&state.players.some(p=>p.id===uid)){clearInterval(joinTimer);return}
+      act({type:'join'});
+    },3000);
+    setTimeout(()=>{if(!state)$('status').textContent='部屋が見つかりません。コードを確認してください。'},15000);
+    startHeartbeat();
+  }
+  setInterval(()=>renderClaim(),5000);
+}
+$('createBtn').onclick=()=>{myName=$('name').value.trim()||'名無し';
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=chars[Math.floor(Math.random()*chars.length)];
+  enterRoom(c,true)};
+$('joinBtn').onclick=()=>{myName=$('name').value.trim()||'名無し';const c=$('codeIn').value.trim().toUpperCase();
+  if(c.length!==6){$('homeMsg').textContent='部屋コードは6文字です';return}enterRoom(c,false)};
+$('copyBtn').onclick=async()=>{const text='パーフェクトワーズ（ゲームROOM405）\n'+location.href.split('?')[0]+'\n部屋コード: '+code;
+  try{await navigator.clipboard.writeText(text);$('copyBtn').textContent='コピーしました'}catch(e){prompt('コピーしてください',text)}};
+$('leaveBtn').onclick=()=>{leaving=true;LS.del('pwjp_session');LS.del('pwjp_pending_acts');if(code)LS.del('pwjp_host_'+code);location.href=location.pathname};
+$('muteBtn').textContent=muted?'🔇 音OFF':'🔊 音ON';
+$('muteBtn').onclick=()=>{muted=!muted;LS.set('pwjp_muted',muted);$('muteBtn').textContent=muted?'🔇 音OFF':'🔊 音ON';if(!muted)beep([880])};
+$('startBtn').onclick=()=>act({type:'start'});
+$('answerCount').onchange=()=>act({type:'config',answerCount:Number($('answerCount').value)});
+$('rematchBtn').onclick=()=>act({type:'rematch'});
+$('claimBtn').onclick=async()=>{if(!state)return;isHost=true;state.hostId=uid;state.epoch=Math.random().toString(36).slice(2,10);stateSeq=state.seq||0;hostSecrets={guesses:{},votes:{}};saveSession();
+  if(state.phase==='guess'||state.phase==='vote'){state.phase='guess';state.submitted={};state.voted={};guessBuilt=false}
+  if(joinTimer)clearInterval(joinTimer);
+  render();await makeHostKeys();pubHost();pubState();startHeartbeat();render()};
+function sendChat(){const t=$('chatIn').value.trim();if(t){act({type:'chat',text:t});$('chatIn').value=''}}
+$('chatBtn').onclick=sendChat;
+$('chatIn').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendChat()}
+});
+// PC: Enterキーで配置確定（金枠の候補マス）。矢印キーで金枠を移動。入力欄フォーカス中はしない。
+document.addEventListener('keydown',e=>{
+  if(e.isComposing||!state||state.phase!=='grid')return;
+  const t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+  const mineArrow=state.pendingArrow&&state.pendingArrow.player===uid;
+  const myPlace=!state.pendingArrow&&state.players[state.turn]?.id===uid&&sel;
+  if(e.key.startsWith('Arrow')&&(mineArrow||myPlace)){
+    const cells=mineArrow?[...new Set(state.pendingArrow.options.map(o=>key(...o.cell)))]
+      :spots().map(([x,y])=>key(x,y));
+    if(!cells.length)return;
+    e.preventDefault();
+    const cur=enterTarget?(enterTarget.kind==='arrow'?enterTarget.cell:key(enterTarget.x,enterTarget.y)):null;
+    let i=cells.indexOf(cur);
+    i=(i+(e.key==='ArrowRight'||e.key==='ArrowDown'?1:-1)+cells.length)%cells.length;
+    const[x,y]=parse(cells[i]);
+    enterTarget=mineArrow?{kind:'arrow',cell:cells[i]}:{kind:'spot',x,y};
+    paintEnterTarget();return;
+  }
+  if(e.key!=='Enter')return;
+  if(t&&t.tagName==='BUTTON'&&!t.classList.contains('mcard'))return;
+  if(mineArrow&&enterTarget&&enterTarget.kind==='arrow'){
+    const list=state.pendingArrow.options.map((o,i)=>({o,i})).filter(({o})=>key(...o.cell)===enterTarget.cell);
+    if(!list.length)return;
+    e.preventDefault();
+    if(list.length===1){arrowChoiceCell=null;enterTarget=null;act({type:'arrow',idx:list[0].i})}
+    else{arrowChoiceCell=enterTarget.cell;render();$('arrowChoice').scrollIntoView({behavior:'smooth',block:'nearest'})}
+    return;
+  }
+  if(myPlace&&enterTarget&&enterTarget.kind==='spot'
+     &&spots().some(([x,y])=>x===enterTarget.x&&y===enterTarget.y)){
+    e.preventDefault();
+    const{x,y}=enterTarget;act({type:'place',x,y,src:sel.src,idx:sel.idx});sel=null;enterTarget=null;
+  }
+});
+$('zoomIn').onclick=()=>{zoom=Math.min(2.2,zoom+.15);applyBoardTransform()};
+$('zoomOut').onclick=()=>{zoom=Math.max(.4,zoom-.15);applyBoardTransform()};
+function renderClaim(){$('claimBtn').style.display=(!isHost&&state&&Date.now()-lastHostSeen>25000)?'':'none'}
+function spots(){
+  if(!state||state.phase!=='grid'||state.pendingArrow)return[];
+  if(state.players[state.turn]?.id!==uid)return[];
+  if(!Object.keys(state.board).length)return[[0,0]];
+  const s=new Set();
+  for(const k of Object.keys(state.board)){const[x,y]=parse(k);
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(!state.board[key(x+dx,y+dy)])s.add(key(x+dx,y+dy))}
+  return[...s].map(parse);
+}
+function render(){
+  if(!state)return;syncArrowChoice();
+  const myTurn=state.phase==='grid'&&((state.pendingArrow&&state.pendingArrow.player===uid)||(!state.pendingArrow&&state.players[state.turn]?.id===uid));
+  document.body.classList.toggle('myturn',!!myTurn);
+  $('players').innerHTML=state.players.map((p,i)=>'<span class="pill'+(state.phase==='grid'&&i===state.turn?' turn':'')+'">'+esc(p.name)+(p.id===uid?'（あなた）':'')+(p.id===state.hostId?' 部屋主':'')+(state.phase==='grid'&&i===state.turn?' ▶番':'')+'</span>').join('');
+  const ph={lobby:'ロビー',grid:'盤面づくり',guess:'連想語',vote:'投票',result:'結果'}[state.phase];
+  $('phase').textContent=ph;
+  $('startBtn').style.display=(state.phase==='lobby'&&state.players.length>=2&&state.players.some(p=>p.id===uid))?'':'none';
+  $('configRow').style.display=state.phase==='lobby'?'':'none';
+  $('answerCount').value=String(answerCount());
+  $('answerCount').disabled=uid!==state.hostId;
+  $('configNote').textContent=uid===state.hostId?'部屋主が開始前に選べます':'部屋主が選びます（現在'+answerCount()+'）';
+  $('rematchBtn').style.display=(state.phase==='result'||(state.phase==='grid'&&!state.deck.length&&!state.deckTop&&state.market.every(f=>!f)))?'':'none';
+  let st='';
+  if(state.phase==='lobby')st='現在'+state.players.length+'人（2〜6人）・回答数'+answerCount()+'。みんなが集まったら、誰でもゲームを開始できます。';
+  else if(state.phase==='grid'&&!state.deck.length&&!state.deckTop&&state.market.every(f=>!f))st='カードがなくなりました。再戦してください。';
+  else if(state.phase==='grid')st=state.pendingArrow?(state.pendingArrow.player===uid?'あなたの番です。この矢印カードを置く場所を盤面で選んでください。':state.players.find(p=>p.id===state.pendingArrow.player)?.name+'さんが矢印を置いています。'):state.players[state.turn]?.name+'さんの番です。';
+  else if(state.phase==='guess')st='連想語を入力中（提出済み '+Object.keys(state.submitted).length+'/'+state.players.length+'人）';
+  else if(state.phase==='vote')st='×2と×を投票中（'+Object.keys(state.voted).length+'/'+state.players.length+'人）';
+  else if(state.phase==='result')st='合計 '+fmtPts(state.result.total)+'点　'+state.result.rank;
+  if(state.phase!=='lobby'&&!state.players.some(p=>p.id===uid))
+    st='観戦中です。元の名前と同じ名前で参加し直すと、プレイヤーとして復帰できます。';
+  else if(state.phase==='lobby'&&!state.players.some(p=>p.id===uid))
+    st='同じ名前の人が既にいます。別の名前で参加し直してください。';
+  $('status').textContent=st;
+  // フェーズ・自分の番の通知（初回描画では鳴らさない）
+  if(prevPhase!==null&&prevPhase!==state.phase){
+    const msg={grid:'盤面づくり開始！',guess:'連想語フェーズ！秘密で入力してください',vote:'投票フェーズ！×2と×を選んでください',result:'結果発表！',lobby:'ロビーに戻りました'}[state.phase];
+    if(msg){showBanner(msg);beep([660,880,1100])}
+    $('phase').classList.remove('flash');void $('phase').offsetWidth;$('phase').classList.add('flash');
+    if(state.phase==='guess'&&window.innerWidth<900)setTimeout(()=>$('guessCard').scrollIntoView({behavior:'smooth',block:'start'}),300);
+    if(state.phase==='vote'&&window.innerWidth<900)setTimeout(()=>$('voteCard').scrollIntoView({behavior:'smooth',block:'start'}),300);
+    if(state.phase==='result'&&window.innerWidth<900)setTimeout(()=>$('resultCard').scrollIntoView({behavior:'smooth',block:'start'}),300);
+  }
+  if(myTurn&&!prevMyTurn){showBanner('あなたの番です！');beep([880,1320])}
+  if(!myTurn&&$('banner').textContent==='あなたの番です！')$('banner').classList.remove('show');
+  prevPhase=state.phase;prevMyTurn=!!myTurn;
+  renderBoard();renderMarket();renderArrow();renderGuess();renderVote();renderResult();
+  const hist=(state.history||[]).slice().reverse();
+  $('historyLog').innerHTML=hist.length?hist.map(h=>'<div><b>'+esc(h.name)+'</b> '+esc(h.text)+'</div>').join(''):'<div class="small">まだ配置はありません</div>';
+  $('chatLog').innerHTML=state.chat.map(m=>'<div class="chatmsg"><b>'+esc(m.name)+'</b>: '+esc(m.text)+'</div>').join('');
+  $('chatLog').scrollTop=1e6;
+  const lastChat=state.chat[state.chat.length-1];
+  if(prevChatId<0)prevChatId=lastChat?(lastChat.id||0):0;
+  else if(lastChat&&(lastChat.id||0)>prevChatId){
+    const freshMsgs=state.chat.filter(m=>(m.id||0)>prevChatId&&m.name!==myName);
+    prevChatId=lastChat.id||prevChatId;
+    freshMsgs.slice(-3).forEach(showChatToast);
+    const chatVisible=window.innerWidth>=900||chatOpen;
+    if(freshMsgs.length&&!chatVisible){chatUnread+=freshMsgs.length;const bd=$('chatBadge');bd.textContent=chatUnread+'件の新着';bd.style.display='inline-block';
+      $('chatCard').classList.remove('flash');void $('chatCard').offsetWidth;$('chatCard').classList.add('flash');beep([1046])}
+  }
+  renderClaim();
+}
+function renderBoard(){
+  if(!state)return;const b=$('board'),cells=Object.entries(state.board),sp=spots();
+  const arrowByCell={};
+  if(state.pendingArrow)state.pendingArrow.options.forEach((o,i)=>{(arrowByCell[key(...o.cell)]??=[]).push({o,i})});
+  const arrowPts=Object.keys(arrowByCell).map(parse);
+  const pts=[...cells.map(([k])=>parse(k)),...sp,...arrowPts];if(!pts.length)pts.push([0,0]);
+  const minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0])),
+        minY=Math.min(...pts.map(p=>p[1])),maxY=Math.max(...pts.map(p=>p[1]));
+  const W=102,H=106;b.style.width=((maxX-minX+1)*W+16)+'px';b.style.height=((maxY-minY+1)*H+16)+'px';
+  b.innerHTML='';
+  const put=(x,y,html,cls,onclick)=>{const d=document.createElement('div');
+    d.className='cell '+cls+(state.lastCell===key(x,y)?' last':'');d.innerHTML=html;
+    d.dataset.x=x;d.dataset.y=y;d.style.left=((x-minX)*W+8)+'px';d.style.top=((y-minY)*H+8)+'px';
+    if(onclick)d.onclick=onclick;b.appendChild(d);return d};
+  // Enter配置の対象を有効な候補に保つ（カード選択中は先頭の候補、矢印待ちは先頭の候補マス）
+  if(state.pendingArrow&&state.pendingArrow.player===uid&&arrowPts.length){
+    if(!enterTarget||enterTarget.kind!=='arrow'||!arrowByCell[enterTarget.cell])
+      enterTarget={kind:'arrow',cell:key(...arrowPts[0])};
+  }else if(sel&&sp.length){
+    if(!enterTarget||enterTarget.kind!=='spot'||!sp.some(([sx,sy])=>sx===enterTarget.x&&sy===enterTarget.y))
+      enterTarget={kind:'spot',x:sp[0][0],y:sp[0][1]};
+  }else enterTarget=null;
+  const dims=b.style.width+'x'+b.style.height;
+  if(dims!==boardDims){const first=!boardDims;boardDims=dims;const wrap=$('boardWrap');
+    let needFit=first;
+    if(!needFit&&state.lastCell&&wrap.clientWidth){const[lx,ly]=parse(state.lastCell);
+      const sx=panX+((lx-minX)*W+8)*zoom,sy=panY+((ly-minY)*H+8)*zoom;
+      needFit=sx<0||sy<0||sx>wrap.clientWidth-60||sy>wrap.clientHeight-60}
+    if(needFit&&wrap.clientWidth){zoom=Math.max(.4,Math.min(1.15,wrap.clientWidth/parseFloat(b.style.width),window.innerWidth>=900&&wrap.clientHeight?wrap.clientHeight/parseFloat(b.style.height):9));
+      panX=Math.max(0,(wrap.clientWidth-parseFloat(b.style.width)*zoom)/2);panY=6}}
+  applyBoardTransform();
+  for(const[k,c]of cells){const[x,y]=parse(k);
+    if(c.type==='word')put(x,y,faceHTML(c,c.kind==='crab'?'CRAB':'SEA',false),'word '+(c.kind==='crab'?'crab':''));
+    else put(x,y,c.arrows.map(a=>a.num+dirSym(a.dir)).join('<br>'),'arrow')}
+  for(const[x,y]of sp){const d=put(x,y,'＋','spot',()=>{
+    if(!sel){showBanner('先に場のカードか山札の単語を選んでください');return}
+    act({type:'place',x,y,src:sel.src,idx:sel.idx});sel=null;enterTarget=null});
+    d.onmouseenter=()=>{if(sel){enterTarget={kind:'spot',x,y};paintEnterTarget()}}}
+  const mine=state.pendingArrow&&state.pendingArrow.player===uid;
+  for(const[k,list]of Object.entries(arrowByCell)){const[x,y]=parse(k);
+    const preview='<span class="aprev">'+list.map(({o},j)=>'<b'+(j?' class="alt"':'')+'>'+arrowOptLabel(o)+'</b>').join('')+
+      '<small>'+(mine?(list.length>1?'タップで向きを選ぶ':'ここに置く'):'置く候補')+'</small></span>';
+    const d=put(x,y,preview,'arrowspot'+(mine?'':' waiting')+(arrowChoiceCell===k?' chosen':''),mine?()=>{
+      if(list.length===1){arrowChoiceCell=null;enterTarget=null;act({type:'arrow',idx:list[0].i})}
+      else{arrowChoiceCell=k;render();
+        $('arrowChoice').scrollIntoView({behavior:'smooth',block:'nearest'})}
+    }:null);
+    if(mine)d.onmouseenter=()=>{enterTarget={kind:'arrow',cell:k};paintEnterTarget()}}
+  paintEnterTarget();
+}
+function applyBoardTransform(){$('board').style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')'}
+(function(){const wrap=$('boardWrap');let pts=new Map(),dragged=false,startPan=null,pinchD=0;
+ wrap.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);dragged=false;
+   startPan={x:panX,y:panY,sx:e.clientX,sy:e.clientY};
+   if(pts.size===2){const a=[...pts.values()];pinchD=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+ wrap.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+   if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);
+     if(pinchD)zoom=Math.max(.4,Math.min(2.2,zoom*d/pinchD));pinchD=d;dragged=true;applyBoardTransform();return}
+   const dx=e.clientX-startPan.sx,dy=e.clientY-startPan.sy;
+   if(Math.abs(dx)+Math.abs(dy)>7)dragged=true;
+   if(dragged){panX=startPan.x+dx;panY=startPan.y+dy;wrap.classList.add('panning');applyBoardTransform()}});
+ const end=e=>{pts.delete(e.pointerId);wrap.classList.remove('panning')};
+ wrap.addEventListener('pointerup',end);wrap.addEventListener('pointercancel',end);
+ wrap.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault();dragged=false}},true);
+ wrap.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom=Math.max(.4,Math.min(2.2,zoom*(e.deltaY<0?1.1:.9)));applyBoardTransform()}},{passive:false});
+})();
+$('handBtn').onclick=()=>{handMode=!handMode;$('boardWrap').classList.toggle('handmode',handMode);
+  $('handBtn').style.background=handMode?'#d9a93b':'';showBanner(handMode?'手づかみモード：ドラッグで盤面を動かせます':'配置モードに戻りました')};
+function showChatToast(m){const t=document.createElement('div');t.className='chatToast';
+  t.innerHTML='💬 <b>'+esc(m.name)+'</b>: '+esc(m.text);
+  t.onclick=()=>{t.remove();if(window.innerWidth<900&&!chatOpen)$('chatHead').click();$('chatIn').focus()};
+  $('chatToasts').appendChild(t);while($('chatToasts').children.length>3)$('chatToasts').firstChild.remove();
+  setTimeout(()=>t.remove(),6000);beep([1046])}
+function applyChatPos(){const pos=LS.get('pwjp_chat_pos'),card=$('chatCard');
+  if(!pos){card.classList.remove('floating');card.style.cssText='';return}
+  const w=Math.min(pos.w||340,window.innerWidth-16),h=window.innerWidth<900&&!chatOpen?64:280;
+  card.classList.add('floating');card.style.width=w+'px';card.style.height=h+'px';
+  card.style.left=Math.max(4,Math.min(pos.x,window.innerWidth-w-4))+'px';
+  card.style.top=Math.max(4,Math.min(pos.y,window.innerHeight-h-4))+'px';
+  card.style.right='auto';card.style.bottom='auto'}
+let chatDragged=false;
+(function(){const head=$('chatHead'),card=$('chatCard');let drag=null;
+  head.addEventListener('pointerdown',e=>{if(e.target.id==='chatReset')return;
+    const r=card.getBoundingClientRect();drag={sx:e.clientX,sy:e.clientY,x:r.left,y:r.top,w:r.width,moved:false};
+    head.setPointerCapture(e.pointerId)});
+  head.addEventListener('pointermove',e=>{if(!drag)return;
+    const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+    if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
+    if(drag.moved){LS.set('pwjp_chat_pos',{x:drag.x+dx,y:drag.y+dy,w:drag.w});applyChatPos()}});
+  const end=()=>{if(drag&&drag.moved){chatDragged=true;setTimeout(()=>chatDragged=false,50)}drag=null};
+  head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end)})();
+$('chatReset').onclick=e=>{e.stopPropagation();LS.del('pwjp_chat_pos');applyChatPos();showBanner('チャットの位置を元に戻しました')};
+window.addEventListener('resize',applyChatPos);
+$('chatHead').onclick=()=>{if(chatDragged)return;if(window.innerWidth>=900)return;chatOpen=!chatOpen;
+  $('chatCard').classList.toggle('open',chatOpen);
+  if(chatOpen){chatUnread=0;$('chatBadge').style.display='none';$('chatLog').scrollTop=1e6}applyChatPos()};
+function renderMarket(){
+  const m=$('market');m.innerHTML='';
+  $('marketCard').style.display=(state.phase==='grid'&&!state.pendingArrow)?'':'none';
+  $('deckInfo').textContent='　山札 残り'+(state.deck.length+(state.deckTop?1:0))+'枚';
+  const add=(face,src,idx,label)=>{
+    if(!face)return;const d=document.createElement('button');d.className='mcard '+(face.word.k==='crab'?'crab':'')+((sel&&sel.src===src&&sel.idx===idx)?' sel':'');
+    d.innerHTML=faceHTML(face.word,label,true);
+    d.onclick=()=>{if(state.players[state.turn]?.id!==uid||state.pendingArrow){showBanner('あなたの番ではありません');return}sel={src,idx};enterTarget=null;render();d.blur()};m.appendChild(d)};
+  state.market.forEach((f,i)=>add(f,'market',i,f&&f.word.k==='crab'?'CRAB':'SEA'));
+  if(state.deckTop)add(state.deckTop,'deck',0,'山札の1番上')
+}
+function renderArrow(){
+  const card=$('arrowCard'),pa=state.pendingArrow,mine=pa&&pa.player===uid;
+  card.style.display=pa?'':'none';if(!pa)return;
+  const nums=arrowTileNums(),placer=state.players.find(p=>p.id===pa.player)?.name||'';
+  $('arrowFace').innerHTML='<span class="face"><span class="tag">ARROW</span>'+
+    '<span class="panel"><span class="r">矢印カード</span><span class="w" style="font-size:24px">'+nums.join('・')+'</span></span>'+
+    '<span class="icon">'+(nums.length>1?'⇄':'➔')+'</span></span>';
+  $('arrowGuide').textContent=mine?'この矢印カードを置く場所を選んでください':placer+'さんが矢印を置いています';
+  $('arrowGuideSub').textContent=(mine?'盤面の紫の点線マスをタップすると、単語カードと同じ感覚で置けます。マスの中の表示が、置いたときの番号と向きです。PCでは金枠のマスをEnterキーでも置けます（矢印キーで金枠を移動）。':'置ける場所は盤面の紫の点線マスです。')+
+    (nums.length>1?'このタイルは'+nums.join('と')+'の両向きで、選んだ番号が列を向き、もう一方は反対を向きます。':'');
+  const choice=$('arrowChoice');choice.innerHTML='';
+  if(mine&&arrowChoiceCell){
+    const list=pa.options.map((o,i)=>({o,i})).filter(({o})=>key(...o.cell)===arrowChoiceCell);
+    if(list.length>1){
+      const box=document.createElement('div');box.className='choicebox';
+      box.innerHTML='<b>このマスでは、どちらの向きに置きますか？</b><br>';
+      list.forEach(({o,i})=>{const b=document.createElement('button');
+        b.textContent=arrowOptLabel(o)+'「'+o.words.join('・')+'」の端に置く';
+        b.onclick=()=>{arrowChoiceCell=null;act({type:'arrow',idx:i})};box.appendChild(b)});
+      const cancel=document.createElement('button');cancel.className='sub';cancel.textContent='やめる';
+      cancel.onclick=()=>{arrowChoiceCell=null;render()};box.appendChild(cancel);
+      choice.appendChild(box);
+    }
+  }
+  const opts=$('arrowOpts');opts.innerHTML='';
+  if(mine){
+    const det=document.createElement('details');
+    det.innerHTML='<summary>ボタンで置く（補助）</summary>';
+    pa.options.forEach((o,i)=>{const b=document.createElement('button');b.className='sub';b.style.margin='4px';
+      b.textContent='矢印'+arrowOptLabel(o)+' を「'+o.words.join('・')+'」の端に置く';
+      b.onclick=()=>{arrowChoiceCell=null;act({type:'arrow',idx:i})};det.appendChild(b)});
+    opts.appendChild(det);
+  }
+}
+let guessBuilt=false;
+function submittedNames(map){return state.players.filter(p=>map[p.id]).map(p=>p.name).join('、')}
+function renderGuess(){
+  const show=state.phase==='guess';$('guessCard').style.display=show?'':'none';
+  if(!show){guessBuilt=false;if(state.phase==='vote'||state.phase==='result'){pendingGuess=null;LS.del('pwjp_pending_guess')}return}
+  const n=Object.keys(state.submitted).length;
+  $('guessCount').textContent='提出済み '+n+'/'+state.players.length+'人'+(n?'（'+submittedNames(state.submitted)+'）':'');
+  if(state.submitted[uid]){pendingGuess=null;LS.del('pwjp_pending_guess');
+    $('guessForm').innerHTML='<p style="font-size:18px">✅ 部屋主に届きました。提出済みです。他の人を待っています。</p>';
+    $('guessBtn').style.display='none';$('guessRetry').style.display='none';$('guessEdit').style.display='none';guessBuilt=false;return}
+  $('guessBtn').style.display='';
+  const serr=state.secretError&&state.secretError[uid];
+  if(serr&&pendingGuess){pendingGuess=null;LS.del('pwjp_pending_guess');guessBuilt=false}
+  if(serr)$('guessMsg').textContent=serr;
+  const saved=LS.get('pwjp_pending_guess');
+  if(!pendingGuess&&saved&&saved.code===code)pendingGuess=saved.guesses;
+  if(pendingGuess){$('guessMsg').textContent='送信中です…部屋主の確認を待っています（自動で再送します）。届かない場合は「再送する」を押してください。';
+    $('guessRetry').style.display='';$('guessEdit').style.display=''}
+  if(guessBuilt)return;guessBuilt=true;
+  const draft=LS.get('pwjp_draft_'+code)||pendingGuess||[];
+  const glines=arrowLines();
+  $('guessForm').innerHTML=glines.map((l,i)=>'<div class="row" style="margin:6px 0"><b style="width:44px">矢印'+l.num+'</b><span class="grow">'+esc(l.words.join('・'))+'</span><input id="g'+i+'" class="grow" placeholder="連想語" value="'+esc(draft[i]||'')+'"></div>').join('');
+  glines.forEach((_,i)=>{$('g'+i).addEventListener('input',()=>{
+    LS.set('pwjp_draft_'+code,glines.map((_,j)=>$('g'+j).value))})});
+}
+function sendGuess(){if(!pendingGuess)return;guessSentAt=Date.now();act({type:'guess',guesses:pendingGuess})}
+$('guessBtn').onclick=()=>{
+  const g=arrowLines().map((_,i)=>$('g'+i).value.trim());
+  if(!validateGuesses(g,arrowLines())){$('guessMsg').textContent='空欄・同じ言葉の使い回し・列の単語を含む答えは禁止です。';return}
+  pendingGuess=g;LS.set('pwjp_pending_guess',{code,guesses:g});$('guessMsg').textContent='送信中です…';sendGuess();renderGuess()};
+$('guessRetry').onclick=()=>{sendGuess();showBanner('連想語を再送しました')};
+$('guessEdit').onclick=()=>{pendingGuess=null;LS.del('pwjp_pending_guess');guessBuilt=false;$('guessMsg').textContent='';renderGuess()};
+let voteBuilt=false;
+function renderVote(){
+  const show=state.phase==='vote';$('voteCard').style.display=show?'':'none';
+  if(!show){voteBuilt=false;return}
+  const vn=Object.keys(state.voted).length;
+  $('voteCount').textContent='投票済み '+vn+'/'+state.players.length+'人'+(vn?'（'+submittedNames(state.voted)+'）':'');
+  if(state.voted[uid]){pendingVote=null;LS.del('pwjp_pending_vote');
+    $('voteBtn').style.display='none';
+    $('voteMsg').textContent='✅ 部屋主に届きました。投票済みです。他の人を待っています。';return}
+  $('voteBtn').style.display='';
+  const sv=LS.get('pwjp_pending_vote');if(!pendingVote&&sv&&sv.code===code)pendingVote=sv.vote;
+  if(pendingVote)$('voteMsg').textContent='送信中です…自動で再送します。';
+  if(voteBuilt)return;voteBuilt=true;
+  const myGuesses=pendingGuess||(LS.get('pwjp_pending_guess')||{}).guesses||LS.get('pwjp_draft_'+code)||[];
+  for(const id of['voteDouble','voteZero'])$(id).innerHTML=[...Array(answerCount())].map((_,i)=>{
+    const mine=myGuesses[i]?'（あなたの回答: '+esc(myGuesses[i])+'）':'';
+    return '<option value="'+(i+1)+'">矢印'+(i+1)+mine+'</option>'}).join('');
+  $('voteZero').value='2';
+}
+function sendVote(){if(!pendingVote)return;voteSentAt=Date.now();act({type:'vote',double:pendingVote.double,zero:pendingVote.zero})}
+$('voteBtn').onclick=()=>{const d=Number($('voteDouble').value),z=Number($('voteZero').value);
+  if(d===z){$('voteMsg').textContent='×2と×は別の矢印にしてください';return}
+  pendingVote={double:d,zero:z};LS.set('pwjp_pending_vote',{code,vote:pendingVote});sendVote();renderVote()};
+resendTimer=setInterval(()=>{if(!state||isHost)return;
+  if(pendingActs.length)flushPendingActs();
+  if(state.phase==='guess'&&pendingGuess&&!state.submitted[uid]&&Date.now()-guessSentAt>4000)sendGuess();
+  if(state.phase==='vote'&&pendingVote&&!state.voted[uid]&&Date.now()-voteSentAt>4000)sendVote();
+},2000);
+let similarSel=null; // 部屋主の類似判定で選択中の回答 {num,idx}
+function fmtPts(v){return Number.isInteger(v)?String(v):v.toFixed(1)}
+function renderResult(){
+  const show=state.phase==='result'&&state.result;$('resultCard').style.display=show?'':'none';if(!show)return;
+  const res=state.result,amHost=state.hostId===uid;
+  if(!res.comment)res.comment=resultComment(res.total,res.maxTotal||answerCount()*2+2);
+  const similar=res.similar||{};
+  const head='<tr><th>矢印</th><th>列の単語</th>'+state.players.map(p=>'<th class="playerHead">'+esc(p.name)+'</th>').join('')+'<th>点</th></tr>';
+  const body=res.rows.map(r=>{
+    const groups=r.groups&&r.groups.length?r.groups:effectiveGroups(r,similar[r.num]);
+    const groupOf={};groups.forEach(g=>g.forEach(i=>groupOf[i]=g));
+    const simSet=new Set((similar[r.num]||[]).flat());
+    const cells=r.answers.map((a,i)=>{
+      const matched=groupOf[i]&&groupOf[i].length>=2;
+      const cls='ansChip'+(matched?' matched':'')+(simSet.has(i)?' similar':'')+
+        (similarSel&&similarSel.num===r.num&&similarSel.idx===i?' selected':'');
+      const exactDup=r.answers.some((b,j)=>j!==i&&norm(b.guess)===norm(a.guess));
+      const ungroup=amHost&&simSet.has(i)&&!exactDup?'<span class="ungroup" data-ungroup="'+r.num+':'+i+'" title="同じ意味の判定から外す">✕</span>':'';
+      const chip=amHost
+        ?'<button type="button" class="'+cls+'" data-similar="'+r.num+':'+i+'" title="タップして選択し、同じ意味の回答をタップするとまとめます">'+esc(a.guess)+ungroup+'</button>'
+        :'<span class="'+cls+'">'+esc(a.guess)+(simSet.has(i)?'（同じ意味）':'')+'</span>';
+      return '<td class="ans">'+chip+'</td>';
+    }).join('');
+    const reset=amHost&&(similar[r.num]||[]).length
+      ?'<br><button type="button" class="sub similarReset" data-similar-reset="'+r.num+'">判定リセット</button>':'';
+    return '<tr><td style="white-space:nowrap"><b>'+r.num+'番</b>'+(r.mark?'<span class="markBadge">'+r.mark+'</span>':'')+reset+'</td>'+
+      '<td class="wordsCell">'+esc(r.words.join('・'))+'</td>'+cells+
+      '<td class="ptsCell">'+fmtPts(r.pts)+'点</td></tr>';
+  }).join('');
+  $('result').innerHTML=
+    '<div class="resultComment">'+esc(res.comment)+'</div>'+
+    '<p class="resultTotal"><b>合計 '+fmtPts(res.total)+'点</b> / 満点'+(res.maxTotal||answerCount()*2+2)+'点　<b>'+esc(res.rank)+'</b></p>'+
+    (amHost
+      ?'<p class="similarNote">似た意味の回答を同じものとして数え直せます。回答を1つタップして選び、同じ意味の回答をタップするとまとまり、得点がその場で再計算されます。紫枠の✕で個別に解除、「判定リセット」で矢印ごとに解除できます。</p>'
+      :'<p class="similarNote">似た意味の回答は、部屋主が「同じ意味」としてまとめて得点を直せます（紫枠）。</p>')+
+    '<div class="resultWrap"><table>'+head+body+'</table></div>';
+  if(amHost){
+    $('result').querySelectorAll('[data-similar]').forEach(el=>{
+      el.onclick=e=>{
+        const [num,idx]=el.dataset.similar.split(':').map(Number);
+        const ug=e.target.closest('[data-ungroup]');
+        const cur=((state.result.similar||{})[num]||[]).map(g=>[...g]);
+        if(ug){ // 個別解除
+          const groups=cur.map(g=>g.filter(i=>i!==idx)).filter(g=>g.length>=2);
+          similarSel=null;act({type:'similar',num,groups});return;
+        }
+        if(!similarSel||similarSel.num!==num||similarSel.idx===idx){
+          similarSel=similarSel&&similarSel.num===num&&similarSel.idx===idx?null:{num,idx};
+          renderResult();return;
+        }
+        // 選択中とこの回答を同じグループにまとめる（既存グループ同士も合体）
+        const a=similarSel.idx,b=idx;
+        const merged=new Set([a,b]);const rest=[];
+        for(const g of cur){if(g.includes(a)||g.includes(b))g.forEach(i=>merged.add(i));else rest.push(g)}
+        similarSel=null;
+        act({type:'similar',num,groups:[...rest,[...merged]]});
+      };
+    });
+    $('result').querySelectorAll('[data-similar-reset]').forEach(el=>{
+      el.onclick=()=>{similarSel=null;act({type:'similar',num:Number(el.dataset.similarReset),groups:[]})};
+    });
+  }
+}
+const q=new URLSearchParams(location.search);if(q.get('room'))$('codeIn').value=q.get('room').toUpperCase();
+checkConn();
+if(savedSession&&savedSession.code&&!q.get('lobby')&&(!q.get('room')||q.get('room').toUpperCase()===savedSession.code)){
+  myName=savedSession.name||'名無し';$('name').value=myName;
+  showBanner('前回の部屋に戻っています…');
+  enterRoom(savedSession.code,!!savedSession.isHost,true);
+}else if(savedSession&&savedSession.name)$('name').value=savedSession.name;
+if(window.innerWidth>=900){chatOpen=true;$('chatCard').classList.add('open')}
+applyChatPos();
+window.addEventListener('resize',()=>{boardDims='';if(state)renderBoard()});
+window.addEventListener('beforeunload',()=>{if(leaving)return;saveSession();saveHostSnapshot();savePendingActs()});
+if(q.get('test'))window.__game={getState:()=>state,act,uid:()=>uid,isHost:()=>isHost,disconnect:()=>{try{client&&client.end(true)}catch(e){}},ptsFor,resultComment,forgetSession:()=>{leaving=true;LS.del('pwjp_session');LS.del('pwjp_pending_acts');LS.del('pwjp_pending_guess');LS.del('pwjp_pending_vote')}};
+</script><a href="index.html" style="position:fixed;left:10px;bottom:10px;z-index:9999;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)">← ゲームROOM405</a>
+<script>
+// 共通ロビー（ゲームROOM405）からの自動参加
+(function(){
+const __p=new URLSearchParams(location.search);
+if(!__p.get('lobby')||!__p.get('room')||!__p.get('name'))return;
+const __code=__p.get('room').toUpperCase(),__host=__p.get('host')==='1',__go=__p.get('go')||'';
+myName=__p.get('name').slice(0,12);
+try{$('name').value=myName;$('codeIn').value=__code;}catch(e){}
+let __seen='';try{__seen=localStorage.getItem('pwjp_go')||'';}catch(e){}
+if(__host&&__go&&__seen!==__go){try{localStorage.setItem('pwjp_go',__go);}catch(e){}enterRoom(__code,true);}
+else enterRoom(__code,__host,true);
+const __back=document.querySelector('a[href="index.html"]')||document.createElement('a');
+__back.textContent='\u2190 \u30ed\u30d3\u30fc\u306b\u623b\u308b';
+__back.href='index.html?lobby='+__code+'&name='+encodeURIComponent(myName)+'&host='+(__host?'1':'0');
+__back.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)';
+if(!__back.parentNode)document.body.appendChild(__back);
+})();
+</script>
+</body></html>

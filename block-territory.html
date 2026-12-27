@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>カラーブロック陣取り</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(160deg,#fdf6e3,#e8f6f3 55%,#e3f0ff);color:#33302a;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0;color:#c73e2e;letter-spacing:.02em}
+header .sub{font-size:12px;color:#7a7263}
+#conn{margin-left:auto;font-size:12px;background:#fff;border:1px solid #e5dcc4;border-radius:999px;padding:4px 10px}
+main{max-width:1180px;margin:0 auto;padding:0 12px 40px}
+.card{background:rgba(255,255,255,.92);border:1px solid #e8dfc8;border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(120,100,40,.10)}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;padding:10px 16px;font-size:15px;font-weight:700;background:#5b8c5a;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+button.secondary{background:#e9b44c;color:#4a3a10}
+button.danger{background:#c73e2e}
+button.ghostbtn{background:#fff;color:#55503f;border:1px solid #ddd2b8;box-shadow:none}
+input{font-family:inherit;font-size:16px;padding:10px 12px;border:1px solid #d8cdb0;border-radius:12px;background:#fff}
+#home{max-width:480px;margin:24px auto}
+#home label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+#home input{width:100%}
+#home .row{display:flex;gap:8px;margin-top:10px}
+#home .row input{flex:1;text-transform:uppercase}
+#createBtn{width:100%;margin-top:18px;background:#c73e2e;font-size:17px;padding:13px}
+.note{font-size:12.5px;color:#7a7263;line-height:1.6}
+#status{font-size:13px;color:#b03a2a;min-height:18px;margin-top:10px}
+#roomHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#roomCode{font-size:26px;font-weight:800;letter-spacing:.18em;color:#c73e2e}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media(max-width:900px){#layout{grid-template-columns:1fr}}
+#turnBanner{font-size:18px;font-weight:800;text-align:center;padding:10px;border-radius:14px;background:#fff;border:2px solid #e8dfc8;margin-bottom:10px}
+#turnBanner.mine{background:#fff3c4;border-color:#e9b44c;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(233,180,76,.55)}50%{box-shadow:0 0 0 8px rgba(233,180,76,0)}}
+#boardWrap{position:relative;max-width:min(100%,calc(100vh - 300px));margin:0 auto;padding:10px;border-radius:18px;
+ background:linear-gradient(150deg,#f3e5c3,#d9c491 55%,#b89b62);
+ box-shadow:inset 0 2px 2px rgba(255,255,255,.8),inset 0 -4px 8px rgba(90,65,20,.35),0 10px 24px rgba(90,65,20,.28),0 3px 0 #9a7f4c}
+@media(max-width:900px){#boardWrap{max-width:100%;padding:7px;border-radius:14px}}
+#board{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;background:linear-gradient(160deg,#c3d0de,#9fb2c6);
+ border:2px solid #7e93a9;border-radius:10px;padding:5px;aspect-ratio:1;width:100%;touch-action:none;-webkit-user-select:none;user-select:none;
+ box-shadow:inset 0 3px 8px rgba(40,60,85,.35),inset 0 -2px 3px rgba(255,255,255,.6)}
+#board.mine{border-color:#e9b44c;box-shadow:inset 0 3px 8px rgba(40,60,85,.35),0 0 0 4px rgba(233,180,76,.5)}
+.cell{background:linear-gradient(150deg,#dbe5ef,#f4f8fc 60%,#cfdce9);border-radius:3px;aspect-ratio:1;position:relative;
+ box-shadow:inset 0 2px 3px rgba(40,60,85,.30),inset 0 -1px 1px rgba(255,255,255,.9)}
+.cell.c0{--base:#2f7fd0;--light:#7db9ec;--dark:#17568f}
+.cell.c1{--base:#f2c531;--light:#ffe082;--dark:#b98a0e}
+.cell.c2{--base:#e0473a;--light:#ff8a7a;--dark:#a32418}
+.cell.c3{--base:#3aa655;--light:#7fd69a;--dark:#1e6b34}
+.cell.c0,.cell.c1,.cell.c2,.cell.c3{
+ background:linear-gradient(145deg,var(--light),var(--base) 45%,var(--dark));
+ border-radius:3px;z-index:1;
+ box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 2px 0 2px rgba(255,255,255,.25),
+  inset 0 -3px 4px rgba(0,0,0,.30),inset -2px 0 3px rgba(0,0,0,.18),0 2px 3px rgba(60,40,10,.40)}
+.cell.c0::before,.cell.c1::before,.cell.c2::before,.cell.c3::before{
+ content:"";position:absolute;inset:16%;border-radius:2px;
+ background:linear-gradient(150deg,rgba(255,255,255,.50),rgba(255,255,255,.08) 55%,rgba(0,0,0,.10));
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -1px 2px rgba(0,0,0,.18)}
+.cell.corner::after{content:"";position:absolute;inset:22%;border:2px dashed rgba(0,0,0,.35);border-radius:50%}
+.cell.last{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px #8e24aa,0 0 0 2px rgba(142,36,170,.55),0 2px 3px rgba(60,40,10,.40);z-index:2}
+.cell.ghost-ok{z-index:2;opacity:.82;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--gc) 55%,#fff),var(--gc) 50%,color-mix(in srgb,var(--gc) 70%,#000));
+ box-shadow:inset 0 2px 2px rgba(255,255,255,.6),inset 0 -3px 4px rgba(0,0,0,.28),inset 0 0 0 2px #fff,0 3px 5px rgba(60,40,10,.45)}
+.cell.ghost-ng{z-index:2;opacity:.82;
+ background:repeating-linear-gradient(45deg,#ff5a6e 0 4px,#d5002b 4px 8px);
+ box-shadow:inset 0 2px 2px rgba(255,255,255,.5),inset 0 -3px 4px rgba(0,0,0,.30),inset 0 0 0 2px #fff,0 3px 5px rgba(60,40,10,.45)}
+#controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+#controls .arrows{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,36px);gap:3px}
+#controls .arrows button{padding:0;font-size:16px;background:#fff;color:#55503f;border:1px solid #ddd2b8}
+#placeBtn{background:#c73e2e;font-size:17px;padding:12px 26px}
+#trayLabel{font-weight:800;margin:14px 0 6px;font-size:14px}
+#tray{display:flex;flex-wrap:wrap;gap:7px}
+.piece{background:linear-gradient(160deg,#fff,#f6efdb);border:2px solid #e5dcc4;border-radius:10px;padding:5px;cursor:pointer;
+ box-shadow:inset 0 1px 1px #fff,0 3px 6px rgba(90,65,20,.16)}
+.piece.sel{border-color:#c73e2e;box-shadow:0 0 0 2px rgba(199,62,46,.35),0 4px 8px rgba(90,65,20,.22)}
+.piece.used{opacity:.18;pointer-events:none}
+.pgrid{display:grid;gap:1px}
+.pgrid i{width:11px;height:11px;border-radius:2px;background:transparent}
+.pgrid i.on{position:relative;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--pc) 55%,#fff),var(--pc) 48%,color-mix(in srgb,var(--pc) 68%,#000));
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -2px 2px rgba(0,0,0,.28),0 1px 2px rgba(60,40,10,.35)}
+.side h3{margin:4px 0 8px;font-size:15px}
+.chip{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:12px;border:2px solid #eee3c8;background:#fff;margin-bottom:6px;font-size:13.5px}
+.chip.turn{border-color:#e9b44c;background:#fff8dd;box-shadow:0 0 0 2px rgba(233,180,76,.4)}
+.chip .dot{width:16px;height:16px;border-radius:4px;flex:none;
+ box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 0 -3px 3px rgba(0,0,0,.28),0 2px 3px rgba(60,40,10,.35)}
+.chip .who{font-weight:800}
+.chip .meta{margin-left:auto;color:#7a7263;font-size:12px;text-align:right}
+#chatLog{height:150px;overflow-y:auto;background:#fbf8ee;border:1px solid #eee3c8;border-radius:12px;padding:8px;font-size:13.5px}
+#chatLog div{margin-bottom:4px;word-break:break-word}
+#chatLog b{color:#5b8c5a}
+#chatRow{display:flex;gap:6px;margin-top:6px}
+#chatRow input{flex:1;min-width:0}
+#log{font-size:12.5px;color:#6b6455;max-height:110px;overflow-y:auto;margin-top:8px;line-height:1.55}
+details.rules{margin-top:14px;font-size:13.5px;line-height:1.75}
+details.rules summary{font-weight:800;cursor:pointer}
+#result{display:none;text-align:center}
+#result .rank{font-size:18px;font-weight:800;margin:6px 0}
+.hidden{display:none!important}
+@media(max-width:900px){
+ header{padding:6px 12px}
+ header h1{font-size:19px}
+ header .sub{display:none}
+ .card{padding:10px}
+ #roomCode{font-size:20px}
+ #turnBanner{font-size:16px;padding:7px;margin-bottom:8px}
+ .pgrid i{width:10px;height:10px}
+ #chatLog{height:110px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>カラーブロック陣取り</h1>
+  <span class="sub">ログインなし・ブラウザで友人と対戦</span>
+  <span id="conn">未接続</span>
+</header>
+<main>
+  <section id="home" class="card">
+    <label for="name">あなたの名前</label>
+    <input id="name" maxlength="12" placeholder="例: こう" autocomplete="off">
+    <div id="returnBox" class="hidden" style="margin-top:16px">
+      <button id="returnBtn" style="width:100%;background:#5b8c5a;font-size:16px;padding:13px">前回の部屋に戻る</button>
+      <div style="text-align:right;margin-top:4px"><button id="forgetBtn" class="ghostbtn" style="padding:4px 10px;font-size:12px">前回の部屋の記録を消す</button></div>
+    </div>
+    <button id="createBtn">部屋を作る</button>
+    <label for="codeIn">部屋コードで参加</label>
+    <div class="row">
+      <input id="codeIn" maxlength="6" placeholder="ABC123" autocomplete="off">
+      <button id="joinBtn" class="secondary">参加する</button>
+    </div>
+    <p class="note">2人対戦（1人2色）または4人対戦（1人1色）です。3人では開始できません。<br>
+    退出・切断・リロードしても、<b>同じ名前と部屋コード</b>で入り直せば元のプレイヤーとして復帰できます（手番・盤面・残りピースは継続）。復帰は名前が鍵なので、部屋の中で名前を被らせないでください。</p>
+    <div id="status"></div>
+    <details class="rules"><summary>ルール</summary>
+      <p>20×20の盤面に、自分の色のピース（全21個・89マス）を順番に置いていきます。手番は青→黄→赤→緑の順です。</p>
+      <ul>
+        <li>最初のピースは、自分の色の角（盤面の隅の丸印）を含むように置きます。</li>
+        <li>2手目以降は、自分の同色ピースと<b>角（斜め）</b>で接するように置きます。<b>辺（上下左右）</b>では同色と接してはいけません。他の色とは辺で接してもOKです。</li>
+        <li>ピースは回転・反転できます。置ける手がなくなった色は自動でパス（終了）します。</li>
+        <li>全色が置けなくなったら終了。残ったマス1つにつき−1点、全ピース置けたら+15点、最後が1マスピースなら+20点です。</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="room" class="hidden">
+    <div id="roomHead" class="card" style="padding:10px 16px">
+      <span>部屋コード</span><span id="roomCode"></span>
+      <button id="copyBtn" class="ghostbtn">コピー</button>
+      <span id="roomInfo" class="note"></span>
+      <span style="flex:1"></span>
+      <button id="startBtn" class="hidden">ゲーム開始</button>
+      <button id="leaveBtn" class="ghostbtn">退出</button>
+    </div>
+    <div id="turnBanner">参加者を待っています…</div>
+    <div id="layout">
+      <div class="card">
+        <div id="boardWrap"><div id="board"></div></div>
+        <div id="controls">
+          <button id="rotateBtn" class="secondary">↻ 回転</button>
+          <button id="flipBtn" class="secondary">⇋ 反転</button>
+          <div class="arrows">
+            <span></span><button data-dx="0" data-dy="-1">↑</button><span></span>
+            <button data-dx="-1" data-dy="0">←</button><button data-dx="0" data-dy="1">↓</button><button data-dx="1" data-dy="0">→</button>
+          </div>
+          <button id="placeBtn">置く</button>
+          <button id="passBtn" class="ghostbtn">パス（この色は終了）</button>
+          <span class="note">PCではEnterキーでも置けます</span>
+        </div>
+        <div id="trayLabel">ピース</div>
+        <div id="tray"></div>
+        <div id="result">
+          <h2>結果</h2>
+          <div id="resultBody"></div>
+          <button id="rematchBtn">再戦する</button>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card">
+          <h3>プレイヤー</h3>
+          <div id="players"></div>
+          <div id="log"></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>相談チャット</h3>
+          <div id="chatLog"></div>
+          <div id="chatRow">
+            <input id="chatIn" maxlength="200" placeholder="メッセージ">
+            <button id="chatBtn">送信</button>
+          </div>
+        </div>
+        <details class="rules card" style="margin-top:14px"><summary>ルール</summary>
+          <p>手番は青→黄→赤→緑。最初のピースは自分の角（丸印）を含むこと。2手目以降は同色と<b>角（斜め）</b>で接し、<b>辺</b>では接しないこと。他色とは辺で接してOK。置ける手がない色は自動パス。残りマス−1点、全ピース配置+15点（最後が1マスなら+20点）。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function setConn(t){try{$('conn').textContent=t;}catch(e){}}
+const uid=Math.random().toString(36).slice(2,10);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BROKERS=window.__MQTT_BROKER__?[window.__MQTT_BROKER__]:['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const SIZE=20;
+const COLORS=[
+ {name:'青',css:'#2f7fd0',corner:[0,0]},
+ {name:'黄',css:'#f2c531',corner:[19,0]},
+ {name:'赤',css:'#e0473a',corner:[19,19]},
+ {name:'緑',css:'#3aa655',corner:[0,19]},
+];
+// 21 pieces: 1x1, domino, 2 trominoes, 5 tetrominoes, 12 pentominoes (89 squares)
+const PIECE_DEFS=[
+ [[0,0]],
+ [[0,0],[1,0]],
+ [[0,0],[1,0],[2,0]],
+ [[0,0],[1,0],[0,1]],
+ [[0,0],[1,0],[2,0],[3,0]],
+ [[0,0],[1,0],[0,1],[1,1]],
+ [[0,0],[1,0],[2,0],[0,1]],
+ [[0,0],[1,0],[2,0],[1,1]],
+ [[1,0],[2,0],[0,1],[1,1]],
+ [[1,0],[2,0],[0,1],[1,1],[1,2]],
+ [[0,0],[1,0],[2,0],[3,0],[4,0]],
+ [[0,0],[1,0],[2,0],[3,0],[0,1]],
+ [[0,0],[1,0],[0,1],[1,1],[0,2]],
+ [[1,0],[1,1],[0,2],[1,2],[0,3]],
+ [[0,0],[1,0],[2,0],[1,1],[1,2]],
+ [[0,0],[2,0],[0,1],[1,1],[2,1]],
+ [[0,0],[0,1],[0,2],[1,2],[2,2]],
+ [[0,0],[0,1],[1,1],[2,1],[2,2]],
+ [[1,0],[0,1],[1,1],[2,1],[1,2]],
+ [[1,0],[0,1],[1,1],[2,1],[3,1]],
+ [[0,0],[1,0],[1,1],[1,2],[2,2]],
+];
+const PIECE_SIZES=PIECE_DEFS.map(p=>p.length);
+function norm(cells){
+  const mx=Math.min(...cells.map(c=>c[0])),my=Math.min(...cells.map(c=>c[1]));
+  return cells.map(c=>[c[0]-mx,c[1]-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+}
+const shapeKey=cells=>norm(cells).map(c=>c.join(',')).join(';');
+function orientations(pieceId){
+  const seen=new Map();let cur=PIECE_DEFS[pieceId];
+  for(let f=0;f<2;f++){
+    for(let r=0;r<4;r++){
+      const n=norm(cur);seen.set(shapeKey(n),n);
+      cur=cur.map(c=>[-c[1],c[0]]);
+    }
+    cur=PIECE_DEFS[pieceId].map(c=>[-c[0],c[1]]);
+  }
+  return [...seen.values()];
+}
+const ORIENTS=PIECE_DEFS.map((_,i)=>orientations(i));
+const ORIENT_KEYS=ORIENTS.map(list=>new Set(list.map(shapeKey)));
+
+// ---- placement rules (pure, shared by host validation and client ghost) ----
+function canPlace(board,color,cells){
+  const own=new Set();
+  for(const [x,y] of cells){
+    if(x<0||y<0||x>=SIZE||y>=SIZE)return false;
+    if(board[y*SIZE+x]!==-1)return false;
+    own.add(x+','+y);
+  }
+  const hasOwn=board.includes(color);
+  if(!hasOwn){
+    const [cx,cy]=COLORS[color].corner;
+    return own.has(cx+','+cy);
+  }
+  let cornerTouch=false;
+  for(const [x,y] of cells){
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;
+      if(nx>=0&&ny>=0&&nx<SIZE&&ny<SIZE&&board[ny*SIZE+nx]===color)return false;
+    }
+    for(const [dx,dy] of [[1,1],[1,-1],[-1,1],[-1,-1]]){
+      const nx=x+dx,ny=y+dy;
+      if(nx>=0&&ny>=0&&nx<SIZE&&ny<SIZE&&board[ny*SIZE+nx]===color)cornerTouch=true;
+    }
+  }
+  return cornerTouch;
+}
+function hasAnyMove(board,color,remaining){
+  for(const pid of remaining){
+    for(const ori of ORIENTS[pid]){
+      const w=Math.max(...ori.map(c=>c[0]))+1,h=Math.max(...ori.map(c=>c[1]))+1;
+      for(let y=0;y<=SIZE-h;y++)for(let x=0;x<=SIZE-w;x++){
+        if(canPlace(board,color,ori.map(c=>[c[0]+x,c[1]+y])))return true;
+      }
+    }
+  }
+  return false;
+}
+function colorScore(state,color){
+  const rem=state.remaining[color];
+  if(rem.length===0)return state.lastPiece[color]===0?20:15;
+  return -rem.reduce((s,p)=>s+PIECE_SIZES[p],0);
+}
+
+// ---- state ----
+let client=null,code=null,isHost=false,state=null,myName='',brokerIdx=0,connectedOnce=false;
+let stateSeq=0,lastTurnKey='';
+let sel={piece:null,cells:null,x:0,y:0};
+const base=()=>'bterr/v1/'+code.toLowerCase()+'-k7x3q9w2z8/';
+function newState(){
+  return {code,phase:'lobby',hostId:uid,players:[],colorOwner:[null,null,null,null],
+    board:Array(SIZE*SIZE).fill(-1),remaining:[0,1,2,3].map(()=>PIECE_DEFS.map((_,i)=>i)),
+    turnColor:0,passed:[false,false,false,false],lastMove:null,lastPiece:[null,null,null,null],
+    chat:[],log:[],scores:null,ranking:null,seq:0};
+}
+function logMsg(s){state.log.push(s);state.log=state.log.slice(-40);}
+function myPlayerIdx(){return state?state.players.findIndex(p=>p.id===uid):-1;}
+function isMyTurn(){
+  return state&&state.phase==='playing'&&state.colorOwner[state.turnColor]===myPlayerIdx()&&myPlayerIdx()>=0;
+}
+let sessionLeft=false;
+function saveSession(){
+  try{
+    localStorage.setItem('bterr-session',JSON.stringify({code,name:myName,isHost,left:sessionLeft,
+      snapshot:isHost?state:null}));
+  }catch(e){}
+}
+function loadSession(){
+  try{const s=JSON.parse(localStorage.getItem('bterr-session')||'null');
+    return (s&&s.code&&s.name)?s:null;}catch(e){return null;}
+}
+function clearSession(){try{localStorage.removeItem('bterr-session');}catch(e){}}
+
+// ---- MQTT ----
+function loadMqttLib(){
+  if(window.mqtt)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const urls=['https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
+    let i=0;const tryNext=()=>{if(window.mqtt)return resolve();if(i>=urls.length)return reject(new Error('mqtt load failed'));
+      const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>window.mqtt?resolve():tryNext();sc.onerror=tryNext;document.head.appendChild(sc);};
+    tryNext();
+  });
+}
+function publish(topic,obj,retain){
+  if(client&&client.connected)client.publish(base()+topic,JSON.stringify(obj),{qos:1,retain:!!retain});
+}
+function pubState(){if(!isHost||!state)return;state.seq=++stateSeq;publish('state',{t:'s',state},true);saveSession();}
+function act(a){
+  a.from=uid;a.name=myName;
+  if(isHost){applyAct(a);return;}
+  if(client&&client.connected)publish('act',{t:'a',a});
+  else setConn('再接続中…');
+}
+function onMessage(topic,payload){
+  let msg;try{msg=JSON.parse(payload.toString());}catch(e){return;}
+  const kind=topic.slice(base().length);
+  if(kind==='state'&&msg.t==='s'&&msg.state){
+    if(isHost)return;
+    if(state&&msg.state.hostId===state.hostId&&msg.state.seq<=(state.seq||0))return;
+    state=msg.state;render();return;
+  }
+  if(kind==='act'&&msg.t==='a'&&msg.a&&isHost)applyAct(msg.a);
+}
+async function connectMqtt(){
+  await loadMqttLib();
+  return new Promise(resolve=>{
+    let settled=false;
+    const tryBroker=()=>{
+      if(brokerIdx>=BROKERS.length){
+        setConn('接続できません');
+        $('status').textContent='通信サーバーに接続できません。時間をおいて再読み込みしてください。';
+        if(!settled){settled=true;resolve(false);}return;
+      }
+      setConn('接続中…');
+      const c=mqtt.connect(BROKERS[brokerIdx],{clientId:'bterr-'+uid+'-'+Math.random().toString(36).slice(2,8),
+        clean:true,reconnectPeriod:3000,connectTimeout:8000});
+      client=c;
+      const failTimer=setTimeout(()=>{if(!connectedOnce){try{c.end(true);}catch(e){}brokerIdx++;tryBroker();}},9000);
+      c.on('connect',()=>{
+        clearTimeout(failTimer);connectedOnce=true;setConn('接続済み');
+        c.subscribe([base()+'state',base()+'act'],{qos:1});
+        if(isHost)pubState();else act({type:'join'});
+        // 部屋主が不在の間に入った場合など、参加が届くまで再送する
+        clearInterval(connectMqtt.rejoinTimer);
+        connectMqtt.rejoinTimer=setInterval(()=>{
+          if(!client||!client.connected)return;
+          if(isHost){pubState();}
+          else if(!state||myPlayerIdx()<0)act({type:'join'});
+        },4000);
+        if(!settled){settled=true;resolve(true);}
+      });
+      c.on('message',onMessage);
+      c.on('reconnect',()=>{setConn('再接続中…');});
+      c.on('offline',()=>{setConn('再接続中…');});
+      c.on('error',()=>{if(!connectedOnce){clearTimeout(failTimer);try{c.end(true);}catch(e){}brokerIdx++;tryBroker();}});
+    };
+    tryBroker();
+  });
+}
+
+// ---- host logic ----
+function applyAct(a){
+  if(!isHost||!state)return;
+  if(a.type==='join'){
+    const name=String(a.name||'名無し').slice(0,12);
+    const existing=state.players.find(p=>p.name===name);
+    if(existing){
+      if(existing.id!==a.from){existing.id=a.from;logMsg(name+'さんが復帰しました');}
+    }else if(state.phase==='lobby'&&state.players.length<4){
+      state.players.push({id:a.from,name});
+      logMsg(name+'さんが参加しました');
+    }
+    pubState();render();return;
+  }
+  if(a.type==='chat'){
+    const text=String(a.text||'').slice(0,200).trim();
+    if(text){state.chat.push({name:String(a.name||'名無し').slice(0,12),text});state.chat=state.chat.slice(-60);pubState();render();}
+    return;
+  }
+  if(a.type==='start'){
+    if(a.from!==state.hostId||state.phase!=='lobby')return;
+    const n=state.players.length;
+    if(n!==2&&n!==4)return;
+    state.colorOwner=n===2?[0,1,0,1]:[0,1,2,3];
+    state.phase='playing';state.turnColor=0;
+    logMsg(n===2?'2人対戦開始（1人2色）':'4人対戦開始');
+    advanceIfStuck();
+    pubState();render();return;
+  }
+  if(a.type==='rematch'){
+    if(state.phase!=='finished')return;
+    const players=state.players,chat=state.chat;
+    state=newState();state.players=players;state.chat=chat;
+    const n=players.length;
+    if(n!==2&&n!==4){pubState();render();return;}
+    state.colorOwner=n===2?[0,1,0,1]:[0,1,2,3];
+    state.phase='playing';
+    logMsg('再戦開始');
+    advanceIfStuck();
+    pubState();render();return;
+  }
+  if(state.phase!=='playing')return;
+  const color=state.turnColor;
+  const owner=state.players[state.colorOwner[color]];
+  if(!owner||owner.id!==a.from)return;
+  if(a.type==='pass'){
+    state.passed[color]=true;
+    logMsg(COLORS[color].name+'（'+owner.name+'）がパスして終了');
+    nextTurn();pubState();render();return;
+  }
+  if(a.type==='place'){
+    const pid=a.piece;
+    if(!state.remaining[color].includes(pid))return;
+    if(!Array.isArray(a.cells)||a.cells.length!==PIECE_SIZES[pid])return;
+    const cells=a.cells.map(c=>[Number(c[0]),Number(c[1])]);
+    if(cells.some(c=>!Number.isInteger(c[0])||!Number.isInteger(c[1])))return;
+    if(!ORIENT_KEYS[pid].has(shapeKey(cells)))return;
+    if(!canPlace(state.board,color,cells))return;
+    for(const [x,y] of cells)state.board[y*SIZE+x]=color;
+    state.remaining[color]=state.remaining[color].filter(p=>p!==pid);
+    state.lastPiece[color]=pid;
+    state.lastMove={color,cells,piece:pid};
+    logMsg(COLORS[color].name+'（'+owner.name+'）が'+PIECE_SIZES[pid]+'マスピースを置きました');
+    nextTurn();pubState();render();return;
+  }
+}
+function nextTurn(){
+  for(let i=0;i<4;i++){
+    state.turnColor=(state.turnColor+1)%4;
+    if(!state.passed[state.turnColor])break;
+  }
+  advanceIfStuck();
+}
+function advanceIfStuck(){
+  let guard=0;
+  while(state.phase==='playing'&&guard++<8){
+    if(state.passed.every(Boolean)){finish();return;}
+    const color=state.turnColor;
+    if(state.passed[color]){state.turnColor=(color+1)%4;continue;}
+    if(!hasAnyMove(state.board,color,state.remaining[color])){
+      state.passed[color]=true;
+      const owner=state.players[state.colorOwner[color]];
+      logMsg(COLORS[color].name+'（'+(owner?owner.name:'?')+'）は置ける手がなく終了');
+      if(state.passed.every(Boolean)){finish();return;}
+      state.turnColor=(color+1)%4;continue;
+    }
+    return;
+  }
+}
+function finish(){
+  state.phase='finished';
+  state.scores=[0,1,2,3].map(c=>colorScore(state,c));
+  const totals=state.players.map((p,i)=>({
+    name:p.name,
+    score:[0,1,2,3].filter(c=>state.colorOwner[c]===i).reduce((s,c)=>s+state.scores[c],0),
+  }));
+  totals.sort((a,b)=>b.score-a.score);
+  let rank=0,prev=null;
+  state.ranking=totals.map((t,i)=>{if(t.score!==prev){rank=i+1;prev=t.score;}return {...t,rank};});
+  logMsg('ゲーム終了');
+}
+
+// ---- client UI ----
+function trayColor(){
+  if(!state)return 0;
+  if(state.phase==='playing')return state.turnColor;
+  const me=myPlayerIdx();
+  const mine=[0,1,2,3].find(c=>state.colorOwner[c]===me);
+  return mine===undefined?0:mine;
+}
+function resetSelection(){
+  const color=trayColor();
+  const rem=state?state.remaining[color]:[];
+  // default: largest remaining piece
+  const pid=rem.length?rem.reduce((a,b)=>PIECE_SIZES[b]>PIECE_SIZES[a]?b:a,rem[0]):null;
+  sel={piece:pid,cells:pid===null?null:norm(PIECE_DEFS[pid]),x:0,y:0};
+  if(pid!==null){
+    const [cx,cy]=COLORS[color].corner;
+    const w=Math.max(...sel.cells.map(c=>c[0]))+1,h=Math.max(...sel.cells.map(c=>c[1]))+1;
+    sel.x=cx===0?0:SIZE-w;sel.y=cy===0?0:SIZE-h;
+  }
+}
+function ghostCells(){return sel.cells?sel.cells.map(c=>[c[0]+sel.x,c[1]+sel.y]):[];}
+function ghostOk(){
+  return state&&state.phase==='playing'&&isMyTurn()&&sel.piece!==null&&
+    state.remaining[state.turnColor].includes(sel.piece)&&canPlace(state.board,state.turnColor,ghostCells());
+}
+function beep(){
+  try{
+    const ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.frequency.value=880;g.gain.value=0.06;o.connect(g);g.connect(ctx.destination);
+    o.start();o.stop(ctx.currentTime+0.15);
+  }catch(e){}
+}
+function render(){
+  if(!state||typeof document==='undefined')return;
+  $('home').classList.add('hidden');
+  $('room').classList.remove('hidden');
+  $('roomCode').textContent=state.code;
+  const me=myPlayerIdx();
+  $('roomInfo').textContent=state.phase==='lobby'
+    ?'参加者 '+state.players.length+'人（2人か4人で開始できます）'
+    :(state.players.length===2?'2人対戦（1人2色）':'4人対戦')+(me<0?'・観戦中':'');
+  const startBtn=$('startBtn');
+  if(isHost&&state.phase==='lobby'){
+    startBtn.classList.remove('hidden');
+    const n=state.players.length;
+    startBtn.disabled=!(n===2||n===4);
+    startBtn.textContent=n===3?'3人では開始できません':'ゲーム開始（'+n+'人）';
+  }else startBtn.classList.add('hidden');
+
+  const turnKey=state.phase+':'+state.turnColor+':'+(state.lastMove?state.lastMove.cells.flat().join(','):'');
+  if(turnKey!==lastTurnKey){
+    const wasMine=render.wasMine;
+    lastTurnKey=turnKey;
+    if(state.phase==='playing')resetSelection();
+    if(isMyTurn()&&!wasMine)beep();
+  }
+  render.wasMine=isMyTurn();
+
+  const banner=$('turnBanner');
+  if(state.phase==='lobby'){
+    banner.textContent='参加者を待っています…（現在'+state.players.length+'人）';
+    banner.classList.remove('mine');
+  }else if(state.phase==='finished'){
+    banner.textContent='ゲーム終了！';
+    banner.classList.remove('mine');
+  }else{
+    const c=state.turnColor,owner=state.players[state.colorOwner[c]];
+    banner.textContent=isMyTurn()
+      ?'あなたの番です！（'+COLORS[c].name+'）'
+      :(owner?owner.name:'?')+'さんの番（'+COLORS[c].name+'）';
+    banner.classList.toggle('mine',isMyTurn());
+    banner.style.borderColor=COLORS[c].css;
+  }
+
+  // board
+  const boardEl=$('board');
+  boardEl.classList.toggle('mine',isMyTurn());
+  const ghost=new Map();
+  if(state.phase==='playing'&&isMyTurn()&&sel.cells){
+    const ok=ghostOk();
+    for(const [x,y] of ghostCells())if(x>=0&&y>=0&&x<SIZE&&y<SIZE)ghost.set(y*SIZE+x,ok?'ghost-ok':'ghost-ng');
+  }
+  const lastSet=new Set(state.lastMove?state.lastMove.cells.map(c=>c[1]*SIZE+c[0]):[]);
+  let html='';
+  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
+    const i=y*SIZE+x,v=state.board[i];
+    let cls='cell';
+    if(v>=0)cls+=' c'+v;
+    if(COLORS.some(c=>c.corner[0]===x&&c.corner[1]===y))cls+=' corner';
+    if(lastSet.has(i))cls+=' last';
+    if(ghost.has(i))cls+=' '+ghost.get(i);
+    html+='<div class="'+cls+'" data-x="'+x+'" data-y="'+y+'" style="--gc:'+COLORS[state.turnColor].css+'"></div>';
+  }
+  boardEl.innerHTML=html;
+
+  // players / colors
+  $('players').innerHTML=[0,1,2,3].map(c=>{
+    const ownerIdx=state.colorOwner[c];
+    const owner=ownerIdx===null||ownerIdx===undefined?null:state.players[ownerIdx];
+    const rem=state.remaining[c];
+    const remSq=rem.reduce((s,p)=>s+PIECE_SIZES[p],0);
+    const isTurn=state.phase==='playing'&&state.turnColor===c;
+    return '<div class="chip'+(isTurn?' turn':'')+'"><span class="dot" style="background:'+COLORS[c].css+'"></span>'+
+      '<span class="who">'+COLORS[c].name+(owner?'・'+esc(owner.name):'')+(ownerIdx===me?'（あなた）':'')+'</span>'+
+      '<span class="meta">'+(state.passed[c]?'終了':isTurn?'手番':'')+'<br>残り'+rem.length+'個・'+remSq+'マス</span></div>';
+  }).join('')+(state.phase==='lobby'
+    ?'<div class="note">参加者: '+state.players.map(p=>esc(p.name)).join('、')+'</div>':'');
+  $('log').innerHTML=state.log.slice(-8).map(esc).join('<br>');
+
+  // tray
+  const tc=trayColor();
+  $('trayLabel').textContent='ピース（'+COLORS[tc].name+'）'+(isMyTurn()?'：選んで盤面をタップ／ドラッグ':'');
+  $('tray').innerHTML=PIECE_DEFS.map((def,pid)=>{
+    const cells=norm(def);
+    const w=Math.max(...cells.map(c=>c[0]))+1,h=Math.max(...cells.map(c=>c[1]))+1;
+    const on=new Set(cells.map(c=>c[0]+','+c[1]));
+    let g='';
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)g+='<i class="'+(on.has(x+','+y)?'on':'')+'"></i>';
+    const used=!state.remaining[tc].includes(pid);
+    return '<div class="piece'+(used?' used':'')+(sel.piece===pid&&tc===state.turnColor?' sel':'')+'" data-piece="'+pid+'" style="--pc:'+COLORS[tc].css+'">'+
+      '<div class="pgrid" style="grid-template-columns:repeat('+w+',11px)">'+g+'</div></div>';
+  }).join('');
+
+  const canAct=isMyTurn();
+  $('placeBtn').disabled=!ghostOk();
+  $('passBtn').disabled=!canAct;
+  $('rotateBtn').disabled=!canAct;$('flipBtn').disabled=!canAct;
+
+  // result
+  const res=$('result');
+  if(state.phase==='finished'&&state.ranking){
+    res.style.display='block';
+    res.querySelector('#resultBody').innerHTML=
+      state.ranking.map(r=>'<div class="rank">'+r.rank+'位 '+esc(r.name)+'：'+r.score+'点</div>').join('')+
+      '<div class="note">'+[0,1,2,3].map(c=>COLORS[c].name+' '+state.scores[c]+'点').join('／')+'</div>';
+  }else res.style.display='none';
+
+  // chat
+  const chatEl=$('chatLog');
+  const atBottom=chatEl.scrollTop+chatEl.clientHeight>=chatEl.scrollHeight-30;
+  chatEl.innerHTML=state.chat.map(m=>'<div><b>'+esc(m.name)+'</b> '+esc(m.text)+'</div>').join('');
+  if(atBottom)chatEl.scrollTop=chatEl.scrollHeight;
+}
+
+// ---- wiring ----
+function enterRoom(){
+  $('home').classList.add('hidden');
+  $('room').classList.remove('hidden');
+  if(state)render();
+  connectMqtt();
+}
+function makeCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({length:6},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+}
+$('createBtn').onclick=()=>{
+  myName=$('name').value.trim().slice(0,12);
+  if(!myName){$('status').textContent='名前を入力してください';return;}
+  code=makeCode();isHost=true;state=newState();sessionLeft=false;
+  state.players.push({id:uid,name:myName});
+  logMsg(myName+'さんが部屋を作りました');
+  saveSession();enterRoom();render();
+};
+function restoreFromSession(s){
+  code=s.code;myName=s.name;isHost=!!s.isHost;sessionLeft=false;
+  $('name').value=myName;$('codeIn').value=code;
+  if(isHost&&s.snapshot){state=s.snapshot;state.hostId=uid;stateSeq=state.seq||0;
+    const me=state.players.find(p=>p.name===myName);if(me)me.id=uid;
+  }else state=null;
+  saveSession();enterRoom();if(state)render();
+  if(!isHost)$('turnBanner').textContent='部屋に再接続しています…';
+}
+$('joinBtn').onclick=()=>{
+  myName=$('name').value.trim().slice(0,12);
+  code=$('codeIn').value.trim().toUpperCase();
+  if(!myName){$('status').textContent='名前を入力してください';return;}
+  if(code.length<4){$('status').textContent='部屋コードを入力してください';return;}
+  // 自分が部屋主だった部屋に同じ名前+コードで戻る場合はスナップショットから復元
+  const s=loadSession();
+  if(s&&s.isHost&&s.snapshot&&s.code===code&&s.name===myName){restoreFromSession(s);return;}
+  isHost=false;state=null;sessionLeft=false;saveSession();enterRoom();
+  $('turnBanner').textContent='部屋に接続しています…';
+};
+$('returnBtn').onclick=()=>{const s=loadSession();if(s)restoreFromSession(s);};
+$('forgetBtn').onclick=()=>{clearSession();$('returnBox').classList.add('hidden');};
+$('startBtn').onclick=()=>act({type:'start'});
+$('rematchBtn').onclick=()=>act({type:'rematch'});
+$('leaveBtn').onclick=()=>{
+  // セッションは残し、トップ画面の「前回の部屋に戻る」から復帰できるようにする
+  sessionLeft=true;saveSession();
+  if(client)try{client.end(true);}catch(e){}
+  location.reload();
+};
+$('copyBtn').onclick=async()=>{
+  try{await navigator.clipboard.writeText(code);$('copyBtn').textContent='コピー済み';}
+  catch(e){$('copyBtn').textContent=code;}
+  setTimeout(()=>$('copyBtn').textContent='コピー',1500);
+};
+// 盤面タップで位置指定＋ゴーストをドラッグして移動（ドロップでは配置せず「置く」で確定）
+let drag=null,suppressClick=false;
+function cellAtPoint(px,py){
+  const el=document.elementFromPoint(px,py);
+  const cell=el&&el.closest?el.closest('.cell'):null;
+  if(cell)return [Number(cell.dataset.x),Number(cell.dataset.y)];
+  const r=$('board').getBoundingClientRect();
+  const x=Math.floor((px-r.left)/r.width*SIZE),y=Math.floor((py-r.top)/r.height*SIZE);
+  return [Math.max(0,Math.min(SIZE-1,x)),Math.max(0,Math.min(SIZE-1,y))];
+}
+function centerGhostAt(x,y){
+  const w=Math.max(...sel.cells.map(c=>c[0]))+1,h=Math.max(...sel.cells.map(c=>c[1]))+1;
+  sel.x=x-Math.floor(w/2);sel.y=y-Math.floor(h/2);
+}
+$('board').addEventListener('pointerdown',e=>{
+  if(!isMyTurn()||!sel.cells)return;
+  const [x,y]=cellAtPoint(e.clientX,e.clientY);
+  const inGhost=ghostCells().some(c=>c[0]===x&&c[1]===y);
+  if(!inGhost)centerGhostAt(x,y); // ゴースト外タップは従来通り中心合わせ
+  drag={id:e.pointerId,startX:x,startY:y,origX:sel.x,origY:sel.y,moved:false};
+  try{$('board').setPointerCapture(e.pointerId);}catch(err){}
+  render();e.preventDefault();
+});
+$('board').addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const [x,y]=cellAtPoint(e.clientX,e.clientY);
+  const nx=drag.origX+(x-drag.startX),ny=drag.origY+(y-drag.startY);
+  if(nx!==sel.x||ny!==sel.y){sel.x=nx;sel.y=ny;drag.moved=true;render();}
+  e.preventDefault();
+});
+function endDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  if(drag.moved)suppressClick=true;
+  drag=null;
+}
+$('board').addEventListener('pointerup',endDrag);
+$('board').addEventListener('pointercancel',endDrag);
+$('board').addEventListener('click',e=>{
+  if(suppressClick){suppressClick=false;return;}
+  const cell=e.target.closest('.cell');if(!cell||!isMyTurn()||!sel.cells)return;
+  centerGhostAt(Number(cell.dataset.x),Number(cell.dataset.y));
+  render();
+});
+$('tray').addEventListener('click',e=>{
+  const el=e.target.closest('.piece');if(!el||!isMyTurn())return;
+  const pid=Number(el.dataset.piece);
+  if(!state.remaining[state.turnColor].includes(pid))return;
+  const keepX=sel.x,keepY=sel.y;
+  sel={piece:pid,cells:norm(PIECE_DEFS[pid]),x:keepX,y:keepY};
+  render();
+});
+$('rotateBtn').onclick=()=>{if(sel.cells){sel.cells=norm(sel.cells.map(c=>[-c[1],c[0]]));render();}};
+$('flipBtn').onclick=()=>{if(sel.cells){sel.cells=norm(sel.cells.map(c=>[-c[0],c[1]]));render();}};
+document.querySelectorAll('#controls .arrows button').forEach(b=>{
+  b.onclick=()=>{sel.x+=Number(b.dataset.dx);sel.y+=Number(b.dataset.dy);render();};
+});
+$('placeBtn').onclick=()=>{
+  if(!ghostOk())return;
+  act({type:'place',piece:sel.piece,cells:ghostCells()});
+};
+// PC: Enterキーでも「置く」と同じ配置確定（テキスト入力中はしない）
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  const t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+  if(!ghostOk())return;
+  e.preventDefault();
+  act({type:'place',piece:sel.piece,cells:ghostCells()});
+});
+$('passBtn').onclick=()=>{
+  if(!isMyTurn())return;
+  if(confirm('パスするとこの色は終了し、二度と置けなくなります。よろしいですか？'))act({type:'pass'});
+};
+function sendChat(){
+  const text=$('chatIn').value.trim();if(!text)return;
+  $('chatIn').value='';act({type:'chat',text});
+}
+$('chatBtn').onclick=sendChat;
+$('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+
+// ダブルタップ／ピンチズーム抑止（矢印ボタン連打対策。iOS Safari向け）
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+let lastTapEnd=0;
+document.addEventListener('touchend',e=>{
+  const now=Date.now();
+  if(now-lastTapEnd<350&&e.target.closest&&e.target.closest('button,#board'))e.preventDefault();
+  lastTapEnd=now;
+},{passive:false});
+
+// reload recovery
+(function restore(){
+  if(new URLSearchParams(location.search).get('lobby'))return;
+  const s=loadSession();
+  if(!s)return;
+  $('name').value=s.name;$('codeIn').value=s.code;
+  if(s.left){
+    // 明示的に退出した場合はトップ画面に「前回の部屋に戻る」を出す
+    $('returnBtn').textContent='前回の部屋に戻る（'+s.code+'・'+s.name+'）';
+    $('returnBox').classList.remove('hidden');
+    return;
+  }
+  // リロード・セッション切れは自動で元の部屋に戻る
+  restoreFromSession(s);
+})();
+
+window.__game={getState:()=>state,act,canPlace,hasAnyMove,colorScore,PIECE_DEFS,PIECE_SIZES,
+  getSel:()=>sel,isMyTurn,uid:()=>uid};
+</script>
+<a href="index.html" style="position:fixed;left:10px;bottom:10px;z-index:9999;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)">← ゲームROOM405</a>
+<script>
+// 共通ロビー（ゲームROOM405）からの自動参加
+(function(){
+const __p=new URLSearchParams(location.search);
+if(!__p.get('lobby')||!__p.get('room')||!__p.get('name'))return;
+const __code=__p.get('room').toUpperCase(),__host=__p.get('host')==='1',__go=__p.get('go')||'';
+myName=__p.get('name').slice(0,12);
+try{$('name').value=myName;$('codeIn').value=__code;}catch(e){}
+let __seen='';try{__seen=localStorage.getItem('bterr_go')||'';}catch(e){}
+code=__code;
+if(__host&&__go&&__seen!==__go){
+  try{localStorage.setItem('bterr_go',__go);}catch(e){}
+  isHost=true;state=newState();sessionLeft=false;
+  state.players.push({id:uid,name:myName});
+  logMsg(myName+'さんが部屋を作りました');
+  saveSession();enterRoom();render();
+}else if(__host){
+  const __s=loadSession();
+  if(__s&&__s.isHost&&__s.snapshot&&__s.code===__code)restoreFromSession(__s);
+  else{isHost=true;state=newState();sessionLeft=false;state.players.push({id:uid,name:myName});saveSession();enterRoom();render();}
+}else{
+  isHost=false;state=null;sessionLeft=false;saveSession();enterRoom();
+  $('turnBanner').textContent='部屋に接続しています…';
+}
+const __back=document.querySelector('a[href="index.html"]')||document.createElement('a');
+__back.textContent='\u2190 \u30ed\u30d3\u30fc\u306b\u623b\u308b';
+__back.href='index.html?lobby='+__code+'&name='+encodeURIComponent(myName)+'&host='+(__host?'1':'0');
+__back.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)';
+if(!__back.parentNode)document.body.appendChild(__back);
+})();
+</script>
+</body>
+</html>

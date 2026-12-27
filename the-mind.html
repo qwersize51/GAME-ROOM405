@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ザ・マインド | ゲームROOM405</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:#faf5e9;color:#3b362b;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 8%,rgba(233,180,76,.25) 0 90px,transparent 91px),radial-gradient(circle at 88% 18%,rgba(140,175,140,.22) 0 110px,transparent 111px),radial-gradient(circle at 80% 92%,rgba(199,62,46,.10) 0 80px,transparent 81px)}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;flex-wrap:wrap;position:relative}
+header h1{font-size:24px;margin:0;color:#c73e2e}
+header .sub{font-size:12px;color:#7a7263}
+#conn{margin-left:auto;font-size:12px;background:#fffdf7;border:1px solid #e3d7bd;border-radius:999px;padding:4px 10px}
+main{max-width:1080px;margin:0 auto;padding:0 12px 90px;position:relative}
+.card{background:#fffdf7;border:1px solid #e8dfc8;border-radius:18px;padding:16px;box-shadow:0 4px 18px rgba(120,100,40,.10)}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:700;background:#7fa37a;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+button.red{background:#c73e2e}
+button.sub{background:#e9b44c;color:#4a3a10}
+button.ghostbtn{background:#fff;color:#55503f;border:1px solid #ddd2b8;box-shadow:none}
+input{font-family:inherit;font-size:16px;padding:10px 12px;border:1px solid #d8cdb0;border-radius:12px;background:#fff}
+.hidden{display:none!important}
+#home{max-width:480px;margin:24px auto}
+#home label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+#home input{width:100%}
+#home .row{display:flex;gap:8px;margin-top:10px}
+#home .row input{flex:1;text-transform:uppercase}
+#createBtn{width:100%;margin-top:18px;font-size:17px;padding:13px}
+.note{font-size:12.5px;color:#7a7263;line-height:1.7}
+#status{font-size:13px;color:#b03a2a;min-height:18px;margin-top:10px}
+#roomHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;color:#7a7263}
+#roomCode{font-size:22px;font-weight:800;letter-spacing:.16em;color:#c73e2e}
+body.playing header{padding:6px 16px}
+body.playing header h1{font-size:18px}
+body.playing header .sub{display:none}
+body.playing #roomHead{justify-content:flex-end;margin-bottom:4px;font-size:11px}
+body.playing #roomCode{font-size:14px}
+body.playing #roomHead button{padding:4px 10px;font-size:11px}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+@media(max-width:900px){#layout{grid-template-columns:1fr}}
+/* 麻雀卓 */
+#table{background:radial-gradient(ellipse at 50% 42%,#4e8a5a,#356b44 62%,#2a5738);border:10px solid #8a5a33;border-radius:26px;box-shadow:inset 0 0 0 3px #6f4525,inset 0 0 46px rgba(0,0,0,.35),0 8px 22px rgba(90,60,20,.28);padding:10px;display:grid;gap:6px;grid-template-areas:". top ." "left center right" ". bottom .";grid-template-columns:minmax(74px,.72fr) minmax(0,1.7fr) minmax(74px,.72fr);grid-template-rows:auto minmax(150px,auto) auto;align-items:center;transition:filter .4s}
+body.lobby #table{filter:saturate(.45) brightness(1.06)}
+body.playing #table{box-shadow:inset 0 0 0 3px #6f4525,inset 0 0 46px rgba(0,0,0,.35),0 0 0 3px #e9b44c,0 8px 22px rgba(90,60,20,.3)}
+.seat{grid-area:top;text-align:center;color:#fff;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;border-radius:14px}
+.seat.pos-top{grid-area:top}.seat.pos-left{grid-area:left}.seat.pos-right{grid-area:right}.seat.pos-bottom{grid-area:bottom}
+body:not(.lobby) .seat.empty{visibility:hidden}
+.seat.empty{border:2px dashed rgba(255,255,255,.35);color:rgba(255,255,255,.55);font-size:12px;font-weight:700;min-height:56px}
+.seat .nm{font-weight:800;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.5);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.me .nm{color:#ffe9a8}
+.seat .backs{display:flex;justify-content:center;align-items:flex-end;min-height:36px}
+.backcard{width:24px;height:34px;border-radius:4px;background:repeating-linear-gradient(45deg,#c73e2e 0 4px,#a52a1c 4px 8px);border:2px solid #fff8e6;box-shadow:0 2px 4px rgba(0,0,0,.4);margin-left:-13px;transform-origin:50% 100%}
+.backcard:first-child{margin-left:0}
+.seat .cnt{font-size:13px;font-weight:800;background:rgba(0,0,0,.35);border-radius:999px;padding:1px 10px}
+.seat .cnt b{font-size:17px}
+.seat .done{font-size:13px;font-weight:800;color:#bff0c2;background:rgba(0,0,0,.35);border-radius:999px;padding:3px 10px}
+#center{grid-area:center;text-align:center;color:#fff;min-width:0}
+#phasePill{display:inline-block;font-size:15px;font-weight:800;border-radius:999px;padding:4px 18px;background:#7a7263;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+body.playing #phasePill{background:#c73e2e;animation:pulse 1.6s infinite}
+body.levelclear #phasePill,body.won #phasePill{background:#7fa37a}
+body.lost #phasePill{background:#555}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.stats{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 4px}
+.stat{background:rgba(0,0,0,.32);border:1.5px solid rgba(255,255,255,.35);border-radius:12px;padding:4px 7px;min-width:56px}
+.stat .lab{font-size:10px;font-weight:700;color:#ffe9a8}
+.stat .val{font-size:18px;font-weight:800;line-height:1.25}
+#banner{text-align:center;font-size:15px;font-weight:800;padding:7px 10px;border-radius:12px;background:rgba(255,253,247,.94);color:#3b362b;margin:8px 0 4px}
+#banner.good{background:#eaf4e6}
+#banner.bad{background:#fdecea;color:#a52a1c}
+#pileLab{font-size:11px;font-weight:700;color:#d9ecd9;margin-top:6px}
+#pile{display:flex;justify-content:center;align-items:center;min-height:78px;padding:4px 2px 2px}
+.pcard{position:relative;width:52px;height:72px;flex:none;border-radius:9px;background:linear-gradient(160deg,#fff,#f3ead2);border:2px solid #d8cdb0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#3b362b;box-shadow:0 3px 6px rgba(0,0,0,.35);margin-left:-33px}
+.pcard:first-child{margin-left:0}
+.pcard .corner{position:absolute;top:1px;left:3px;font-size:11px;font-weight:800;color:#a52a1c}
+.pcard.last{border-color:#c73e2e;color:#c73e2e;transform:scale(1.1) rotate(-2deg)}
+#discard{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.pcard.discard{opacity:.75;border-style:dashed;font-size:15px;width:36px;height:50px;margin-left:0}
+.flycard{position:fixed;z-index:200;width:52px;height:72px;border-radius:9px;background:linear-gradient(160deg,#fff,#f3ead2);border:2.5px solid #c73e2e;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#c73e2e;box-shadow:0 10px 20px rgba(0,0,0,.4);pointer-events:none;transition:transform .55s cubic-bezier(.25,.8,.35,1)}
+#handWrap{text-align:center;margin-top:10px}
+#handLab{font-size:13px;font-weight:800;color:#7a7263}
+#hand{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.hcard{width:78px;height:108px;border-radius:13px;background:linear-gradient(160deg,#fffdf7,#f7ecc9);border:3px solid #e9b44c;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:#3b362b;box-shadow:0 5px 10px rgba(120,100,40,.22);cursor:pointer;padding:0}
+.hcard.min{border-color:#c73e2e}
+.hcard:disabled{opacity:.75;cursor:default}
+@media(max-width:600px){
+ main{padding:0 8px 80px}
+ #table{border-width:7px;border-radius:20px;padding:7px 5px;grid-template-columns:minmax(62px,.66fr) minmax(0,1.75fr) minmax(62px,.66fr);grid-template-rows:auto minmax(132px,auto) auto}
+ .seat .nm{font-size:13px}
+ .backcard{width:20px;height:29px;margin-left:-11px}
+ .seat .backs{min-height:31px}
+ .seat .cnt{font-size:11px;padding:1px 7px}.seat .cnt b{font-size:15px}
+ .stat{min-width:52px;padding:3px 6px}.stat .val{font-size:15px}
+ #banner{font-size:13.5px}
+ .pcard{width:44px;height:62px;font-size:20px;margin-left:-28px}
+ #pile{min-height:68px}
+ .hcard{width:62px;height:87px;font-size:33px}
+ #backLink{font-size:11px;padding:5px 10px}
+ #playBtn{font-size:16px;padding:13px 18px;max-width:100%}
+ .card{padding:10px}
+}
+#playBtn{font-size:18px;padding:14px 30px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+#centerActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+#centerActions button{font-size:17px;padding:12px 26px}
+#shurikenBox{background:#fff8e6;border:2px solid #e9b44c;border-radius:14px;padding:12px;text-align:center;margin-top:12px}
+.warn{background:#fdecea;border:1px solid #f0c4bd;color:#a52a1c;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700;line-height:1.6}
+#chatLog{height:180px;overflow-y:auto;background:#fff;border:1px solid #e8dfc8;border-radius:12px;padding:8px;font-size:13.5px;line-height:1.55}
+#chatLog .sys{color:#7a7263;font-size:12.5px}
+#chatRow{display:flex;gap:6px;margin-top:8px}
+#chatRow input{flex:1;min-width:0}
+h2{font-size:16px;margin:0 0 10px;color:#c73e2e}
+ul.rules{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.75}
+#backLink{font-size:11px;padding:5px 10px}}
+#playBtn{font-size:18px;padding:14px 34px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+#shurikenBox{background:#fff8e6;border:2px solid #e9b44c;border-radius:14px;padding:12px;text-align:center;margin-top:12px}
+.warn{background:#fdecea;border:1px solid #f0c4bd;color:#a52a1c;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700;line-height:1.6}
+#chatLog{height:180px;overflow-y:auto;background:#fff;border:1px solid #e8dfc8;border-radius:12px;padding:8px;font-size:13.5px;line-height:1.55}
+#chatLog .sys{color:#7a7263;font-size:12.5px}
+#chatRow{display:flex;gap:6px;margin-top:8px}
+#chatRow input{flex:1;min-width:0}
+h2{font-size:16px;margin:0 0 10px;color:#c73e2e}
+ul.rules{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.75}
+#backLink{position:fixed;left:10px;bottom:10px;z-index:99;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)}
+/* スマホ縦: プレイに必要な要素をスクロールなしで1画面に収める */
+@media(max-width:600px){
+ body.playing header{padding:4px 10px 2px}
+ body.playing header h1{font-size:17px}
+ #conn{padding:2px 8px;font-size:11px}
+ main{padding:0 6px 8px}
+ body.playing #roomHead{margin:0 0 4px;gap:5px}
+ body.playing #roomCode{font-size:13px}
+ body.playing #roomHead button{padding:3px 8px;font-size:11px}
+ .card{padding:8px}
+ #table{border-width:6px;padding:5px 3px;gap:3px;grid-template-rows:auto minmax(0,auto) auto}
+ .seat{min-height:0;padding:2px 1px;gap:1px}
+ .seat .nm{font-size:12px}
+ .seat .backs{min-height:25px}
+ .backcard{width:16px;height:23px;margin-left:-11px;border-width:1.5px}
+ .seat .cnt{font-size:10px;padding:0 6px}.seat .cnt b{font-size:14px}
+ .seat .done{font-size:11px;padding:2px 7px}
+ #phasePill{font-size:13px;padding:2px 14px}
+ .stats{flex-wrap:nowrap;gap:4px;margin:5px 0 2px}
+ .stat{min-width:0;padding:2px 4px;border-radius:9px}
+ .stat .lab{font-size:9px;white-space:nowrap}
+ .stat .val{font-size:14px;line-height:1.2}
+ #stLife{font-size:11px;letter-spacing:-1px;white-space:nowrap}
+ #banner{font-size:12px;line-height:1.35;padding:5px 7px;margin:5px 0 2px}
+ #pileLab{font-size:10px;margin-top:3px}
+ #pile{min-height:54px;padding:2px 0 0}
+ .pcard{width:38px;height:54px;font-size:18px;margin-left:-24px;border-radius:7px}
+ .pcard .corner{font-size:10px}
+ #discard{margin-top:2px;gap:3px}
+ .pcard.discard{width:26px;height:36px;font-size:12px}
+ #handWrap{margin-top:6px}
+ #handLab{font-size:12px}
+ #hand{flex-wrap:nowrap;margin:5px 0;gap:7px}
+ .hcard{flex:1 1 0;min-width:0;max-width:54px;height:74px;font-size:29px;border-radius:11px}
+ #playBtn{display:block;width:100%;max-width:340px;margin:0 auto;font-size:16px;padding:10px 12px;white-space:nowrap}
+ .actions{margin-top:6px;align-items:center}
+ #shurikenBtn{font-size:14px;padding:9px 16px}
+ #shurikenBox{margin-top:6px;padding:8px;font-size:13px}
+ #shurikenBox button{padding:8px 14px;font-size:14px}
+ #hostNote{margin:4px 0 0;font-size:11px}
+ #hostNote:empty{display:none}
+ #backLink{position:static;display:inline-block;margin:0;font-size:11px;padding:8px 10px;white-space:nowrap}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>ザ・マインド</h1>
+  <span class="sub">No.405-03 ・ 数字を小さい順に、相談なしで出し合う協力ゲーム（2〜4人）</span>
+  <span id="conn">未接続</span>
+</header>
+<main>
+  <section id="home" class="card">
+    <h2>部屋に入る</h2>
+    <label>あなたの名前（部屋の中で重複させないでください）</label>
+    <input id="name" maxlength="12" placeholder="名前" autocomplete="off">
+    <button id="createBtn" class="red">部屋を作る</button>
+    <label>部屋コードで参加</label>
+    <div class="row">
+      <input id="codeIn" maxlength="6" placeholder="コード（6文字）" autocomplete="off">
+      <button id="joinBtn">参加する</button>
+    </div>
+    <div class="row hidden" id="returnBox" style="margin-top:12px">
+      <button id="returnBtn" class="sub" style="flex:1"></button>
+      <button id="forgetBtn" class="ghostbtn">記録を消す</button>
+    </div>
+    <div id="status"></div>
+    <p class="note">共通ロビーから来た場合は自動で参加します。手札は本人にだけ表示されます（暗号化して配られます）。</p>
+    <p><a href="index.html" style="color:#c73e2e;font-weight:700;font-size:13px;text-decoration:none">← ゲームROOM405</a></p>
+  </section>
+
+  <section id="room" class="hidden">
+    <div id="roomHead">
+      <span>部屋コード</span><span id="roomCode"></span>
+      <button id="copyBtn" class="ghostbtn">招待文をコピー</button>
+      <button id="leaveBtn" class="ghostbtn">退出</button>
+    </div>
+    <div id="layout">
+      <div class="card">
+        <div id="table">
+          <div id="seatTop"></div>
+          <div id="seatLeft"></div>
+          <div id="center">
+            <span id="phasePill">接続中…</span>
+            <div class="stats">
+              <div class="stat"><div class="lab">レベル</div><div class="val" id="stLevel">-</div></div>
+              <div class="stat"><div class="lab">ライフ（共有）</div><div class="val" id="stLife">-</div></div>
+              <div class="stat"><div class="lab">手裏剣</div><div class="val" id="stStar">-</div></div>
+              <div class="stat"><div class="lab">最終レベル</div><div class="val" id="stFinal">-</div></div>
+            </div>
+            <div id="banner">接続しています…</div>
+            <div id="pileLab">場のカード（早い方が下・最新が一番上）</div>
+            <div id="pile"></div>
+            <div id="discardWrap" class="hidden">
+              <div id="pileLab">捨てられたカード（手裏剣・ミス）</div>
+              <div id="discard"></div>
+            </div>
+            <div id="centerActions">
+              <button id="startBtn" class="red hidden">ゲーム開始</button>
+              <button id="nextBtn" class="red hidden">次のレベルへ</button>
+              <button id="rematchBtn" class="red hidden">もう一度遊ぶ</button>
+            </div>
+          </div>
+          <div id="seatRight"></div>
+          <div id="seatBottom"></div>
+        </div>
+        <div id="handWrap">
+          <div id="handLab">あなたの手札（小さい順）</div>
+          <div id="hand"></div>
+          <button id="playBtn" class="red">最小のカードを出す（Enter）</button>
+          <div class="actions">
+            <a id="backLink" href="index.html">← ゲームROOM405</a>
+            <button id="shurikenBtn" class="sub hidden">✦ 手裏剣の使用を提案</button>
+          </div>
+          <div id="shurikenBox" class="hidden"></div>
+          <p class="note" id="hostNote"></p>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <h2>相談チャット</h2>
+          <p class="warn">⚠️ 本家ルールでは、自分の数字を言葉や合図で伝えるのは禁止です。チャットでも数字のヒントは言わないでください。</p>
+          <div id="chatLog" style="margin-top:10px"></div>
+          <div id="chatRow">
+            <input id="chatIn" maxlength="200" placeholder="メッセージ（数字のヒントは禁止）" autocomplete="off">
+            <button id="chatBtn">送信</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>遊び方</h2>
+          <ul class="rules">
+            <li>1〜100のカードを、全員で<b>小さい順</b>に場へ出していきます。出す順番は自由で、「今が一番小さい」と思った人が出します。</li>
+            <li>レベル1は各1枚、レベル2は各2枚…と手札が増えます。最終レベルは2人=12、3人=10、4人=8。</li>
+            <li>初期ライフは人数と同じ（2人=2、3人=3、4人=4）、手裏剣は1枚。</li>
+            <li>小さいカードを持っている人がいるのに大きいカードを出すとミス。ライフが1減り、それより小さい手札は全て公開して捨てます。</li>
+            <li>手裏剣は全員が賛成したら発動。全員が最小の手札を公開して捨てられます。</li>
+            <li>レベル2・5・8クリアで手裏剣+1、レベル3・6・9クリアでライフ+1（上限ライフ5・手裏剣3）。</li>
+            <li>最終レベルをクリアすれば全員の勝利。ライフが0になったら敗北です。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const FINAL={2:12,3:10,4:8};
+const REWARD={2:'star',3:'life',5:'star',6:'life',8:'star',9:'life'};
+const BROKERS=window.__MQTT_BROKER__?[window.__MQTT_BROKER__]
+  :['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+let uid=Math.random().toString(36).slice(2,10);
+let client=null,brokerIdx=0,connectedOnce=false;
+let code=null,isHost=false,myName='',state=null,myHand=[],stateSeq=0;
+let myKeyPair=null,myPubJwk=null,joinTimer=null,sessionLeft=false;
+const base=()=>'themind/v1/'+code.toLowerCase()+'-k7x3q9w2z8/';
+function loadMqttLib(){
+  if(window.mqtt)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const urls=['https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
+    let i=0;const tryNext=()=>{if(window.mqtt)return resolve();if(i>=urls.length)return reject(new Error('mqtt load failed'));
+      const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>window.mqtt?resolve():tryNext();sc.onerror=tryNext;document.head.appendChild(sc)};
+    tryNext()});
+}
+async function makeKeys(){
+  if(myKeyPair)return;
+  myKeyPair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  myPubJwk=await crypto.subtle.exportKey('jwk',myKeyPair.publicKey);
+}
+async function encryptFor(pubJwk,obj){
+  const pub=await crypto.subtle.importKey('jwk',pubJwk,{name:'ECDH',namedCurve:'P-256'},true,[]);
+  const eph=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  const aes=await crypto.subtle.deriveKey({name:'ECDH',public:pub},eph.privateKey,{name:'AES-GCM',length:256},false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,new TextEncoder().encode(JSON.stringify(obj)));
+  return {epk:await crypto.subtle.exportKey('jwk',eph.publicKey),iv:b64(iv),data:b64(data)};
+}
+async function decryptMine(m){
+  const epk=await crypto.subtle.importKey('jwk',m.epk,{name:'ECDH',namedCurve:'P-256'},true,[]);
+  const aes=await crypto.subtle.deriveKey({name:'ECDH',public:epk},myKeyPair.privateKey,{name:'AES-GCM',length:256},false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},aes,unb64(m.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function publish(topic,obj,retain){
+  if(client&&client.connected)client.publish(base()+topic,JSON.stringify(obj),{qos:1,retain:!!retain});
+}
+// 公開状態（手札の中身は含めない）
+function publicState(){
+  const s=state;
+  return {code:s.code,phase:s.phase,hostId:s.hostId,level:s.level,finalLevel:s.finalLevel,
+    lives:s.lives,stars:s.stars,pile:s.pile,discarded:s.discarded,chat:s.chat,log:s.log,
+    shuriken:s.shuriken,seq:s.seq,hostSeen:Date.now(),
+    players:s.players.map(p=>({id:p.id,name:p.name,count:(s.hands[p.id]||[]).length}))};
+}
+function saveSession(){
+  if(code)LS.set('themind_session',{code,name:myName,isHost,left:sessionLeft,
+    snapshot:isHost&&state?state:null,seq:stateSeq});
+}
+async function sendHands(){
+  if(!isHost||!state)return;
+  for(const p of state.players){
+    const hand=[...(state.hands[p.id]||[])].sort((a,b)=>a-b);
+    if(p.id===uid){myHand=hand;continue}
+    if(!p.pub)continue;
+    try{
+      const enc=await encryptFor(p.pub,{hand,seq:state.seq});
+      publish('priv',{t:'priv',to:p.id,...enc});
+    }catch(e){}
+  }
+}
+function pubState(){
+  if(!isHost||!state)return;
+  state.seq=++stateSeq;
+  publish('state',{t:'s',state:publicState()},true);
+  saveSession();
+  sendHands();
+  render();
+}
+function logMsg(text){state.log.push(text);state.log=state.log.slice(-40)}
+function newState(){
+  return {code,phase:'lobby',hostId:uid,players:[],hands:{},level:0,finalLevel:0,
+    lives:0,stars:0,pile:[],discarded:[],chat:[],log:[],shuriken:null,seq:0};
+}
+function dealLevel(){
+  const deck=shuffle(Array.from({length:100},(_,i)=>i+1));
+  state.hands={};
+  state.players.forEach((p,i)=>{
+    state.hands[p.id]=deck.slice(i*state.level,(i+1)*state.level).sort((a,b)=>a-b);
+  });
+  state.pile=[];state.discarded=[];state.shuriken=null;state.phase='playing';
+}
+function checkLevelEnd(){
+  const remain=state.players.reduce((n,p)=>n+(state.hands[p.id]||[]).length,0);
+  if(remain>0)return false;
+  if(state.level>=state.finalLevel){
+    state.phase='won';
+    logMsg('🏆 最終レベル'+state.level+'クリア！全員の勝利です！');
+  }else{
+    const r=REWARD[state.level];
+    let msg='🎉 レベル'+state.level+'クリア！';
+    if(r==='star'&&state.stars<3){state.stars++;msg+=' 報酬: 手裏剣+1'}
+    else if(r==='life'&&state.lives<5){state.lives++;msg+=' 報酬: ライフ+1'}
+    else if(r)msg+=' 報酬は上限のため受け取れませんでした';
+    state.phase='levelclear';
+    logMsg(msg);
+  }
+  return true;
+}
+function applyAct(a){
+  if(!isHost||!state)return;
+  const me=state.players.find(p=>p.id===a.from);
+  if(a.type==='join'){
+    const name=String(a.name||'').slice(0,12).trim();
+    if(!name)return;
+    const existing=state.players.find(p=>p.name===name);
+    if(existing){
+      // 同じ名前で再参加: 元の席・手札を引き継ぐ
+      if(existing.id!==a.from){
+        state.hands[a.from]=state.hands[existing.id]||[];
+        delete state.hands[existing.id];
+        if(state.shuriken){
+          state.shuriken.agrees=state.shuriken.agrees.map(id=>id===existing.id?a.from:id);
+          if(state.shuriken.by===existing.id)state.shuriken.by=a.from;
+        }
+        existing.id=a.from;
+      }
+      existing.pub=a.pub||existing.pub;
+      logMsg(name+'さんが戻ってきました');
+    }else if(state.phase==='lobby'&&state.players.length<4){
+      state.players.push({id:a.from,name,pub:a.pub||null});
+      state.hands[a.from]=[];
+      logMsg(name+'さんが参加しました');
+    }else{
+      return;
+    }
+    pubState();return;
+  }
+  if(!me)return;
+  if(a.type==='chat'){
+    const text=String(a.text||'').slice(0,200).trim();
+    if(text){state.chat.push({name:me.name,text});state.chat=state.chat.slice(-60);pubState()}
+    return;
+  }
+  if(a.type==='start'||a.type==='rematch'){
+    if(a.from!==state.hostId)return;
+    if(state.players.length<2||state.players.length>4)return;
+    if(a.type==='start'&&state.phase!=='lobby')return;
+    const n=state.players.length;
+    state.finalLevel=FINAL[n];state.lives=n;state.stars=1;state.level=1;
+    logMsg('ゲーム開始！'+n+'人・最終レベル'+state.finalLevel+'・ライフ'+state.lives+'・手裏剣1');
+    dealLevel();pubState();return;
+  }
+  if(a.type==='next'){
+    if(a.from!==state.hostId||state.phase!=='levelclear')return;
+    state.level++;
+    logMsg('レベル'+state.level+'開始（各'+state.level+'枚）');
+    dealLevel();pubState();return;
+  }
+  if(state.phase!=='playing')return;
+  if(a.type==='play'){
+    const hand=state.hands[a.from]||[];
+    const idx=hand.indexOf(a.card);
+    if(idx<0)return;
+    hand.splice(idx,1);
+    // 他の誰かがより小さいカードを持っていたらミス
+    const lowers=[];
+    for(const p of state.players){
+      const h=state.hands[p.id]||[];
+      const low=h.filter(c=>c<a.card);
+      if(low.length){lowers.push({name:p.name,cards:low});state.hands[p.id]=h.filter(c=>c>=a.card)}
+    }
+    state.pile.push({card:a.card,by:me.name});
+    if(lowers.length){
+      state.lives--;
+      const desc=lowers.map(l=>l.name+'の'+l.cards.join('・')).join('、');
+      lowers.forEach(l=>l.cards.forEach(c=>state.discarded.push({card:c,by:l.name,why:'miss'})));
+      logMsg('💥 ミス！'+me.name+'の'+a.card+'より小さいカード（'+desc+'）が残っていました。ライフ-1（残り'+state.lives+'）');
+      state.shuriken=null;
+      if(state.lives<=0){
+        state.phase='lost';
+        logMsg('💀 ライフがなくなりました。レベル'+state.level+'で敗北です…');
+        pubState();return;
+      }
+    }else{
+      logMsg(me.name+'が'+a.card+'を出しました');
+    }
+    checkLevelEnd();
+    pubState();return;
+  }
+  if(a.type==='shurikenPropose'){
+    if(state.stars<=0||state.shuriken)return;
+    state.shuriken={by:a.from,byName:me.name,agrees:[a.from]};
+    logMsg('✦ '+me.name+'さんが手裏剣の使用を提案しました');
+    maybeFireShuriken();
+    pubState();return;
+  }
+  if(a.type==='shurikenAgree'){
+    if(!state.shuriken)return;
+    if(!state.shuriken.agrees.includes(a.from))state.shuriken.agrees.push(a.from);
+    maybeFireShuriken();
+    pubState();return;
+  }
+  if(a.type==='shurikenDisagree'){
+    if(!state.shuriken)return;
+    logMsg('✦ '+me.name+'さんが反対したため、手裏剣は使いませんでした');
+    state.shuriken=null;
+    pubState();return;
+  }
+}
+function maybeFireShuriken(){
+  if(!state.shuriken)return;
+  if(state.shuriken.agrees.length<state.players.length)return;
+  state.stars--;
+  const desc=[];
+  for(const p of state.players){
+    const h=state.hands[p.id]||[];
+    if(h.length){
+      const c=Math.min(...h);
+      state.hands[p.id]=h.filter(x=>x!==c);
+      state.discarded.push({card:c,by:p.name,why:'shuriken'});
+      desc.push(p.name+'の'+c);
+    }
+  }
+  logMsg('✦ 手裏剣発動！全員の最小カードを捨てました（'+desc.join('、')+'）');
+  state.shuriken=null;
+  checkLevelEnd();
+}
+function act(a){
+  a.from=uid;a.name=myName;
+  if(isHost){applyAct(a);return}
+  publish('act',{t:'a',a});
+}
+async function connect(){
+  await makeKeys();
+  await loadMqttLib();
+  const url=BROKERS[brokerIdx];
+  const c=mqtt.connect(url,{clientId:'themind-'+uid+'-'+Math.random().toString(36).slice(2,8),
+    reconnectPeriod:2000,connectTimeout:8000});
+  client=c;
+  let failTimer=setTimeout(()=>{if(!connectedOnce&&brokerIdx<BROKERS.length-1){brokerIdx++;try{c.end(true)}catch(e){}connect()}},9000);
+  c.on('connect',()=>{
+    connectedOnce=true;clearTimeout(failTimer);
+    $('conn').textContent='接続済み';
+    c.subscribe(base()+'state',{qos:1});
+    c.subscribe(base()+'act',{qos:1});
+    c.subscribe(base()+'priv',{qos:1});
+    if(isHost){pubState()}
+    else{
+      act({type:'join',pub:myPubJwk});
+      clearInterval(joinTimer);
+      joinTimer=setInterval(()=>{
+        if(state&&state.players.some(p=>p.id===uid)){clearInterval(joinTimer);return}
+        act({type:'join',pub:myPubJwk});
+      },4000);
+    }
+  });
+  c.on('reconnect',()=>{$('conn').textContent='再接続中…'});
+  c.on('offline',()=>{$('conn').textContent='再接続中…'});
+  c.on('error',()=>{});
+  c.on('message',async(topic,payload)=>{
+    let msg;try{msg=JSON.parse(payload.toString())}catch(e){return}
+    const kind=topic.split('/').pop();
+    if(kind==='act'&&msg.t==='a'&&msg.a&&isHost)applyAct(msg.a);
+    else if(kind==='state'&&msg.t==='s'&&!isHost){
+      if(state&&msg.state.seq<=(state.seq||0)&&msg.state.hostId===state.hostId)return;
+      state=msg.state;render();
+    }
+    else if(kind==='priv'&&msg.t==='priv'&&msg.to===uid&&!isHost){
+      try{
+        const d=await decryptMine(msg);
+        myHand=d.hand||[];render();
+      }catch(e){}
+    }
+  });
+}
+function enterRoom(){
+  $('home').classList.add('hidden');
+  $('room').classList.remove('hidden');
+  $('roomCode').textContent=code;
+  $('conn').textContent='接続中…';
+  connect().catch(()=>{$('conn').textContent='接続できません'});
+  render();
+}
+function genCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s='';for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+$('createBtn').onclick=()=>{
+  myName=$('name').value.trim().slice(0,12);
+  if(!myName){$('status').textContent='名前を入力してください';return}
+  code=genCode();isHost=true;sessionLeft=false;
+  state=newState();
+  state.players.push({id:uid,name:myName,pub:null});
+  state.hands[uid]=[];
+  logMsg(myName+'さんが部屋を作りました');
+  saveSession();enterRoom();
+};
+$('joinBtn').onclick=()=>{
+  myName=$('name').value.trim().slice(0,12);
+  code=$('codeIn').value.trim().toUpperCase();
+  if(!myName){$('status').textContent='名前を入力してください';return}
+  if(code.length!==6){$('status').textContent='部屋コードは6文字です';return}
+  isHost=false;state=null;sessionLeft=false;
+  saveSession();enterRoom();
+};
+$('leaveBtn').onclick=()=>{
+  sessionLeft=true;saveSession();
+  if(client)try{client.end(true)}catch(e){}
+  location.href=location.pathname;
+};
+$('copyBtn').onclick=()=>{
+  const text='ザ・マインド（ゲームROOM405 No.405-03）で遊びましょう！\n'+location.origin+location.pathname+'\n部屋コード: '+code;
+  if(navigator.clipboard)navigator.clipboard.writeText(text);
+  $('copyBtn').textContent='コピーしました';
+  setTimeout(()=>$('copyBtn').textContent='招待文をコピー',1500);
+};
+$('startBtn').onclick=()=>act({type:'start'});
+$('nextBtn').onclick=()=>act({type:'next'});
+$('rematchBtn').onclick=()=>act({type:'rematch'});
+$('shurikenBtn').onclick=()=>act({type:'shurikenPropose'});
+function playMin(){
+  if(!state||state.phase!=='playing'||!myHand.length)return;
+  act({type:'play',card:Math.min(...myHand)});
+}
+$('playBtn').onclick=playMin;
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  const t=document.activeElement;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
+  playMin();
+});
+function sendChat(){
+  const v=$('chatIn').value.trim();
+  if(!v)return;
+  $('chatIn').value='';
+  act({type:'chat',text:v});
+}
+$('chatBtn').onclick=sendChat;
+$('chatIn').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)sendChat();
+});
+
+let prevPileLen=null;
+function seatHtml(p,s,pos){
+  if(!p)return '<div class="seat empty pos-'+pos+'">空席</div>';
+  const backs=p.count>0?'<div class="backs">'+Array.from({length:Math.min(p.count,12)},(_,i)=>
+    '<div class="backcard" style="transform:rotate('+((i-(Math.min(p.count,12)-1)/2)*5)+'deg)"></div>').join('')+'</div>':'';
+  const cnt=s.phase==='lobby'?'<div class="cnt">参加中</div>'
+    :p.count>0?'<div class="cnt">手札 <b>'+p.count+'</b> 枚</div>'
+    :'<div class="done">✓ 出し切り</div>';
+  return '<div class="seat pos-'+pos+(p.id===uid?' me':'')+'" data-pname="'+esc(p.name)+'">'+
+    '<div class="nm">'+esc(p.name)+(p.id===s.hostId?' 👑':'')+(p.id===uid?'（あなた）':'')+'</div>'+backs+cnt+'</div>';
+}
+function renderSeats(s){
+  const meIdx=Math.max(0,s.players.findIndex(p=>p.id===uid));
+  const others=s.players.filter((_,i)=>i!==meIdx);
+  const order=others.length<=1?['top']:others.length===2?['left','right']:['left','top','right'];
+  const seat={top:null,left:null,right:null,bottom:s.players[meIdx]||null};
+  others.forEach((p,i)=>{seat[order[i]]=p});
+  $('seatTop').outerHTML=seatHtml(seat.top,s,'top').replace('class="seat','id="seatTop" class="seat');
+  $('seatLeft').outerHTML=seatHtml(seat.left,s,'left').replace('class="seat','id="seatLeft" class="seat');
+  $('seatRight').outerHTML=seatHtml(seat.right,s,'right').replace('class="seat','id="seatRight" class="seat');
+  $('seatBottom').outerHTML=seatHtml(seat.bottom,s,'bottom').replace('class="seat','id="seatBottom" class="seat');
+}
+function animateNewCards(s){
+  const len=s.pile.length;
+  if(prevPileLen===null||len<=prevPileLen){prevPileLen=len;return}
+  const fresh=s.pile.slice(prevPileLen);
+  prevPileLen=len;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const target=document.querySelector('#pile .pcard.last');
+  if(!target)return;
+  const tr=target.getBoundingClientRect();
+  fresh.forEach((x,i)=>{
+    const src=x.by===myName?(document.querySelector('.hcard.min')||$('seatBottom'))
+      :document.querySelector('.seat[data-pname="'+CSS.escape(x.by)+'"]');
+    if(!src)return;
+    const sr=src.getBoundingClientRect();
+    const el=document.createElement('div');
+    el.className='flycard';el.textContent=x.card;
+    el.style.left=sr.left+sr.width/2-26+'px';
+    el.style.top=sr.top+sr.height/2-36+'px';
+    document.body.appendChild(el);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      el.style.transform='translate('+(tr.left+tr.width/2-(sr.left+sr.width/2))+'px,'+
+        (tr.top+tr.height/2-(sr.top+sr.height/2))+'px) rotate(-2deg) scale(1.05)';
+    }));
+    setTimeout(()=>el.remove(),620+i*80);
+  });
+}
+function render(){
+  if(!code)return;
+  const s=isHost?publicState():state;
+  if(!s){$('banner').textContent='部屋に接続しています…';return}
+  $('stLevel').textContent=s.level||'-';
+  $('stLife').textContent=s.phase==='lobby'?'-':'❤️'.repeat(Math.max(0,s.lives))+' '+s.lives;
+  $('stStar').textContent=s.phase==='lobby'?'-':'✦'.repeat(Math.max(0,s.stars))+' '+s.stars;
+  $('stFinal').textContent=s.finalLevel||'-';
+  const banner=$('banner');
+  banner.className='';
+  if(s.phase==='lobby'){
+    banner.textContent='参加者を待っています（'+s.players.length+'人 / 2〜4人）'+(isHost?' 全員そろったら開始してください':' 部屋主の開始を待っています');
+  }else if(s.phase==='playing'){
+    banner.textContent='レベル'+s.level+'：小さい順に出してください。相談・数字のヒントは禁止です';
+  }else if(s.phase==='levelclear'){
+    banner.textContent='🎉 レベル'+s.level+'クリア！'+(isHost?'「次のレベルへ」を押してください':'部屋主が次へ進めます');
+    banner.className='good';
+  }else if(s.phase==='won'){
+    banner.textContent='🏆 最終レベルクリア！全員の勝利です！お見事！';
+    banner.className='good';
+  }else if(s.phase==='lost'){
+    banner.textContent='💀 ライフがなくなりました。レベル'+s.level+'で敗北です…';
+    banner.className='bad';
+  }
+  document.body.className=s.phase;
+  $('phasePill').textContent={lobby:'⏳ 開始前（参加者待ち）',playing:'▶ プレイ中',levelclear:'🎉 レベルクリア',won:'🏆 勝利',lost:'💀 敗北'}[s.phase]||s.phase;
+  renderSeats(s);
+  const cardW=innerWidth<=600?44:52;
+  const pileW=Math.max(200,($('pile').clientWidth||320)-8);
+  const step=s.pile.length>1?Math.min(cardW-15,Math.max(14,(pileW-cardW)/(s.pile.length-1))):cardW;
+  $('pile').innerHTML=s.pile.length?s.pile.map((x,i)=>
+    '<div class="pcard'+(i===s.pile.length-1?' last':'')+'" style="z-index:'+(i+1)+(i?';margin-left:-'+Math.round(cardW-step)+'px':'')+'" title="'+esc(x.by)+'"><span class="corner">'+x.card+'</span>'+x.card+'</div>').join('')
+    :'<span style="color:#d9ecd9;font-size:13px;font-weight:700">まだカードは出ていません</span>';
+  animateNewCards(s);
+  $('discardWrap').classList.toggle('hidden',!s.discarded.length);
+  $('discard').innerHTML=s.discarded.map(x=>
+    '<div class="pcard discard" title="'+esc(x.by)+'">'+x.card+'</div>').join('');
+  const sorted=[...myHand].sort((a,b)=>a-b);
+  $('hand').innerHTML=sorted.length?sorted.map((c,i)=>
+    '<button class="hcard'+(i===0?' min':'')+'" data-card="'+c+'" '+(i===0&&s.phase==='playing'?'':'disabled')+'>'+c+'</button>').join('')
+    :'<span class="note">'+(s.phase==='playing'?'手札はもうありません。全員が出し切るのを待ちましょう':'手札はまだ配られていません')+'</span>';
+  document.querySelectorAll('.hcard.min').forEach(el=>{el.onclick=playMin});
+  $('playBtn').disabled=!(s.phase==='playing'&&sorted.length);
+  $('playBtn').textContent=sorted.length?'最小のカード「'+sorted[0]+'」を出す（Enter）':'最小のカードを出す（Enter）';
+  $('startBtn').classList.toggle('hidden',!(isHost&&s.phase==='lobby'));
+  $('startBtn').disabled=s.players.length<2;
+  $('startBtn').textContent='ゲーム開始（'+s.players.length+'人）';
+  $('nextBtn').classList.toggle('hidden',!(isHost&&s.phase==='levelclear'));
+  $('rematchBtn').classList.toggle('hidden',!(isHost&&(s.phase==='won'||s.phase==='lost')));
+  $('shurikenBtn').classList.toggle('hidden',!(s.phase==='playing'&&s.stars>0&&!s.shuriken));
+  const sb=$('shurikenBox');
+  if(s.shuriken){
+    const agreed=s.shuriken.agrees.includes(uid);
+    sb.classList.remove('hidden');
+    sb.innerHTML='<b>✦ '+esc(s.shuriken.byName)+'さんが手裏剣の使用を提案中</b><br>'+
+      '<span class="note">全員が賛成すると、全員の最小カードを公開して捨てます（賛成 '+s.shuriken.agrees.length+'/'+s.players.length+'人）</span>'+
+      (agreed?'<div style="margin-top:8px">あなたは賛成済みです</div>'
+        :'<div class="actions"><button id="agreeBtn">賛成する</button><button id="disagreeBtn" class="ghostbtn">反対する</button></div>');
+    const ab=$('agreeBtn'),db=$('disagreeBtn');
+    if(ab)ab.onclick=()=>act({type:'shurikenAgree'});
+    if(db)db.onclick=()=>act({type:'shurikenDisagree'});
+  }else sb.classList.add('hidden');
+  $('hostNote').textContent=isHost?'あなたが部屋主です。':'';
+  const log=s.log.map(t=>'<div class="sys">'+esc(t)+'</div>').join('');
+  const chat=s.chat.map(c=>'<div><b>'+esc(c.name)+'</b>: '+esc(c.text)+'</div>').join('');
+  const cl=$('chatLog');
+  const nearBottom=cl.scrollHeight-cl.scrollTop-cl.clientHeight<60;
+  cl.innerHTML=log+chat;
+  if(nearBottom)cl.scrollTop=cl.scrollHeight;
+}
+// 復帰
+(function restore(){
+  if(new URLSearchParams(location.search).get('lobby'))return;
+  const s=LS.get('themind_session');
+  if(!s)return;
+  $('name').value=s.name||'';$('codeIn').value=s.code||'';
+  if(s.left){
+    $('returnBtn').textContent='前回の部屋に戻る（'+s.code+'・'+s.name+'）';
+    $('returnBox').classList.remove('hidden');
+    $('returnBtn').onclick=()=>{
+      myName=s.name;code=s.code;sessionLeft=false;
+      if(s.isHost&&s.snapshot){isHost=true;state=s.snapshot;stateSeq=s.seq||state.seq||0;
+        state.hostId=uid;
+        const me=state.players.find(p=>p.name===myName);
+        if(me&&me.id!==uid){state.hands[uid]=state.hands[me.id]||[];delete state.hands[me.id];me.id=uid}
+        myHand=[...(state.hands[uid]||[])].sort((a,b)=>a-b);
+      }else{isHost=false;state=null}
+      saveSession();enterRoom();
+    };
+    $('forgetBtn').onclick=()=>{LS.del('themind_session');$('returnBox').classList.add('hidden')};
+    return;
+  }
+  // リロードは自動復帰
+  myName=s.name;code=s.code;sessionLeft=false;
+  if(s.isHost&&s.snapshot){isHost=true;state=s.snapshot;stateSeq=s.seq||state.seq||0;
+    state.hostId=uid;
+    const me=state.players.find(p=>p.name===myName);
+    if(me&&me.id!==uid){state.hands[uid]=state.hands[me.id]||[];delete state.hands[me.id];me.id=uid}
+    myHand=[...(state.hands[uid]||[])].sort((a,b)=>a-b);
+  }else{isHost=false;state=null}
+  enterRoom();
+})();
+window.__game={getState:()=>isHost?publicState():state,getHand:()=>[...myHand],act,
+  isHost:()=>isHost,uid:()=>uid,
+  debugDeal:(hands)=>{ // テスト用（?test=1 の部屋主のみ）
+    if(!isHost||!new URLSearchParams(location.search).get('test'))return false;
+    state.players.forEach((p,i)=>{state.hands[p.id]=[...(hands[i]||[])].sort((a,b)=>a-b)});
+    pubState();return true;
+  },
+  debugSet:(patch)=>{if(!isHost||!new URLSearchParams(location.search).get('test'))return false;
+    Object.assign(state,patch);pubState();return true}};
+</script>
+<script>
+// 共通ロビー（ゲームROOM405）からの自動参加
+(function(){
+const __p=new URLSearchParams(location.search);
+if(!__p.get('lobby')||!__p.get('room')||!__p.get('name'))return;
+const __code=__p.get('room').toUpperCase(),__host=__p.get('host')==='1',__go=__p.get('go')||'';
+myName=__p.get('name').slice(0,12);
+try{$('name').value=myName;$('codeIn').value=__code;}catch(e){}
+let __seen='';try{__seen=localStorage.getItem('themind_go')||'';}catch(e){}
+code=__code;sessionLeft=false;
+if(__host&&__go&&__seen!==__go){
+  try{localStorage.setItem('themind_go',__go);}catch(e){}
+  isHost=true;state=newState();
+  state.players.push({id:uid,name:myName,pub:null});
+  state.hands[uid]=[];
+  logMsg(myName+'さんが部屋を作りました');
+  saveSession();enterRoom();
+}else if(__host){
+  const __s=LS.get('themind_session');
+  if(__s&&__s.isHost&&__s.snapshot&&__s.code===__code){
+    isHost=true;state=__s.snapshot;stateSeq=__s.seq||state.seq||0;state.hostId=uid;
+    const me=state.players.find(p=>p.name===myName);
+    if(me&&me.id!==uid){state.hands[uid]=state.hands[me.id]||[];delete state.hands[me.id];me.id=uid}
+    myHand=[...(state.hands[uid]||[])].sort((a,b)=>a-b);
+    saveSession();enterRoom();
+  }else{
+    isHost=true;state=newState();
+    state.players.push({id:uid,name:myName,pub:null});
+    state.hands[uid]=[];
+    saveSession();enterRoom();
+  }
+}else{
+  isHost=false;state=null;saveSession();enterRoom();
+}
+const __back=$('backLink');
+__back.textContent='← ロビーに戻る';
+__back.href='index.html?lobby='+__code+'&name='+encodeURIComponent(myName)+'&host='+(__host?'1':'0');
+})();
+</script>
+</body>
+</html>
