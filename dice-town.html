@@ -25,8 +25,6 @@ body[data-stage="night"]{--bgimg:url(assets/bg-night.webp)}
 .tile .band{height:12px;line-height:12px;font-size:7.5px;padding-left:15px}
 .tnum{min-width:15px;height:15px;font-size:9px;line-height:12px;left:-6px;top:-8px}
 .bigicon{font-size:18px}.bigmark{font-size:22px}
-.tile.choiceTile{outline:5px solid #00e5ff;outline-offset:2px;z-index:8;animation:choicePulse .5s ease-in-out infinite alternate;filter:brightness(1.25)}
-@keyframes choicePulse{from{box-shadow:0 0 6px 2px #00e5ff88}to{box-shadow:0 0 22px 8px #00e5ff}}
 #center{display:none}
 #hud{display:flex;gap:8px;margin-top:8px;align-items:stretch}
 #minimap{flex:0 0 34%;background:rgba(10,12,34,.72);border:1.5px solid rgba(232,182,76,.8);border-radius:12px;padding:4px 6px;color:#ffe9b8;font-size:11px;font-weight:bold}
@@ -126,14 +124,10 @@ body[data-stage="night"]{--bgimg:url(assets/bg-night.webp)}
 .tile.shop .price{background:rgba(255,255,255,.82);border-radius:4px;padding:0 3px}
 .tile.reachTile{outline:5px solid #ff1744;outline-offset:3px;z-index:9;filter:brightness(1.18);animation:reachPulse .55s ease-in-out infinite alternate}
 @keyframes reachPulse{from{box-shadow:0 0 8px 3px #ff174488}to{box-shadow:0 0 26px 10px #ff1744}}
-.tile.choiceTile{outline:5px solid #00e5ff;outline-offset:2px;z-index:10}
-.tile.reachTile.choiceTile{outline-color:#ff1744;box-shadow:0 0 0 3px #00e5ff,0 0 26px 10px #ff1744}
 .reachBadge{position:absolute;right:-8px;top:-10px;z-index:12;background:#ff1744;color:#fff;font-size:10px;font-weight:900;line-height:1;padding:3px 6px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 6px #0009;white-space:nowrap}
 #road .routeEdge{stroke:#ff1744;stroke-width:.85;stroke-linecap:round;stroke-dasharray:2.2 1.4;opacity:.5;animation:routeFlow .7s linear infinite}
-#road .nextEdge{stroke:#00b8d9;stroke-width:1.3;stroke-linecap:round;stroke-dasharray:2 1.2;opacity:.9;animation:routeFlow .7s linear infinite}
 @keyframes routeFlow{to{stroke-dashoffset:-3.6}}
 #road .routeArrow{fill:#ff1744;stroke:#fff;stroke-width:.35}
-#road .nextArrow{fill:#00b8d9;stroke:#fff;stroke-width:.35}
 #log{position:absolute;left:8px;right:8px;bottom:8px;height:auto;max-height:38px;overflow:hidden;margin:0;padding:4px 10px;font-size:11.5px;line-height:1.4;z-index:7;pointer-events:none}
 #log div{border-bottom:none;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hud{position:absolute;left:8px;top:8px;z-index:7;margin:0;pointer-events:none}
@@ -435,7 +429,7 @@ pending:null,queue:[],turnCount:0,lastRoll:null,lastMove:null,winner:null,chat:[
 function addPlayer(id,name){
 const i=state.players.length;
 state.players.push({id,name:String(name||'名無し').slice(0,12),color:COLORS[i%5],
-cash:INITIAL_CASH,pos:0,marks:[],stocks:[0,0,0,0],hasCard:false,bankrupt:false,rank:null,laps:0,level:1,flags:{}});
+cash:INITIAL_CASH,pos:0,prevPos:-1,marks:[],stocks:[0,0,0,0],hasCard:false,bankrupt:false,rank:null,laps:0,level:1,flags:{}});
 }
 function logMsg(s){state.log.push(s);state.log=state.log.slice(-40);}
 function playerById(id){return state.players.find(p=>p.id===id);}
@@ -497,6 +491,7 @@ const alive=state.players.filter(p=>!p.bankrupt);
 if(alive.length===1&&state.players.length>1)finishGame(alive[0]);
 }
 function passBank(p){
+const goalReached=totalAssets(p)>=state.goal; // サラリーで超えた分は次に銀行へ戻るまでゴールにならない
 p.laps++;
 if(p.flags.freeRentLap){p.flags.freeRentLap=false;logMsg('🆓 '+p.name+' フリーレント終了');}
 if(p.marks.length>=4){
@@ -510,7 +505,7 @@ p._magicDraw=true;logMsg('⬆️ '+p.name+' レベルアップ！ Lv.'+p.level+'
 if(p._magicDraw){p._magicDraw=false;const drawn=drawCardId();hostSecrets.drawn[p.id]=drawn;enqueue({type:'cardChoice',player:p.id});sendPrivate(p.id);}
 enqueue({type:'stockBuy',player:p.id});
 logMsg('🏦 '+p.name+' 銀行を通過（'+p.laps+'周目）');
-if(totalAssets(p)>=state.goal){finishGame(p);}
+if(goalReached){finishGame(p);}
 }
 function passTile(p,idx){
 const t=state.tiles[idx];
@@ -583,8 +578,8 @@ else if(card.kind==='perShop'){p.cash=Math.max(0,p.cash+card.amt*myShops.length)
 else if(card.kind==='stockTax'){p.cash=Math.max(0,p.cash-p.stocks.reduce((a,b)=>a+b,0)*2);}
 else if(card.kind==='halfBonus'){p.cash+=Math.round(500*((p.level||1)+1)/2);}
 else if(card.kind==='mark'){const m=[0,1,2,3].find(m=>!p.marks.includes(m));if(m!==undefined){p.marks.push(m);msg+='（'+MARKS[m]+'）';}else p.cash+=300;}
-else if(card.kind==='warpShop'){const shops=state.tiles.map((t,i)=>i).filter(i=>state.tiles[i].type==='shop');p.pos=shops[Math.floor(Math.random()*shops.length)];msg+='（'+state.tiles[p.pos].name+'）';enqueue({type:'afterWarp',player:p.id});}
-else if(card.kind==='warpChance'){const cs=state.tiles.map((t,i)=>i).filter(i=>state.tiles[i].type==='chance');if(cs.length){p.pos=cs[Math.floor(Math.random()*cs.length)];enqueue({type:'chanceDraw',player:p.id});}}
+else if(card.kind==='warpShop'){const shops=state.tiles.map((t,i)=>i).filter(i=>state.tiles[i].type==='shop');p.pos=shops[Math.floor(Math.random()*shops.length)];p.prevPos=-1;msg+='（'+state.tiles[p.pos].name+'）';enqueue({type:'afterWarp',player:p.id});}
+else if(card.kind==='warpChance'){const cs=state.tiles.map((t,i)=>i).filter(i=>state.tiles[i].type==='chance');if(cs.length){p.pos=cs[Math.floor(Math.random()*cs.length)];p.prevPos=-1;enqueue({type:'chanceDraw',player:p.id});}}
 else if(card.kind==='invest'&&myShops.length){enqueue({type:'invest',player:p.id,tile:state.tiles.indexOf(myShops[0])});}
 else if(card.kind==='sellShop'&&myShops.length){enqueue({type:'chanceSell',player:p.id,mult:card.mult});}
 else if(card.kind==='buyShopMult'){enqueue({type:'chanceBuy',player:p.id,mult:card.mult});}
@@ -617,11 +612,16 @@ if(p.flags.tripleDice){p.flags.tripleDice=false;faces.push(one(),one());detail='
 const dice=faces.reduce((a,b)=>a+b,0);
 state.lastRoll=dice;
 logMsg('🎲 '+p.name+' は '+dice+' を出した'+detail);
-state.move={player:p.id,remaining:dice,at:p.pos,prev:-1,faces,from:p.pos,path:[p.pos]};
+const rollId=Date.now()+'-'+Math.random();
+state.move={player:p.id,remaining:dice,at:p.pos,prev:(p.pos===0?-1:(p.prevPos===undefined?-1:p.prevPos)),faces,from:p.pos,path:[p.pos],rollId};
 state.stage='moving';
 stepMove(p);
 }
-// 分岐では方向選択で止まる。来た道には戻れない（行き止まりでは折り返し可）。
+// 分岐では方向選択で止まる。いたスト準拠: 進行方向は固定され、次のターンでも来た道には戻れない
+// （行き止まりでは折り返し可）。銀行にピッタリ止まった時だけ、次は好きな方向に進める。
+function recordMove(p,mv){
+state.lastMove={id:mv.rollId||(Date.now()+'-'+Math.random()),player:p.id,from:mv.from,to:mv.at,steps:mv.path.length-1,faces:mv.faces,path:mv.path.slice()};
+}
 function stepMove(p){
 const mv=state.move;if(!mv)return;
 const adj=stageOf().adj;
@@ -629,24 +629,24 @@ while(mv.remaining>0){
 const opts=adj[mv.at].filter(n=>n!==mv.prev);
 if(opts.length===0){ // 行き止まり: 折り返す
 if(mv.prev<0)break;
-const nxt=mv.prev;mv.prev=mv.at;mv.at=nxt;p.pos=nxt;mv.remaining--;mv.path.push(nxt);if(mv.remaining>0)passTile(p,nxt);
-if(nxt===0){passBank(p);if(state.phase!=='playing'){finishMove(p);return;}}
+const nxt=mv.prev;mv.prev=mv.at;mv.at=nxt;p.pos=nxt;p.prevPos=mv.prev;mv.remaining--;mv.path.push(nxt);if(mv.remaining>0)passTile(p,nxt);
+if(nxt===0){passBank(p);if(mv.remaining===0){mv.prev=-1;p.prevPos=-1;}if(state.phase!=='playing'){finishMove(p);return;}}
 continue;
 }
 if(opts.length>1){
 state.pending={type:'chooseDir',player:p.id,options:opts,remaining:mv.remaining};
 state.stage='moving';
-state.lastMove={id:Date.now()+'-'+Math.random(),player:p.id,from:mv.from,to:mv.at,steps:mv.path.length-1,faces:mv.faces,path:mv.path.slice()};
+recordMove(p,mv);
 return;
 }
-const nxt=opts[0];mv.prev=mv.at;mv.at=nxt;p.pos=nxt;mv.remaining--;mv.path.push(nxt);if(mv.remaining>0)passTile(p,nxt);
-if(nxt===0){passBank(p);if(state.phase!=='playing'){finishMove(p);return;}}
+const nxt=opts[0];mv.prev=mv.at;mv.at=nxt;p.pos=nxt;p.prevPos=mv.prev;mv.remaining--;mv.path.push(nxt);if(mv.remaining>0)passTile(p,nxt);
+if(nxt===0){passBank(p);if(mv.remaining===0){mv.prev=-1;p.prevPos=-1;}if(state.phase!=='playing'){finishMove(p);return;}}
 }
 finishMove(p);
 }
 function finishMove(p){
 const mv=state.move;if(!mv)return;
-state.lastMove={id:Date.now()+'-'+Math.random(),player:p.id,from:mv.from,to:p.pos,steps:mv.path.length-1,faces:mv.faces,path:mv.path.slice()};
+mv.at=p.pos;recordMove(p,mv);
 state.move=null;
 if(state.phase!=='playing'){state.pending=null;state.queue=[];return;}
 state.stage='post';
@@ -657,9 +657,9 @@ const mv=state.move;if(!mv||mv.player!==p.id)return;
 const adj=stageOf().adj;
 if(!adj[mv.at].includes(to)||to===mv.prev)return;
 state.pending=null;
-mv.prev=mv.at;mv.at=to;p.pos=to;mv.remaining--;mv.path.push(to);if(mv.remaining>0)passTile(p,to);
+mv.prev=mv.at;mv.at=to;p.pos=to;p.prevPos=mv.prev;mv.remaining--;mv.path.push(to);if(mv.remaining>0)passTile(p,to);
 logMsg('🧭 '+p.name+' は「'+state.tiles[to].name+'」方向へ（残り'+mv.remaining+'歩）');
-if(to===0){passBank(p);if(state.phase!=='playing'){finishMove(p);return;}}
+if(to===0){passBank(p);if(mv.remaining===0){mv.prev=-1;p.prevPos=-1;}if(state.phase!=='playing'){finishMove(p);return;}}
 stepMove(p);
 }
 function payDividends(area,rent){
@@ -673,7 +673,7 @@ function startGame(){
 const goal=state.goal,players=state.players,chat=state.chat,mapStage=state.mapStage;
 state=newState(goal,mapStage);state.players=players;state.chat=chat;state.phase='playing';
 hostSecrets={cards:{},drawn:{},pubs:hostSecrets.pubs,peeks:{}};
-players.forEach((p,i)=>{p.cash=INITIAL_CASH;p.pos=0;p.marks=[];p.stocks=[0,0,0,0];
+players.forEach((p,i)=>{p.cash=INITIAL_CASH;p.pos=0;p.prevPos=-1;p.marks=[];p.stocks=[0,0,0,0];
 p.hasCard=false;p.bankrupt=false;p.rank=null;p.laps=0;p.level=1;p.flags={};p.color=COLORS[i%5];
 sendPrivate(p.id);});
 state.turn=0;state.stage='pre';
@@ -807,7 +807,8 @@ const t=state.tiles[pend.tile];
 if(me.cash>=t.price){me.cash-=t.price;t.owner=me.id;logMsg('🏪 '+me.name+' '+t.name+' を購入（'+fmt(t.price)+'）');resolvePending();}
 }
 else if(pend.type==='invest'&&a.type==='invest'){
-const t=state.tiles[pend.tile];
+const t=(a.tile!==undefined&&state.tiles[Number(a.tile)]&&state.tiles[Number(a.tile)].owner===me.id)
+?state.tiles[Number(a.tile)]:state.tiles[pend.tile];
 const amount=Math.min(Number(a.amount)||0,me.cash,Math.max(0,investLimit(t)-t.invested));
 if(amount>0){me.cash-=amount;t.invested+=amount;
 logMsg('🏗️ '+me.name+' '+t.name+' に増資 '+fmt(amount)+'（店価格 '+fmt(shopValue(t))+'）');}
@@ -854,7 +855,8 @@ if(ar>=0&&ar<4&&qty>0){
 const cost=stockPrice(ar)*qty;
 if(me.cash>=cost){me.cash-=cost;me.stocks[ar]+=qty;
 if(qty>=10)state.stockAdj[ar]*=1.08;
-logMsg('📈 '+me.name+' '+AREAS[ar].name+'株 '+qty+'株購入（'+fmt(cost)+'）');}
+logMsg('📈 '+me.name+' '+AREAS[ar].name+'株 '+qty+'株購入（'+fmt(cost)+'）');
+resolvePending();} // いたスト準拠: 1回の購入機会で買えるのは1エリアだけ
 }
 }
 else if(pend.type==='chanceDraw'&&a.type==='chanceDraw'){
@@ -890,7 +892,7 @@ pubState();render();
 }
 
 function tileCoord(i){const t=state.tiles[i];return[t.x,t.y];}
-let seenMoveId=null,animMove=null,animTimers=[];
+let seenMoveId=null,seenMoveSteps=0,animMove=null,animTimers=[];
 function clearAnimTimers(){animTimers.forEach(clearTimeout);animTimers=[];}
 function later(fn,ms){animTimers.push(setTimeout(fn,ms));}
 function placeMoveToken(pos){
@@ -899,16 +901,18 @@ const[x,y]=tileCoord(pos);
 mt.style.left=(camX+board.clientWidth*x/100)+'px';
 mt.style.top=(camY+board.clientHeight*y/100)+'px';
 }
-function startMoveAnim(mv){
+function startMoveAnim(mv,showDice,segPath,segFrom){
 clearAnimTimers();
 const p=playerById(mv.player);if(!p)return;
-animMove={id:mv.id,player:mv.player,path:[],dest:null,active:false,from:mv.from};
+const segSteps=segPath.length;
+animMove={id:mv.id,player:mv.player,path:[],dest:null,active:false,from:segFrom};
 const faces=(mv.faces&&mv.faces.length)?mv.faces:[mv.steps];
 const pips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const faceHtml=v=>'<div class="cubeFace f'+v+'">'
 +[0,1,2,3,4,5,6,7,8].map(i=>'<i class="'+(pips[v].includes(i)?'':'off')+'"></i>').join('')+'</div>';
 const finalRot={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]};
 const board=$('board'),overlay=$('diceOverlay');
+if(showDice){
 overlay.style.left=($('boardWrap').clientWidth/2)+'px';
 overlay.style.top=($('boardWrap').clientHeight/2)+'px';
 const facesEl=$('diceFaces');
@@ -929,7 +933,8 @@ cube.style.transform='rotateX('+(720+fx-14)+'deg) rotateY('+(720+fy+20)+'deg)';
 if(window.requestAnimationFrame)requestAnimationFrame(()=>requestAnimationFrame(roll));
 else setTimeout(roll,30);
 });
-later(()=>{
+}
+if(showDice)later(()=>{
 $('diceTotal').textContent=p.name+'：'
 +(faces.length>1?faces.join(' + ')+' = ':'')+mv.steps+'マス進む';
 },1050);
@@ -938,14 +943,13 @@ $('diceOverlay').classList.remove('on');
 animMove.active=true;animMove.path=[];
 const mt=$('moveToken'),idx=state.players.indexOf(p);
 mt.src=CHAR_IMGS[(idx<0?0:idx)%5];mt.style.border='4px solid '+p.color;mt.style.display='block';
-placeMoveToken(mv.from);renderBoard();
-const stepMs=Math.max(85,Math.min(170,950/Math.max(1,mv.steps)));
-const pathArr=(mv.path&&mv.path.length>1)?mv.path.slice(1):[];
-for(let i=1;i<=mv.steps;i++){
+placeMoveToken(segFrom);renderBoard();
+const stepMs=Math.max(85,Math.min(170,950/Math.max(1,segSteps)));
+for(let i=1;i<=segSteps;i++){
 later(()=>{
-const pos=pathArr[i-1]!==undefined?pathArr[i-1]:(mv.from+i)%state.tiles.length;
+const pos=segPath[i-1];
 animMove.path.push(pos);if(Date.now()>=camManualUntil)cameraTo(pos);placeMoveToken(pos);
-if(i===mv.steps)animMove.dest=pos;
+if(i===segSteps)animMove.dest=pos;
 renderBoard();
 },i*stepMs);
 }
@@ -953,16 +957,26 @@ later(()=>{
 mt.style.display='none';animMove.active=false;animMove.path=[];
 renderBoard();
 later(()=>{if(animMove&&animMove.id===mv.id){animMove=null;renderBoard();}},3500);
-},mv.steps*stepMs+420);
-},1650);
+},segSteps*stepMs+420);
+},showDice?1650:80);
 }
 function maybeAnimateMove(){
 const mv=state&&state.lastMove;
 if(!mv){if(seenMoveId===null)seenMoveId='none';return;}
-if(seenMoveId===null){seenMoveId=mv.id;return;}
-if(mv.id===seenMoveId)return;
-seenMoveId=mv.id;
-if(state.phase==='playing'||state.phase==='finished')startMoveAnim(mv);
+if(seenMoveId===null){seenMoveId=mv.id;seenMoveSteps=mv.steps;return;}
+// 同じサイコロ（rollId）では演出は1回だけ。分岐で止まって再開した分は移動だけ描く
+if(mv.id===seenMoveId){
+if(mv.steps<=seenMoveSteps)return;
+const segPath=(mv.path||[]).slice(seenMoveSteps+1);
+const segFrom=(mv.path||[])[seenMoveSteps];
+seenMoveSteps=mv.steps;
+if(segPath.length&&(state.phase==='playing'||state.phase==='finished'))
+startMoveAnim(mv,false,segPath,segFrom===undefined?mv.from:segFrom);
+return;
+}
+seenMoveId=mv.id;seenMoveSteps=mv.steps;
+if(state.phase==='playing'||state.phase==='finished')
+startMoveAnim(mv,true,(mv.path||[]).slice(1),mv.from);
 }
 let seenChanceAt=null;
 function maybeChanceFlip(){
@@ -1116,12 +1130,12 @@ maybeAnimateMove();maybeChanceFlip();cameraFollow();
 
 // サイコロの残り歩数で到達できるマスと、そこまでの進路を計算する
 function reachableRoutes(){
- const out={ends:new Set(),edges:new Set(),next:new Set(),at:null};
+ const out={ends:new Set(),edges:new Set(),at:null,options:[]};
  if(!state||state.phase!=='playing')return out;
  const adj=stageOf().adj;
  const pend=state.pending,mv=state.move;
  if(pend&&pend.type==='chooseDir'&&mv){
-  out.at=mv.at;pend.options.forEach(o=>out.next.add(o));
+  out.at=mv.at;out.options=pend.options.slice();
   const dfs=(at,prev,rem)=>{
    if(rem===0){out.ends.add(at);return;}
    let opts=adj[at].filter(n=>n!==prev);
@@ -1129,11 +1143,6 @@ function reachableRoutes(){
    opts.forEach(n=>{out.edges.add(at+'>'+n);dfs(n,at,rem-1);});
   };
   dfs(mv.at,mv.prev,mv.remaining);
- }else{
-  const cur=state.players[state.turn];
-  if(cur&&!cur.bankrupt&&state.stage==='pre'&&!pend){
-   out.at=cur.pos;adj[cur.pos].forEach(n=>out.next.add(n));
-  }
  }
  return out;
 }
@@ -1162,16 +1171,14 @@ const route=reachableRoutes();
  }).join('')
  +[...route.edges].map(k=>{const[a,b]=k.split('>').map(Number);const A=state.tiles[a],B=state.tiles[b];
    return '<line class="routeEdge" x1="'+A.x+'" y1="'+A.y+'" x2="'+B.x+'" y2="'+B.y+'"/>';}).join('')
- +(route.at!==null?[...route.next].map(n=>{const A=state.tiles[route.at],B=state.tiles[n];
-   return '<line class="nextEdge" x1="'+A.x+'" y1="'+A.y+'" x2="'+B.x+'" y2="'+B.y+'"/>'+arrowPoly(A,B,'nextArrow',.55);}).join(''):'');
+ +(route.at!==null?route.options.map(n=>{const A=state.tiles[route.at],B=state.tiles[n];
+   return arrowPoly(A,B,'routeArrow',.55);}).join(''):'');
 board.innerHTML='<svg id="road" viewBox="0 0 100 100" preserveAspectRatio="none">'+edgeLines+'</svg>';
 state.tiles.forEach((t,i)=>{
 const[x,y]=tileCoord(i);
 const d=document.createElement('div');
 const curP=state.phase==='playing'?state.players[state.turn]:null;
 d.className='tile '+t.type+(t.type==='shop'?' rank'+houseRank(t):'')+(curP&&!curP.bankrupt&&curP.pos===i?' curTile':'')
-+(curP&&!curP.bankrupt&&stageOf().adj[curP.pos].includes(i)?' nextTile':'')
-+(state.pending&&state.pending.type==='chooseDir'&&state.pending.options.includes(i)?' choiceTile':'')
 +(route.ends.has(i)?' reachTile':'')
 +(animMove&&animMove.path.includes(i)?' pathTile':'')
 +(animMove&&animMove.dest===i?' destTile':'');
@@ -1273,7 +1280,7 @@ const pend=state.pending;
 let h='';
 if(pend&&pend.type==='chooseDir'){
 if(pend.player===uid){
-h+='<div class="dirHint">🧭 残り'+pend.remaining+'歩。赤枠＝到達できるマス。進みたい方向の光るマスをタップしてください。</div>';
+h+='<div class="dirHint">🧭 残り'+pend.remaining+'歩。赤枠＝到達できるマス。進みたい方向の赤い矢印の先のマスをタップしてください。</div>';
 }else h+='<div class="dirHint">🧭 '+esc(cur?cur.name:'')+'さんが分岐で方向を選んでいます（残り'+pend.remaining+'歩）。赤枠が到達できるマスです。</div>';
 el.innerHTML=h;return;
 }
@@ -1301,8 +1308,11 @@ h+='<div class="modal">🏪 「'+esc(t.name)+'」('+AREAS[t.area].name+') を '+
 +'<span class="small">所持金 '+fmt(me.cash)+(me.cash<t.price?'（不足：「資産を売る」から売れます）':'')+'</span>'
 +'<div class="row" style="margin-top:8px">'+btn('買う',{type:'buyShop'})+btn('買わない',{type:'skip'},'sub')+'</div></div>';
 }else if(pend.type==='invest'){
-h+='<div class="modal">🏗️ 自分の店「'+esc(t.name)+'」に増資できます（上限 '+fmt(investLimit(t))+'、所持金 '+fmt(me.cash)+'）<br>'
-+'<div class="row" style="margin-top:8px"><input id="investAmt" type="number" value="'+Math.min(Math.max(0,investLimit(t)-t.invested),me.cash)+'" min="0" step="100" style="width:130px">'
+const myShops=state.tiles.map((x,i)=>x.type==='shop'&&x.owner===uid
+?'<option value="'+i+'"'+(i===pend.tile?' selected':'')+'>'+esc(x.name)+'（上限 '+fmt(investLimit(x))+'）</option>':'').join('');
+h+='<div class="modal">🏗️ 自分の好きな店1件に増資できます（所持金 '+fmt(me.cash)+'）<br>'
++'<div class="row" style="margin-top:8px"><select id="investTile">'+myShops+'</select>'
++'<input id="investAmt" type="number" value="'+Math.min(Math.max(0,investLimit(t)-t.invested),me.cash)+'" min="0" step="100" style="width:130px">'
 +'<button onclick="uiInvest()">増資する</button>'+btn('しない',{type:'skip'},'sub')+'</div></div>';
 }else if(pend.type==='payRent'){
 const owner=playerById(pend.owner);
@@ -1346,7 +1356,7 @@ el.innerHTML=h||'<p class="small">処理中…</p>';
 }
 window.uiChanceSell=()=>act({type:'chanceSell',tile:Number($('chanceTile').value)});
 window.uiChanceBuy=()=>act({type:'chanceBuy',tile:Number($('chanceTile').value)});
-window.uiInvest=()=>act({type:'invest',amount:Number($('investAmt').value)||0});
+window.uiInvest=()=>act({type:'invest',tile:$('investTile')?Number($('investTile').value):undefined,amount:Number($('investAmt').value)||0});
 window.uiBuyStock=i=>act({type:'buyStock',area:i,qty:Number($('stockQty'+i).value)||0});
 function renderCard(){
 const ct=$('cardToggle');if(ct)ct.textContent='🔮 魔法'+(myPrivate.card?' ●':'');
