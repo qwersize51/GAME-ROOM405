@@ -115,6 +115,59 @@ body[data-stage="night"]{--bgimg:url(assets/bg-night.webp)}
 .tile.shop .price.owned.len6{font-size:calc(7.5px * var(--boardZoom,1.35) / 1.35)}
 }
 </style>
+
+<style>
+/* 2026-12-27 実機指摘対応: 進行方向・間隔・到達マス・表示削減 */
+.tile{width:6.8%!important;height:10.8%!important}
+.tile.shop{width:6.8%!important;height:12.2%!important}
+.tile .tname{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-all}
+.tile.shop .trow{left:7%;right:7%}
+.tile.shop .tname{background:rgba(255,255,255,.82);border-radius:4px;padding:0 2px}
+.tile.shop .price{background:rgba(255,255,255,.82);border-radius:4px;padding:0 3px}
+.tile.reachTile{outline:5px solid #ff1744;outline-offset:3px;z-index:9;filter:brightness(1.18);animation:reachPulse .55s ease-in-out infinite alternate}
+@keyframes reachPulse{from{box-shadow:0 0 8px 3px #ff174488}to{box-shadow:0 0 26px 10px #ff1744}}
+.tile.choiceTile{outline:5px solid #00e5ff;outline-offset:2px;z-index:10}
+.tile.reachTile.choiceTile{outline-color:#ff1744;box-shadow:0 0 0 3px #00e5ff,0 0 26px 10px #ff1744}
+.reachBadge{position:absolute;right:-8px;top:-10px;z-index:12;background:#ff1744;color:#fff;font-size:10px;font-weight:900;line-height:1;padding:3px 6px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 6px #0009;white-space:nowrap}
+#road .routeEdge{stroke:#ff1744;stroke-width:.85;stroke-linecap:round;stroke-dasharray:2.2 1.4;opacity:.5;animation:routeFlow .7s linear infinite}
+#road .nextEdge{stroke:#00b8d9;stroke-width:1.3;stroke-linecap:round;stroke-dasharray:2 1.2;opacity:.9;animation:routeFlow .7s linear infinite}
+@keyframes routeFlow{to{stroke-dashoffset:-3.6}}
+#road .routeArrow{fill:#ff1744;stroke:#fff;stroke-width:.35}
+#road .nextArrow{fill:#00b8d9;stroke:#fff;stroke-width:.35}
+#log{position:absolute;left:8px;right:8px;bottom:8px;height:auto;max-height:38px;overflow:hidden;margin:0;padding:4px 10px;font-size:11.5px;line-height:1.4;z-index:7;pointer-events:none}
+#log div{border-bottom:none;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud{position:absolute;left:8px;top:8px;z-index:7;margin:0;pointer-events:none}
+#minimap{flex:none;width:150px}
+#ranking{display:none}
+#camBtn{right:8px;top:8px;padding:5px 9px;font-size:12.5px}
+#zoomBtns{right:8px;top:44px}
+#zoomBtns button{padding:4px 9px;font-size:14px}
+#zoomLabel{font-size:11.5px;padding:3px 6px}
+.dirHint{font-weight:900;color:#8a1000;background:linear-gradient(180deg,#fff3e0,#ffe0b2);border:2px solid #ff7043;border-radius:11px;padding:6px 10px;margin:2px 0 4px;font-size:14px}
+@media(max-width:700px){
+ header{padding:6px 12px}header b{font-size:16px}
+ main{padding:6px}
+ #turnBar{top:42px;padding:6px 8px;gap:6px;margin:6px 0;border-radius:13px}
+ #status{font-size:15px;min-height:19px}
+ #myPos{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #rollBtn{font-size:15px;padding:9px 12px}
+ #stockBar{gap:4px}
+ .stockChip{border-top-width:4px;border-radius:8px;padding:2px 3px 3px;line-height:1.15}
+ .stockChip .sa{font-size:10px}
+ .stockChip .sp{font-size:14px}
+ .stockChip .sh{font-size:9.5px}
+ #toolBtns{margin-top:4px;gap:4px}
+ #toolBtns button{padding:5px 2px;font-size:12px}
+ #actions .modal{padding:7px 9px;font-size:13.5px}
+ .dirHint{font-size:13px;padding:5px 8px}
+ #boardWrap{height:min(66dvh,760px)!important;border-radius:14px}
+ #hud{display:none}
+ #log{font-size:10.5px;max-height:32px;left:6px;right:6px;bottom:6px}
+ #camBtn{font-size:11.5px;padding:4px 7px}
+ #zoomBtns{top:38px}
+ .tile.shop .tname{font-size:calc(6.9px * var(--boardZoom,1.9) / 1.35)}
+}
+</style>
 </head><body>
 <header><b>🎲 星屑タウン</b><span id="conn">待機中</span></header>
 <main>
@@ -140,7 +193,7 @@ body[data-stage="night"]{--bgimg:url(assets/bg-night.webp)}
 <button id="startBtn">ゲーム開始</button></div>
 <div id="lobbyInfo" class="small"></div></div>
 <div id="turnBar"><div class="grow"><div id="status">待機中</div><div id="myPos"></div></div><button id="rollBtn">🎲 サイコロを振る</button><div id="stockBar"></div><div id="actionBar"><div id="actions"></div><div id="toolBtns"><button class="sub" id="cardToggle" onclick="toggleTool('cardPanel')">🔮 魔法</button><button class="sub" onclick="toggleTool('sellPanel')">💰 資産を売る</button><button class="sub" onclick="toggleTool('negPanel')">🤝 交渉</button></div><div id="cardPanel" class="toolPanel"></div><div id="sellPanel" class="toolPanel"></div><div id="negPanel" class="toolPanel"></div></div></div>
-<div id="boardWrap"><button id="camBtn" class="sub" onclick="cameraHome()">🎥 自分を追う</button><div id="zoomBtns"><button class="sub" onclick="zoomBoard(-0.15)" aria-label="マップを引く">−</button><span id="zoomLabel">135%</span><button class="sub" onclick="zoomBoard(0.15)" aria-label="マップを拡大">＋</button></div><div id="board"></div><img id="moveToken" alt=""><div id="chanceOverlay"><div id="chanceFlip"><div class="chanceFace chanceBack">🎴<br>チャンス</div><div class="chanceFace chanceFront" id="chanceFront"></div></div></div><div id="diceOverlay"><div class="diceBox"><div class="diceFaces" id="diceFaces"></div><div class="diceTotal" id="diceTotal"></div></div></div></div>
+<div id="boardWrap"><button id="camBtn" class="sub" onclick="cameraHome()">🎥 自分を追う</button><div id="zoomBtns"><button class="sub" onclick="zoomBoard(-0.15)" aria-label="マップを引く">−</button><span id="zoomLabel">--%</span><button class="sub" onclick="zoomBoard(0.15)" aria-label="マップを拡大">＋</button></div><div id="board"></div><img id="moveToken" alt=""><div id="chanceOverlay"><div id="chanceFlip"><div class="chanceFace chanceBack">🎴<br>チャンス</div><div class="chanceFace chanceFront" id="chanceFront"></div></div></div><div id="diceOverlay"><div class="diceBox"><div class="diceFaces" id="diceFaces"></div><div class="diceTotal" id="diceTotal"></div></div></div></div>
 </div>
 <div>
 <div class="card" id="playersCard"><h3>プレイヤー</h3><div id="players"></div></div>
@@ -902,7 +955,7 @@ fr.innerHTML='<div class="chanceName">🎴 '+esc(cc.name)+'</div><div>'+esc(cc.d
 ov.classList.remove('on');void ov.offsetWidth;ov.classList.add('on');
 setTimeout(()=>ov.classList.remove('on'),3200);
 }
-let camX=0,camY=0,camManualUntil=0,camInit=false,boardZoom=1.35;
+let camX=0,camY=0,camManualUntil=0,camInit=false,boardZoom=(window.innerWidth<=700?1.9:1.55);
 const ZOOM_MIN=0.75,ZOOM_MAX=2.5;
 let zoomRestoreTimer=null;
 function setZoomAt(newZoom,px,py){
@@ -1010,6 +1063,7 @@ wrap.addEventListener('gesturechange',e=>e.preventDefault());
 function mePlayer(){return state?state.players.find(p=>p.id===uid):null;}
 function render(){
 if(!state)return;
+const __bw=$('boardWrap');if(__bw){__bw.style.setProperty('--boardZoom',boardZoom);const __zl=$('zoomLabel');if(__zl)__zl.textContent=Math.round(boardZoom*100)+'%';}
 document.body.dataset.stage=state.mapStage||'day';
 const ls=$('lobbyStage');if(ls){ls.value=state.mapStage||'day';ls.disabled=!(isHost&&state.phase==='lobby');}
 const lobby=state.phase==='lobby';
@@ -1039,19 +1093,57 @@ $('stockBar').innerHTML=AREAS.map((a,i)=>'<div class="stockChip" style="border-c
 renderBoard();renderPlayers();renderActions();renderCard();renderSell();renderNeg();renderChat();
 maybeAnimateMove();maybeChanceFlip();cameraFollow();
 }
+
+// サイコロの残り歩数で到達できるマスと、そこまでの進路を計算する
+function reachableRoutes(){
+ const out={ends:new Set(),edges:new Set(),next:new Set(),at:null};
+ if(!state||state.phase!=='playing')return out;
+ const adj=stageOf().adj;
+ const pend=state.pending,mv=state.move;
+ if(pend&&pend.type==='chooseDir'&&mv){
+  out.at=mv.at;pend.options.forEach(o=>out.next.add(o));
+  const dfs=(at,prev,rem)=>{
+   if(rem===0){out.ends.add(at);return;}
+   let opts=adj[at].filter(n=>n!==prev);
+   if(opts.length===0){if(prev<0){out.ends.add(at);return;}opts=[prev];}
+   opts.forEach(n=>{out.edges.add(at+'>'+n);dfs(n,at,rem-1);});
+  };
+  dfs(mv.at,mv.prev,mv.remaining);
+ }else{
+  const cur=state.players[state.turn];
+  if(cur&&!cur.bankrupt&&state.stage==='pre'&&!pend){
+   out.at=cur.pos;adj[cur.pos].forEach(n=>out.next.add(n));
+  }
+ }
+ return out;
+}
+function arrowPoly(a,b,cls,frac){
+ const mx=a.x+(b.x-a.x)*frac,my=a.y+(b.y-a.y)*frac;
+ const ang=Math.atan2(b.y-a.y,b.x-a.x);
+ const L=2.6,W=1.5;
+ const tip=[mx+Math.cos(ang)*L,my+Math.sin(ang)*L];
+ const l=[mx+Math.cos(ang+2.5)*W,my+Math.sin(ang+2.5)*W];
+ const r=[mx+Math.cos(ang-2.5)*W,my+Math.sin(ang-2.5)*W];
+ return '<polygon class="'+cls+'" points="'+tip[0].toFixed(2)+','+tip[1].toFixed(2)+' '+l[0].toFixed(2)+','+l[1].toFixed(2)+' '+r[0].toFixed(2)+','+r[1].toFixed(2)+'"/>';
+}
 function renderBoard(){
 const board=$('board');
 ['center','log','hud'].forEach(id=>{const e=$(id);if(e)e.remove();});
 const stg=stageOf();
-const edgeLines=stg.edges.map(e=>{
-const a=state.tiles[e[0]],b=state.tiles[e[1]];
-const oneway=!!e[2];
-const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
-const ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
-return '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="rgba(24,14,4,.85)" stroke-width="2.6" stroke-linecap="round"/>'
-+'<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(oneway?'#ffd54d':'#fff3d6')+'" stroke-width="'+(oneway?'1.5':'1.9')+'" stroke-linecap="round" '+(oneway?'stroke-dasharray="2.4 1.2"':'')+'/>'
-+(oneway?'<text x="'+mx+'" y="'+my+'" font-size="3.4" fill="#ffd54d" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate('+ang+' '+mx+' '+my+')" style="text-shadow:0 0 3px #000">➤</text>':'');
-}).join('');
+const route=reachableRoutes();
+ const edgeLines=stg.edges.map(e=>{
+ const a=state.tiles[e[0]],b=state.tiles[e[1]];
+ const oneway=!!e[2];
+ const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+ const ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+ return '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="rgba(24,14,4,.9)" stroke-width="3.8" stroke-linecap="round"/>'
+ +'<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(oneway?'#ffd54d':'#fff8e6')+'" stroke-width="'+(oneway?'2.2':'2.8')+'" stroke-linecap="round" '+(oneway?'stroke-dasharray="2.6 1.3"':'')+'/>'
+ +(oneway?'<text x="'+mx+'" y="'+my+'" font-size="3.8" fill="#ffd54d" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate('+ang+' '+mx+' '+my+')" style="text-shadow:0 0 3px #000">➤</text>':'');
+ }).join('')
+ +[...route.edges].map(k=>{const[a,b]=k.split('>').map(Number);const A=state.tiles[a],B=state.tiles[b];
+   return '<line class="routeEdge" x1="'+A.x+'" y1="'+A.y+'" x2="'+B.x+'" y2="'+B.y+'"/>';}).join('')
+ +(route.at!==null?[...route.next].map(n=>{const A=state.tiles[route.at],B=state.tiles[n];
+   return '<line class="nextEdge" x1="'+A.x+'" y1="'+A.y+'" x2="'+B.x+'" y2="'+B.y+'"/>'+arrowPoly(A,B,'nextArrow',.55);}).join(''):'');
 board.innerHTML='<svg id="road" viewBox="0 0 100 100" preserveAspectRatio="none">'+edgeLines+'</svg>';
 state.tiles.forEach((t,i)=>{
 const[x,y]=tileCoord(i);
@@ -1060,10 +1152,11 @@ const curP=state.phase==='playing'?state.players[state.turn]:null;
 d.className='tile '+t.type+(t.type==='shop'?' rank'+houseRank(t):'')+(curP&&!curP.bankrupt&&curP.pos===i?' curTile':'')
 +(curP&&!curP.bankrupt&&stageOf().adj[curP.pos].includes(i)?' nextTile':'')
 +(state.pending&&state.pending.type==='chooseDir'&&state.pending.options.includes(i)?' choiceTile':'')
++(route.ends.has(i)?' reachTile':'')
 +(animMove&&animMove.path.includes(i)?' pathTile':'')
 +(animMove&&animMove.dest===i?' destTile':'');
 d.dataset.i=i;
-d.style.left=(x-3.7)+'%';d.style.top=(y-5.6)+'%';d.style.setProperty('--rot','0deg');
+d.style.left=(x-3.4)+'%';d.style.top=(y-(t.type==='shop'?6.1:5.4))+'%';d.style.setProperty('--rot','0deg');
 if(state.pending&&state.pending.type==='chooseDir'&&state.pending.player===uid&&state.pending.options.includes(i)){d.style.cursor='pointer';d.onclick=()=>act({type:'dirChoice',to:i});}
 if(t.type==='shop')d.style.setProperty('--area',AREAS[t.area].color);
 let band='';
@@ -1090,7 +1183,7 @@ const face=t.type==='mark'
 const amtTxt=t.type==='shop'?fmt(t.owner?rentOf(t):t.price):'';
 const foot=t.type==='shop'?'<div class="shopFoot">'
 +'<div class="price '+(t.owner?'owned':'vacant')+' len'+amtTxt.length+'" title="'+(t.owner?'買い物料':'店の値段')+'"><span class="amt">'+amtTxt+'</span></div></div>':'';
-d.innerHTML='<span class="tnum">'+(i+1)+'</span>'+band+face+foot
+d.innerHTML='<span class="tnum">'+(i+1)+'</span>'+(route.ends.has(i)?'<span class="reachBadge">到達</span>':'')+band+face+foot
 +'<span class="dir">'+dir+'</span><div class="tokens">'+tokens+'</div>';
 board.appendChild(d);
 });
@@ -1112,7 +1205,7 @@ hud.innerHTML='<div id="minimap">🗺️ 全体マップ（'+stageOf().name+'）
 +'<div id="ranking"><b>順位（総資産順）</b>'+rankRows+'</div>';
 $('boardWrap').appendChild(hud);
 const lg=document.createElement('div');lg.id='log';
-lg.innerHTML=state.log.slice().reverse().map(l=>'<div>'+esc(l)+'</div>').join('');
+lg.innerHTML=state.log.slice(-2).reverse().map(l=>'<div>'+esc(l)+'</div>').join('');
 $('boardWrap').appendChild(lg);
 }
 function renderPlayers(){
@@ -1141,10 +1234,8 @@ const pend=state.pending;
 let h='';
 if(pend&&pend.type==='chooseDir'){
 if(pend.player===uid){
-h+='<div class="modal">🧭 分岐です。残り'+pend.remaining+'歩。進む方向を選んでください（光っているマスをタップでも可）。<div class="row" style="margin-top:8px">'
-+pend.options.map(o=>btn('「'+esc(state.tiles[o].name)+'」へ',{type:'dirChoice',to:o})).join('')
-+'</div></div>';
-}else h+='<p class="small">'+esc(cur?cur.name:'')+'さんが分岐で方向を選んでいます（残り'+pend.remaining+'歩）。</p>';
+h+='<div class="dirHint">🧭 残り'+pend.remaining+'歩。赤枠＝到達できるマス。進みたい方向の光るマスをタップしてください。</div>';
+}else h+='<div class="dirHint">🧭 '+esc(cur?cur.name:'')+'さんが分岐で方向を選んでいます（残り'+pend.remaining+'歩）。赤枠が到達できるマスです。</div>';
 el.innerHTML=h;return;
 }
 if(pend&&pend.type==='negotiation'){
