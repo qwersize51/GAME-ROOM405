@@ -175,6 +175,19 @@ body{background:linear-gradient(180deg,#141a33,#1b2340 45%,#241038)!important}
 #boardWrap{background:linear-gradient(180deg,#20264a,#171c38)!important}
 #board{background:var(--bgimg) center/cover no-repeat!important}
 </style>
+<style>
+/* ミニマップにプレイヤー位置（カラー丸＋頭文字） */
+#minimap{width:172px}
+#minimap svg{height:122px}
+#minimap .mmPlayer circle{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.65))}
+#minimap .mmPlayer text{fill:#fff;font-size:5px;font-weight:900;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:rgba(0,0,0,.4);stroke-width:.7;pointer-events:none}
+@media(max-width:700px){
+ #hud{display:block;left:6px;top:6px}
+ #minimap{width:118px;padding:3px 5px;font-size:9.5px;border-radius:10px}
+ #minimap svg{height:84px}
+}
+@media(max-height:520px){#minimap svg{height:64px}}
+</style>
 </head><body>
 <header><b>🎲 星屑タウン</b><span id="conn">待機中</span></header>
 <main>
@@ -889,7 +902,7 @@ mt.style.top=(camY+board.clientHeight*y/100)+'px';
 function startMoveAnim(mv){
 clearAnimTimers();
 const p=playerById(mv.player);if(!p)return;
-animMove={id:mv.id,player:mv.player,path:[],dest:null,active:false};
+animMove={id:mv.id,player:mv.player,path:[],dest:null,active:false,from:mv.from};
 const faces=(mv.faces&&mv.faces.length)?mv.faces:[mv.steps];
 const pips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const faceHtml=v=>'<div class="cubeFace f'+v+'">'
@@ -1201,14 +1214,33 @@ c.innerHTML='<div class="centerPanel"><span id="dice">'+(state.lastRoll?'🎲 '+
 +'</div>';
 $('boardWrap').appendChild(c);
 const hud=document.createElement('div');hud.id='hud';
+const mmY=y=>Math.round(y*82)/100;
 const mmEdges=stageOf().edges.map(e=>{const a=state.tiles[e[0]],b=state.tiles[e[1]];
-return '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(e[2]?'#ffd54d':'#ffffff88')+'" stroke-width="1"/>';}).join('');
-const mmTiles=state.tiles.map((t,i)=>'<circle cx="'+t.x+'" cy="'+t.y+'" r="'+(t.type==='bank'?3.4:2.2)+'" fill="'+(t.type==='shop'?AREAS[t.area].color:t.type==='bank'?'#ffd54d':'#cfe3ff')+'" stroke="#141a33" stroke-width=".6"/>').join('');
-const mmPlayers=state.players.filter(p=>!p.bankrupt).map(p=>{const t=state.tiles[p.pos];
-return '<circle cx="'+t.x+'" cy="'+(t.y-4)+'" r="3" fill="'+p.color+'" stroke="#fff" stroke-width="1.2"/>';}).join('');
+return '<line x1="'+a.x+'" y1="'+mmY(a.y)+'" x2="'+b.x+'" y2="'+mmY(b.y)+'" stroke="'+(e[2]?'#ffd54d':'#ffffff88')+'" stroke-width="1"/>';}).join('');
+const mmTiles=state.tiles.map((t,i)=>'<circle cx="'+t.x+'" cy="'+mmY(t.y)+'" r="'+(t.type==='bank'?3.2:2.1)+'" fill="'+(t.type==='shop'?AREAS[t.area].color:t.type==='bank'?'#ffd54d':'#cfe3ff')+'" stroke="#141a33" stroke-width=".6"/>').join('');
+const mmPosOf=p=>(animMove&&animMove.active&&animMove.player===p.id)
+?(animMove.path.length?animMove.path[animMove.path.length-1]:animMove.from):p.pos;
+const mmGroups={};
+state.players.forEach(p=>{const k=mmPosOf(p);(mmGroups[k]=mmGroups[k]||[]).push(p);});
+const mmOffsets=[[[0,0]],[[-4.1,0],[4.1,0]],[[-4.3,2.8],[4.3,2.8],[0,-3.6]],
+[[-4.3,-3.4],[4.3,-3.4],[-4.3,3.4],[4.3,3.4]],
+[[-4.5,-3.6],[4.5,-3.6],[0,0],[-4.5,3.6],[4.5,3.6]]];
+const mmPlayers=Object.keys(mmGroups).map(k=>{
+const group=mmGroups[k],t=state.tiles[Number(k)],offs=mmOffsets[Math.min(group.length,5)-1];
+return group.map((p,i)=>{
+const o=offs[i]||[0,0];
+const cx=Math.max(4.4,Math.min(95.6,t.x+o[0]));
+const cy=mmY(Math.max(5,Math.min(95,t.y+o[1])));
+const initial=esc([...String(p.name||'?')][0]||'?');
+const isTurn=state.phase==='playing'&&state.players[state.turn]&&p.id===state.players[state.turn].id;
+return '<g class="mmPlayer" opacity="'+(p.bankrupt?'.38':'1')+'"><title>'+esc(p.name)+'</title>'
++'<circle cx="'+cx+'" cy="'+cy+'" r="'+(group.length>1?3.7:4.1)+'" fill="'+p.color+'" stroke="'+(isTurn?'#ffd54d':'#fff')+'" stroke-width="'+(isTurn?1.8:1.3)+'"/>'
++'<text x="'+cx+'" y="'+(cy+.2)+'">'+initial+'</text></g>';
+}).join('');
+}).join('');
 const rankRows=state.players.slice().sort((a,b)=>totalAssets(b)-totalAssets(a)).map((p,i)=>
 '<div class="rrow"><span>'+(i+1)+'位 <b style="color:'+p.color+'">●</b> '+esc(p.name)+(p.bankrupt?' 💀':'')+'</span><span>所持金 '+fmt(p.cash)+' / 総資産 <b>'+fmt(totalAssets(p))+'</b></span></div>').join('');
-hud.innerHTML='<div id="minimap">🗺️ 全体マップ（'+stageOf().name+'）<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+mmEdges+mmTiles+mmPlayers+'</svg></div>'
+hud.innerHTML='<div id="minimap">🗺️ 全体マップ<svg viewBox="0 0 100 82" preserveAspectRatio="none">'+mmEdges+mmTiles+mmPlayers+'</svg></div>'
 +'<div id="ranking"><b>順位（総資産順）</b>'+rankRows+'</div>';
 $('boardWrap').appendChild(hud);
 const lg=document.createElement('div');lg.id='log';
