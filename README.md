@@ -43,7 +43,7 @@ Litehost CLIは引数128KB上限があるため、3ゲーム合計をそのま�
 - 01〜: 完成度順の通常ゲーム。90番台: 検証用（405-90 ジャンプ大作戦・検証中、405-91 星屑の塔のぼり・検証中）。405-99: 星屑タウン試作。
 
 ## 素材クレジット（星屑の塔のぼり No.405-91）
-- キャラクター・モンスター: LuizMelo（itch.io）Evil Wizard / Evil Wizard 2 / Monsters Creatures Fantasy — CC0 1.0（商用利用・再配布可、クレジット任意）
+- キャラクター・モンスター: LuizMelo（itch.io）Wizard Pack / Evil Wizard / Evil Wizard 2 / Evil Wizard 3 / Hero Knight / Huntress / Huntress 2 / Martial Hero 3 / Fantasy Warrior / Medieval King Pack 2 / Monsters Creatures Fantasy — CC0 1.0（商用利用・再配布可、クレジット任意）
 - 戦闘背景: ansimuz（Forest / SunnyLand / Gothicvania / Mountain at Dusk / Warped Caves）、PWL（Seamless cave）— OpenGameArt経由 CC0 1.0
 - 魔法・斬撃エフェクト: ぴぽや倉庫 https://pipoya.net/ 無料素材（商用利用可、クレジット任意。素材データ自体の販売・有料再配布は不可のため、本リポジトリではゲームに組み込んだ形でのみ使用）
 - 採用しなかった素材: CraftPix・みんちりえ・BDragon1727（itch.io）・Rド/シアンのゆりかご は、素材ファイル自体の再配布禁止または規約未確認のため、公開リポジトリに置けないと判断して不採用。
