@@ -809,6 +809,14 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
   .hero-sub span{font-size:10.5px;padding:2px 10px}
   .home-form{padding:12px 16px 14px}
 }
+
+/* ===== 修正: 敵1体・味方1人の時も2体時と同じ大きさ（ボス単体も同様） ===== */
+#battleStage[data-enemies="1"] .enemy-card .fighter-avatar{height:176px}
+#battleStage[data-allies="1"] .ally-card .fighter-avatar{height:176px}
+@media(max-width:600px){
+  #battleStage[data-enemies="1"] .enemy-card .fighter-avatar{height:104px}
+  #battleStage[data-allies="1"] .ally-card .fighter-avatar{height:104px}
+}
 </style>
 </head>
 <body>
@@ -1981,8 +1989,29 @@ const Sound = (()=>{
   };
   const ACT_SHIFT = [0, 0, 2, 3];        // 幕ごとに移調（第2幕は明るく、第3幕は重く）
 
+  function wake(){
+    if(!ctx) return;
+    // iOS Safariは画面切替で state が 'interrupted' になることがある（'suspended'だけ見ると再開しない）
+    if(ctx.state !== 'running'){
+      try{ const r = ctx.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){}
+    }
+    // 止まっていた間にスケジューラの時刻が過去へ大きくずれたら、次小節から鳴り直す
+    // （過去のステップを大量に予約すると無音・固まりの原因になる）
+    if(nextStepTime < ctx.currentTime - 0.4){
+      stepIdx = Math.floor(stepIdx / 8) * 8; // 小節頭へ
+      nextStepTime = ctx.currentTime + 0.06;
+    }
+    // フェード途中で止まって無音のままにならないよう音量を戻す
+    if(bgmBus && bgmBus.gain.value < 0.05){
+      const t = ctx.currentTime;
+      bgmBus.gain.cancelScheduledValues(t);
+      bgmBus.gain.setValueAtTime(Math.max(bgmBus.gain.value, 0.0001), t);
+      bgmBus.gain.linearRampToValueAtTime(0.5, t + 0.3);
+    }
+    startScheduler();
+  }
   function ensure(){
-    if(ctx){ if(ctx.state === 'suspended') ctx.resume().catch(()=>{}); return true; }
+    if(ctx){ wake(); return true; }
     try{
       const AC = window.AudioContext || window.webkitAudioContext;
       if(!AC) return false;
@@ -1999,7 +2028,8 @@ const Sound = (()=>{
       const d = noiseBuf.getChannelData(0);
       for(let i=0;i<d.length;i++) d[i] = Math.random()*2 - 1;
       started = true;
-      if(ctx.state === 'suspended') ctx.resume().catch(()=>{});
+      if(ctx.addEventListener) ctx.addEventListener('statechange', ()=>{ if(ctx.state === 'running') wake(); });
+      if(ctx.state !== 'running'){ try{ const r = ctx.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
       startScheduler();
       return true;
     }catch(e){ ctx = null; return false; }
@@ -2153,6 +2183,7 @@ const Sound = (()=>{
     nextStepTime = ctx.currentTime + 0.06;
     schedTimer = setInterval(()=>{
       if(!ctx || ctx.state !== 'running') return;
+      if(nextStepTime < ctx.currentTime - 0.4){ stepIdx = Math.floor(stepIdx / 8) * 8; nextStepTime = ctx.currentTime + 0.06; }
       const song = SONGS[scene];
       if(!song){ nextStepTime = ctx.currentTime + 0.1; return; }
       const stepDur = 60 / song.bpm / 2;
@@ -2168,6 +2199,13 @@ const Sound = (()=>{
     if(next === scene && nextAct === sceneAct) return;
     scene = next; sceneAct = nextAct;
     if(!ctx) return;
+    if(ctx.state !== 'running'){
+      // 画面切替中などの遷移でフェードアウトしたまま固まらないようにする
+      fadeToken++;
+      try{ bgmBus.gain.cancelScheduledValues(ctx.currentTime); bgmBus.gain.value = 0.5; }catch(e){}
+      stepIdx = 0; nextStepTime = ctx.currentTime + 0.06;
+      return;
+    }
     // 短くフェードして曲頭から再開
     const token = ++fadeToken;
     const t = ctx.currentTime;
@@ -2227,25 +2265,35 @@ const Sound = (()=>{
     }
     if(LEVELS[levelIdx] > 0) setTimeout(()=>play('button'), 60);
   }
-  document.addEventListener('pointerdown', ()=>{ if(LEVELS[levelIdx] > 0) ensure(); }, {passive:true});
-  document.addEventListener('keydown', ()=>{ if(LEVELS[levelIdx] > 0) ensure(); });
+  const wakeOnGesture = ()=>{ if(LEVELS[levelIdx] > 0) ensure(); };
+  document.addEventListener('pointerdown', wakeOnGesture, {passive:true});
+  document.addEventListener('touchend', wakeOnGesture, {passive:true});
+  document.addEventListener('click', wakeOnGesture, {passive:true});
+  document.addEventListener('keydown', wakeOnGesture);
   document.addEventListener('click', e=>{
     const b = e.target && e.target.closest ? e.target.closest('button') : null;
     if(b && b.id !== 'soundBtn' && !b.disabled) play('button');
   });
   document.addEventListener('visibilitychange', ()=>{
     if(!ctx) return;
-    if(document.hidden) ctx.suspend().catch(()=>{});
-    else if(LEVELS[levelIdx] > 0) ctx.resume().catch(()=>{});
+    if(document.hidden){ try{ const r = ctx.suspend(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
+    else if(LEVELS[levelIdx] > 0){ wake(); setTimeout(wake, 120); setTimeout(wake, 500); }
+  });
+  // iOS Safari: アプリ切替・画面ロック・電話着信などからの復帰
+  ['pageshow','focus','online'].forEach(evName=>{
+    window.addEventListener(evName, ()=>{ if(LEVELS[levelIdx] > 0){ wake(); setTimeout(wake, 150); } });
+  });
+  window.addEventListener('pagehide', ()=>{
+    if(ctx && ctx.state === 'running'){ try{ const r = ctx.suspend(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
   });
   const sb = $('soundBtn');
   if(sb) sb.addEventListener('click', toggle);
   refreshBtn();
 
   return {
-    fx, sceneFor, observe, play, toggle,
+    fx, sceneFor, observe, play, toggle, wake, ensure,
     info: ()=>({started, ctxState: ctx ? ctx.state : 'none', level: levelIdx, muted: LEVELS[levelIdx]===0,
-                scene, act: sceneAct, seCounts: {...seCounts}})
+                scene, act: sceneAct, seCounts: {...seCounts}, nextStepIn: ctx ? Math.round((nextStepTime - ctx.currentTime)*1000) : null, bgmGain: bgmBus ? Math.round(bgmBus.gain.value*100)/100 : null})
   };
 })();
 
@@ -2257,8 +2305,12 @@ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const BROKERS = window.__MQTT_BROKER__ ? [window.__MQTT_BROKER__]
   : ['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 
-let uid = Math.random().toString(36).slice(2,10);
-let client = null, brokerIdx = 0, connectedOnce = false;
+let uid = (()=>{ try{
+  let v = localStorage.getItem('spirecoop_uid');
+  if(!v || v.length < 6){ v = Math.random().toString(36).slice(2,10); localStorage.setItem('spirecoop_uid', v); }
+  return v;
+}catch(e){ return Math.random().toString(36).slice(2,10); } })();
+let client = null, brokerIdx = 0, connectedOnce = false, clientEverConnected = false;
 let code = null, isHost = false, myName = '', state = null, stateSeq = 0;
 let myPriv = {hand:[],drawCount:0,discCount:0,rewardChoices:[],deck:[]};
 let myKeyPair = null, myPubJwk = null, joinTimer = null, sessionLeft = false;
@@ -2406,12 +2458,35 @@ function publicState(){
   };
 }
 
+function remapHostSnapshot(snap, name){
+  state = snap;
+  state.hostId = uid;
+  const me = state.players.find(p=>p.name===name);
+  if(me && me.id !== uid){
+    const oldId = me.id;
+    state.privData[uid] = state.privData[oldId] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+    delete state.privData[oldId];
+    if(state.actReward && state.actReward.choices && state.actReward.choices[oldId]){
+      state.actReward.choices[uid] = state.actReward.choices[oldId];
+      delete state.actReward.choices[oldId];
+    }
+    if(state.battle) state.battle.enemies.forEach(en=>{ if(en.intent && en.intent.targetId===oldId) en.intent.targetId=uid; });
+    if(state.shop && state.shop.cards) state.shop.cards.forEach(c=>{
+      ['offers','prices'].forEach(k=>{ if(c[k] && c[k][oldId]!==undefined){ c[k][uid]=c[k][oldId]; delete c[k][oldId]; } });
+      if(Array.isArray(c.soldBy)) c.soldBy = c.soldBy.map(x=>x===oldId?uid:x);
+    });
+    me.id = uid;
+  }
+  const pr = state.privData[uid] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+  myPriv = {hand:pr.hand||[], drawCount:(pr.draw||[]).length, discCount:(pr.disc||[]).length,
+            rewardChoices:pr.rewardChoices||[], deck:pr.deck||[]};
+}
 function saveSession(){
   if(code){
     LS.set('spirecoop_session',{
       code, name:myName, isHost, left:sessionLeft,
       snapshot:isHost && state ? state : null,
-      seq:stateSeq
+      seq:stateSeq, savedAt:Date.now()
     });
   }
 }
@@ -3346,6 +3421,7 @@ function startHostHeartbeat(){
   hostBeatTimer = setInterval(beat, 3000);
 }
 // 固定テスト部屋: ホストが生きていなければ、自分が新しいホストになる（先に入った人がホスト）
+let testClaimWaits = 0;
 function scheduleTestHostClaim(){
   if(testClaimTimer) return;
   const delay = 2600 + (parseInt(uid.slice(0,4), 36) % 1400);
@@ -3354,6 +3430,14 @@ function scheduleTestHostClaim(){
     if(isHost) return;
     if(state && state.players.some(p=>p.id===uid)) return; // 生きたホストの部屋に入れた
     if(testHostBeats >= 2) return; // ホストは生きている（参加待ちを続ける）
+    if(testHostBeats === 1 && testClaimWaits < 3){
+      // 保持された古いハートビートが1回届いただけかもしれない。
+      // 生きたホストなら3秒ごとに届くので、2回目が来ないかもう少し待つ
+      // （再読み込み直後に誤って新しい部屋を作ってしまう事故の防止）
+      testClaimWaits++;
+      testClaimTimer = setTimeout(check, 3400);
+      return;
+    }
     if(testPeerSmaller && !testClaimExtended){
       // 同時に開いた相手（uidが小さい方）がホストになるのを少し待つ
       testClaimExtended = true;
@@ -3394,7 +3478,7 @@ async function connect(){
     }
   }, 9000);
   c.on('connect', ()=>{
-    connectedOnce = true; clearTimeout(failTimer);
+    connectedOnce = true; clientEverConnected = true; clearTimeout(failTimer);
     $('conn').textContent = '接続済み'; $('conn').className = 'ok';
     c.subscribe(base()+'state', {qos:1});
     c.subscribe(base()+'act', {qos:1});
@@ -3413,6 +3497,7 @@ async function connect(){
   });
   c.on('reconnect', ()=>{ $('conn').textContent='再接続中…'; $('conn').className=''; });
   c.on('offline', ()=>{ $('conn').textContent='再接続中…'; $('conn').className='err'; });
+  c.on('close', ()=>{ $('conn').textContent='再接続中…'; $('conn').className='err'; });
   c.on('error', ()=>{});
   c.on('message', async(topic, payload)=>{
     let msg; try{ msg = JSON.parse(payload.toString()); }catch(e){ return; }
@@ -3429,12 +3514,46 @@ async function connect(){
     if(kind==='act' && msg.t==='a' && msg.a && isHost) applyAct(msg.a);
     else if(kind==='state' && msg.t==='s' && !isHost){
       if(state && msg.state.seq <= (state.seq||0) && msg.state.hostId === state.hostId) return;
-      state = msg.state; render();
+      state = msg.state;
+      if(state.players.some(p=>p.id===uid)) saveSession();
+      render();
     }else if(kind==='priv' && msg.t==='priv' && msg.to===uid && !isHost){
       try{ myPriv = await decryptMine(msg); render(); }catch(e){}
     }
   });
 }
+
+// セッション切れ・画面切替からの復帰: 切れていたら再接続し、ゲストは再参加を送り直す
+let reconnectWatchdog = null;
+function ensureConnected(){
+  if(!code || sessionLeft) return;
+  if(client && !client.connected && clientEverConnected && !client.reconnecting){
+    // 接続試行中のクライアントに reconnect() を呼ぶと接続が壊れるので、確立後の切断だけ対象にする
+    try{ client.reconnect(); }catch(e){}
+  }else if(!client){
+    connect().catch(()=>{});
+  }
+  if(client && client.connected && !isHost){
+    if(!state || !state.players.some(p=>p.id===uid)){
+      act({type:'join', pub:myPubJwk, charId:myCharPref});
+    }
+  }
+  if(isHost && client && client.connected){ pubState(); startHostHeartbeat(); }
+}
+function startReconnectWatchdog(){
+  if(reconnectWatchdog) return;
+  reconnectWatchdog = setInterval(()=>{
+    if(!code || sessionLeft || document.hidden) return;
+    if(client && !client.connected && clientEverConnected) ensureConnected();
+    else if(client && client.connected && !isHost && (!state || !state.players.some(p=>p.id===uid))){
+      act({type:'join', pub:myPubJwk, charId:myCharPref});
+    }
+  }, 5000);
+}
+['pageshow','focus','online'].forEach(evName=>window.addEventListener(evName, ()=>setTimeout(ensureConnected, 150)));
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) setTimeout(ensureConnected, 150); });
+window.addEventListener('pagehide', ()=>{ saveSession(); });
+window.addEventListener('beforeunload', ()=>{ saveSession(); });
 
 // =========================================================
 // 8. 描画（DOM更新）
@@ -3638,6 +3757,8 @@ function presentationView(actual){
   if(actual.phase === 'battle' && actual.battle) lastBattleView = cloneView(actual);
   return actual;
 }
+let fxQueue = [];
+let fxQueuePlaying = false;
 function maybePlayFx(s){
   const batch = s.fxBatch;
   if(!batch) return;
@@ -3645,8 +3766,21 @@ function maybePlayFx(s){
   if(batch.id <= lastFxBatchId) return;
   lastFxBatchId = batch.id;
   if((s.phase !== 'battle' && !deathHoldView) || !batch.events || !batch.events.length) return;
-  // 描画直後のレイアウト確定を待ってから再生
-  requestAnimationFrame(()=>playFxBatch(batch.events));
+  // 他プレイヤーが連続でカードを使うと、再描画で突進アニメーションの要素が
+  // 差し替わってモーションが見えなくなる。バッチを順番に再生して1つずつ見せる。
+  fxQueue.push(batch.events);
+  if(fxQueue.length > 6) fxQueue.splice(0, fxQueue.length - 6); // 溜まりすぎたら古い分を間引く
+  pumpFxQueue();
+}
+function pumpFxQueue(){
+  if(fxQueuePlaying) return;
+  const events = fxQueue.shift();
+  if(!events) return;
+  fxQueuePlaying = true;
+  const stepMs = fxQueue.length >= 3 ? 300 : 460; // 溜まっている時は少し速める
+  requestAnimationFrame(()=>playFxBatch(events, stepMs));
+  const wait = Math.max(620, events.length * stepMs + 420);
+  setTimeout(()=>{ fxQueuePlaying = false; pumpFxQueue(); }, wait);
 }
 function fighterEl(ref){
   if(!ref) return null;
@@ -3697,7 +3831,7 @@ function stageShake(power=7,dur=380){
   st.animate([{transform:'translate(0,0)'},{transform:`translate(${-power}px,${power*0.4}px)`},{transform:`translate(${power}px,${-power*0.3}px)`},{transform:`translate(${-power*0.6}px,0)`},{transform:'translate(0,0)'}],{duration:dur,easing:'ease-out'});
 }
 const FX_META={"slash": {"n": 9, "w": 136, "h": 136}, "enemySlash": {"n": 9, "w": 136, "h": 136}, "punch": {"n": 10, "w": 181, "h": 136}, "fire": {"n": 7, "w": 136, "h": 136}, "fireball": {"n": 10, "w": 136, "h": 136}, "thunder": {"n": 10, "w": 136, "h": 136}, "ice": {"n": 10, "w": 136, "h": 136}, "water": {"n": 10, "w": 136, "h": 136}, "wind": {"n": 15, "w": 136, "h": 136}, "light": {"n": 10, "w": 136, "h": 136}, "dark": {"n": 10, "w": 136, "h": 136}, "rock": {"n": 8, "w": 136, "h": 136}, "stars": {"n": 14, "w": 136, "h": 136}, "spark": {"n": 11, "w": 136, "h": 136}, "guard": {"n": 20, "w": 136, "h": 136}, "heal": {"n": 10, "w": 136, "h": 136}, "buff": {"n": 10, "w": 136, "h": 136}, "debuff": {"n": 10, "w": 136, "h": 136}, "aura": {"n": 10, "w": 136, "h": 136}};
-function playFxBatch(events){
+function playFxBatch(events, stepMs=460){
   const banner = $('fxBanner');
   const labeled = events.find(e=>e.label);
   if(banner && labeled){
@@ -3710,7 +3844,7 @@ function playFxBatch(events){
       {duration:1500, easing:'ease-out'});
   }
   events.forEach((ev, i)=>{
-    setTimeout(()=>playFxEvent(ev), i * 420);
+    setTimeout(()=>playFxEvent(ev), i * stepMs);
   });
 }
 function playFxEvent(ev){
@@ -3718,7 +3852,7 @@ function playFxEvent(ev){
   Sound.fx(ev);
   const fromEl = fighterEl(ev.from), toEl = fighterEl(ev.to);
   if(ev.attackPose && ev.from && ev.from.side==='ally'){
-    const poseDur = ['slash','punch','fireSlash'].includes(ev.kind) ? 680 : 760;
+    const poseDur = ['slash','punch','fireSlash'].includes(ev.kind) ? 1080 : 1160;
     showAllyAttackPose(fromEl, ev.from.id, poseDur);
   }
   const fromPos = stageCenter(fromEl), toPos = stageCenter(toEl);
@@ -3766,10 +3900,10 @@ function playFxEvent(ev){
       const dist = fromPos && toPos ? Math.max(40, Math.min(130, Math.abs(toPos.x - fromPos.x) * 0.5)) : 56;
       fromUnit.animate(
         [{transform:'translateX(0)'},
-         {transform:`translateX(${dir*dist}px) scale(1.14)`, offset:.36},
-         {transform:`translateX(${dir*dist*0.94}px) scale(1.14) rotate(${dir*-7}deg)`, offset:.55},
+         {transform:`translateX(${dir*dist}px) scale(1.16)`, offset:.34},
+         {transform:`translateX(${dir*dist*0.94}px) scale(1.16) rotate(${dir*-7}deg)`, offset:.62},
          {transform:'translateX(0)'}],
-        {duration:640, easing:'ease-out'});
+        {duration:920, easing:'ease-out'});
     }
     setTimeout(()=>{
       if(ev.kind==='punch'){
@@ -4218,6 +4352,7 @@ function enterRoom(){
   $('roomCodeDisp').textContent = code;
   $('conn').textContent = '接続中…';
   connect().catch(()=>{ $('conn').textContent='接続できません'; $('conn').className='err'; });
+  startReconnectWatchdog();
   render();
 }
 
@@ -4225,8 +4360,19 @@ function enterRoom(){
 function enterTestRoom(name){
   myName = String(name||'').trim().slice(0,12);
   if(!myName){ $('homeStatus').textContent='名前を入力してください'; return false; }
-  code = TEST_ROOM_CODE; isHost = false; state = null; sessionLeft = false;
-  testHostBeats = 0; testPeerSmaller = false; testClaimExtended = false;
+  code = TEST_ROOM_CODE; sessionLeft = false;
+  testHostBeats = 0; testPeerSmaller = false; testClaimExtended = false; testClaimWaits = 0;
+  const saved = LS.get('spirecoop_session');
+  if(saved && saved.isHost && saved.snapshot && saved.code === TEST_ROOM_CODE && !saved.left
+     && saved.name === myName && saved.snapshot.phase && saved.snapshot.phase !== 'lobby'){
+    // プレイ中のホストが再読み込みした場合は、状態を引き継いでホストとして復帰する
+    isHost = true;
+    stateSeq = saved.seq || saved.snapshot.seq || 0;
+    remapHostSnapshot(saved.snapshot, myName);
+    lastFxBatchId = state.fxBatch ? state.fxBatch.id : null; // 過去の演出は再生しない
+  }else{
+    isHost = false; state = null;
+  }
   saveSession(); enterRoom();
   $('roomCodeDisp').textContent = 'テスト部屋';
   return true;
@@ -4324,15 +4470,8 @@ document.addEventListener('gesturestart', e=>e.preventDefault(), {passive:false}
   const applyRestore = ()=>{
     myName = s.name; code = s.code; sessionLeft = false;
     if(s.isHost && s.snapshot){
-      isHost = true; state = s.snapshot; stateSeq = s.seq || state.seq || 0;
-      state.hostId = uid;
-      const me = state.players.find(p=>p.name===myName);
-      if(me && me.id !== uid){
-        state.privData[uid] = state.privData[me.id] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
-        delete state.privData[me.id];
-        me.id = uid;
-      }
-      myPriv = state.privData[uid] || myPriv;
+      isHost = true; stateSeq = s.seq || (s.snapshot && s.snapshot.seq) || 0;
+      remapHostSnapshot(s.snapshot, myName);
     }else{ isHost = false; state = null; }
     saveSession(); enterRoom();
   };
@@ -4350,6 +4489,8 @@ document.addEventListener('gesturestart', e=>e.preventDefault(), {passive:false}
 window.__gameTest = {
   state: ()=> getPublicView(),
   soundInfo: ()=>Sound.info(),
+  soundWake: ()=>{ if(isTestMode) Sound.wake(); return Sound.info(); },
+  dropConnection: ()=>{ if(!isTestMode || !client) return false; try{ client.stream.destroy(); }catch(e){ try{ client.end(true); }catch(e2){} } return true; },
   fxInfo: ()=>({batchId:(getPublicView()?.fxBatch||{}).id||0, played:fxPlayedCount, fxEls:document.querySelectorAll('#fxLayer .fx-el, #fxLayer .fx-anim').length, presentationLocked:presentationLocked(), shownPhase:document.body.dataset.phase}),
   hand: ()=> [...(myPriv.hand||[])],
   winBattle: ()=>{
@@ -4505,14 +4646,8 @@ window.__gameTest = {
   }else if(__host){
     const __s = LS.get('spirecoop_session');
     if(__s && __s.isHost && __s.snapshot && __s.code === __code){
-      isHost = true; state = __s.snapshot; stateSeq = __s.seq || state.seq || 0; state.hostId = uid;
-      const me = state.players.find(p=>p.name===myName);
-      if(me && me.id !== uid){
-        state.privData[uid] = state.privData[me.id] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
-        delete state.privData[me.id];
-        me.id = uid;
-      }
-      myPriv = state.privData[uid] || myPriv;
+      isHost = true; stateSeq = __s.seq || (__s.snapshot && __s.snapshot.seq) || 0;
+      remapHostSnapshot(__s.snapshot, myName);
       saveSession(); enterRoom();
     }else{
       isHost = true; state = newState();
