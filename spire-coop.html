@@ -1989,19 +1989,84 @@ const Sound = (()=>{
   };
   const ACT_SHIFT = [0, 0, 2, 3];        // 幕ごとに移調（第2幕は明るく、第3幕は重く）
 
+  // iOS Safariは画面切替で state が 'interrupted' になり、resume()しても
+  // 実際は鳴らない（currentTimeが止まったまま）ことがある。その場合は
+  // AudioContext自体を作り直して接続を張り直すのが確実。
+  let recreates = 0, lastRecreateAt = 0, zombie = false, everRan = false;
+  let lastCtxTime = null, lastCtxCheckAt = 0;
+  function buildCtx(){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.ratio.value = 6;
+    comp.connect(ctx.destination);
+    master = ctx.createGain();
+    master.gain.value = 0.85 * LEVELS[levelIdx];
+    master.connect(comp);
+    bgmBus = ctx.createGain(); bgmBus.gain.value = 0.5; bgmBus.connect(master);
+    seBus = ctx.createGain(); seBus.gain.value = 0.9; seBus.connect(master);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = Math.random()*2 - 1;
+    started = true; zombie = false; lastCtxTime = null;
+    const mine = ctx;
+    if(ctx.addEventListener) ctx.addEventListener('statechange', ()=>{
+      if(ctx !== mine) return;
+      if(ctx.state === 'running'){ everRan = true; wake(); }
+      refreshBtn();
+    });
+    if(ctx.state === 'running') everRan = true;
+    stepIdx = 0; nextStepTime = ctx.currentTime + 0.06;
+    startScheduler();
+    return true;
+  }
+  function unlockBuffer(){
+    // iOSの音声アンロック定番: 無音バッファをタップのタイミングで再生する
+    if(!ctx) return;
+    try{
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      src.connect(ctx.destination); src.start(0);
+    }catch(e){}
+  }
+  function recreateCtx(){
+    const now = Date.now();
+    if(now - lastRecreateAt < 1500) return false; // 作り直しの連打防止
+    lastRecreateAt = now; recreates++;
+    const old = ctx;
+    ctx = null; master = null; bgmBus = null; seBus = null; noiseBuf = null;
+    if(old){ try{ const r = old.close(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
+    try{
+      if(!buildCtx()) return false;
+    }catch(e){ ctx = null; return false; }
+    unlockBuffer();
+    if(ctx.state !== 'running'){ try{ const r = ctx.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
+    refreshBtn();
+    return true;
+  }
   function wake(){
     if(!ctx) return;
-    // iOS Safariは画面切替で state が 'interrupted' になることがある（'suspended'だけ見ると再開しない）
+    // interrupted / closed / 時計が止まったままのゾンビ状態は resume では直らないので作り直す
+    if(ctx.state === 'interrupted' || ctx.state === 'closed' || zombie){ recreateCtx(); return; }
     if(ctx.state !== 'running'){
       try{ const r = ctx.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){}
+      // resumeのPromiseが解決しても鳴らない場合に備え、少し待って検証し、駄目なら作り直す
+      const mine = ctx, t0 = ctx.currentTime;
+      setTimeout(()=>{
+        if(ctx !== mine || LEVELS[levelIdx] === 0 || document.hidden) return;
+        if(ctx.state !== 'running' || ctx.currentTime <= t0 + 0.01) recreateCtx();
+      }, 600);
     }
     // 止まっていた間にスケジューラの時刻が過去へ大きくずれたら、次小節から鳴り直す
-    // （過去のステップを大量に予約すると無音・固まりの原因になる）
     if(nextStepTime < ctx.currentTime - 0.4){
       stepIdx = Math.floor(stepIdx / 8) * 8; // 小節頭へ
       nextStepTime = ctx.currentTime + 0.06;
     }
     // フェード途中で止まって無音のままにならないよう音量を戻す
+    if(master && Math.abs(master.gain.value - 0.85 * LEVELS[levelIdx]) > 0.02){
+      try{ master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = 0.85 * LEVELS[levelIdx]; }catch(e){}
+    }
     if(bgmBus && bgmBus.gain.value < 0.05){
       const t = ctx.currentTime;
       bgmBus.gain.cancelScheduledValues(t);
@@ -2009,31 +2074,35 @@ const Sound = (()=>{
       bgmBus.gain.linearRampToValueAtTime(0.5, t + 0.3);
     }
     startScheduler();
+    refreshBtn();
   }
   function ensure(){
     if(ctx){ wake(); return true; }
     try{
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if(!AC) return false;
-      ctx = new AC();
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -18; comp.ratio.value = 6;
-      comp.connect(ctx.destination);
-      master = ctx.createGain();
-      master.gain.value = 0.85 * LEVELS[levelIdx];
-      master.connect(comp);
-      bgmBus = ctx.createGain(); bgmBus.gain.value = 0.5; bgmBus.connect(master);
-      seBus = ctx.createGain(); seBus.gain.value = 0.9; seBus.connect(master);
-      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for(let i=0;i<d.length;i++) d[i] = Math.random()*2 - 1;
-      started = true;
-      if(ctx.addEventListener) ctx.addEventListener('statechange', ()=>{ if(ctx.state === 'running') wake(); });
+      if(!buildCtx()) return false;
+      unlockBuffer();
       if(ctx.state !== 'running'){ try{ const r = ctx.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
-      startScheduler();
+      refreshBtn();
       return true;
     }catch(e){ ctx = null; return false; }
   }
+  // 健康監視: running表示なのに時計が進まないゾンビ状態と、復帰後も止まったままの状態を検出する
+  setInterval(()=>{
+    if(!ctx || !started || LEVELS[levelIdx] === 0 || document.hidden) { lastCtxTime = null; return; }
+    const now = Date.now();
+    if(ctx.state === 'running'){
+      everRan = true;
+      if(lastCtxTime !== null && now - lastCtxCheckAt >= 900 && ctx.currentTime <= lastCtxTime + 0.01){
+        zombie = true; recreateCtx();
+      }
+      lastCtxTime = ctx.currentTime; lastCtxCheckAt = now;
+    }else{
+      lastCtxTime = null;
+      // 一度鳴っていたのに画面表示中も止まったままなら、タップを待たず作り直す
+      // （新しいContextは次のタップで確実に再開できる）
+      if(everRan) wake();
+    }
+  }, 1000);
 
   // ---- 基本シンセ ----
   function tone(o){
@@ -2094,6 +2163,7 @@ const Sound = (()=>{
   const PRIORITY = {victory:1, victoryBig:1, defeat:1, death:1};
   function play(name, arg){
     if(!started || !ctx || LEVELS[levelIdx] === 0 || !SE[name]) return false;
+    if(ctx.state !== 'running') wake();
     const now = performance.now();
     const minGap = (name==='hit' || name==='hurt' || name==='hitMagic') ? 70 : 45;
     if(lastSeAt[name] && now - lastSeAt[name] < minGap) return false;
@@ -2250,7 +2320,13 @@ const Sound = (()=>{
   // ---- 音量ボタン＆開始トリガ ----
   function refreshBtn(){
     const b = $('soundBtn');
-    if(b){ b.textContent = ICONS[levelIdx]; b.title = levelIdx===2 ? '音声オフ（タップでオン）' : levelIdx===1 ? '音量小（タップでオフ）' : '音声オン（タップで音量小）'; }
+    if(!b) return;
+    b.textContent = ICONS[levelIdx];
+    const stopped = levelIdx !== 2 && ctx && ctx.state !== 'running';
+    b.title = levelIdx===2 ? '音声オフ（タップでオン）'
+      : stopped ? '音声停止中（画面をタップで再開）'
+      : levelIdx===1 ? '音量小（タップでオフ）' : '音声オン（タップで音量小）';
+    b.style.opacity = stopped ? '0.55' : '';
   }
   function toggle(){
     levelIdx = (levelIdx + 1) % 3;
@@ -2265,7 +2341,7 @@ const Sound = (()=>{
     }
     if(LEVELS[levelIdx] > 0) setTimeout(()=>play('button'), 60);
   }
-  const wakeOnGesture = ()=>{ if(LEVELS[levelIdx] > 0) ensure(); };
+  const wakeOnGesture = ()=>{ if(LEVELS[levelIdx] > 0){ ensure(); unlockBuffer(); } };
   document.addEventListener('pointerdown', wakeOnGesture, {passive:true});
   document.addEventListener('touchend', wakeOnGesture, {passive:true});
   document.addEventListener('click', wakeOnGesture, {passive:true});
@@ -2274,17 +2350,16 @@ const Sound = (()=>{
     const b = e.target && e.target.closest ? e.target.closest('button') : null;
     if(b && b.id !== 'soundBtn' && !b.disabled) play('button');
   });
+  // 画面を離れる時に自分からsuspend()しないこと。iOS Safariではそれが
+  // 'interrupted' のままresume不能になる引き金になる。離れている間は
+  // OSが止めるので、戻った時にwake（必要なら作り直し）で復帰させる。
   document.addEventListener('visibilitychange', ()=>{
-    if(!ctx) return;
-    if(document.hidden){ try{ const r = ctx.suspend(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
-    else if(LEVELS[levelIdx] > 0){ wake(); setTimeout(wake, 120); setTimeout(wake, 500); }
+    if(document.hidden || !ctx || LEVELS[levelIdx] === 0) return;
+    wake(); setTimeout(wake, 150); setTimeout(wake, 700);
   });
   // iOS Safari: アプリ切替・画面ロック・電話着信などからの復帰
   ['pageshow','focus','online'].forEach(evName=>{
-    window.addEventListener(evName, ()=>{ if(LEVELS[levelIdx] > 0){ wake(); setTimeout(wake, 150); } });
-  });
-  window.addEventListener('pagehide', ()=>{
-    if(ctx && ctx.state === 'running'){ try{ const r = ctx.suspend(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
+    window.addEventListener(evName, ()=>{ if(ctx && LEVELS[levelIdx] > 0){ wake(); setTimeout(wake, 200); } });
   });
   const sb = $('soundBtn');
   if(sb) sb.addEventListener('click', toggle);
@@ -2292,8 +2367,13 @@ const Sound = (()=>{
 
   return {
     fx, sceneFor, observe, play, toggle, wake, ensure,
+    debugSuspend: ()=>{ if(ctx){ try{ const r = ctx.suspend(); if(r && r.catch) r.catch(()=>{}); }catch(e){} } },
+    debugClose: ()=>{ if(ctx){ try{ const r = ctx.close(); if(r && r.catch) r.catch(()=>{}); }catch(e){} } },
     info: ()=>({started, ctxState: ctx ? ctx.state : 'none', level: levelIdx, muted: LEVELS[levelIdx]===0,
-                scene, act: sceneAct, seCounts: {...seCounts}, nextStepIn: ctx ? Math.round((nextStepTime - ctx.currentTime)*1000) : null, bgmGain: bgmBus ? Math.round(bgmBus.gain.value*100)/100 : null})
+                scene, act: sceneAct, seCounts: {...seCounts}, recreates, zombie,
+                ctxTime: ctx ? Math.round(ctx.currentTime*100)/100 : null,
+                masterGain: master ? Math.round(master.gain.value*100)/100 : null,
+                nextStepIn: ctx ? Math.round((nextStepTime - ctx.currentTime)*1000) : null, bgmGain: bgmBus ? Math.round(bgmBus.gain.value*100)/100 : null})
   };
 })();
 
@@ -2458,25 +2538,29 @@ function publicState(){
   };
 }
 
+// 同名再参加・復帰でプレイヤーIDが変わった時、状態内の全参照を新しいIDへ付け替える。
+// ここが漏れると手札は届くのにアクションが「知らないID」で無視される。
+function remapPlayerId(player, newId){
+  const oldId = player.id;
+  if(!oldId || oldId === newId) { player.id = newId; return; }
+  state.privData[newId] = state.privData[oldId] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+  delete state.privData[oldId];
+  if(state.actReward && state.actReward.choices && state.actReward.choices[oldId]){
+    state.actReward.choices[newId] = state.actReward.choices[oldId];
+    delete state.actReward.choices[oldId];
+  }
+  if(state.battle) state.battle.enemies.forEach(en=>{ if(en.intent && en.intent.targetId===oldId) en.intent.targetId=newId; });
+  if(state.shop && state.shop.cards) state.shop.cards.forEach(c=>{
+    ['offers','prices'].forEach(k=>{ if(c[k] && c[k][oldId]!==undefined){ c[k][newId]=c[k][oldId]; delete c[k][oldId]; } });
+    if(Array.isArray(c.soldBy)) c.soldBy = c.soldBy.map(x=>x===oldId?newId:x);
+  });
+  player.id = newId;
+}
 function remapHostSnapshot(snap, name){
   state = snap;
   state.hostId = uid;
   const me = state.players.find(p=>p.name===name);
-  if(me && me.id !== uid){
-    const oldId = me.id;
-    state.privData[uid] = state.privData[oldId] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
-    delete state.privData[oldId];
-    if(state.actReward && state.actReward.choices && state.actReward.choices[oldId]){
-      state.actReward.choices[uid] = state.actReward.choices[oldId];
-      delete state.actReward.choices[oldId];
-    }
-    if(state.battle) state.battle.enemies.forEach(en=>{ if(en.intent && en.intent.targetId===oldId) en.intent.targetId=uid; });
-    if(state.shop && state.shop.cards) state.shop.cards.forEach(c=>{
-      ['offers','prices'].forEach(k=>{ if(c[k] && c[k][oldId]!==undefined){ c[k][uid]=c[k][oldId]; delete c[k][oldId]; } });
-      if(Array.isArray(c.soldBy)) c.soldBy = c.soldBy.map(x=>x===oldId?uid:x);
-    });
-    me.id = uid;
-  }
+  if(me) remapPlayerId(me, uid);
   const pr = state.privData[uid] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
   myPriv = {hand:pr.hand||[], drawCount:(pr.draw||[]).length, discCount:(pr.disc||[]).length,
             rewardChoices:pr.rewardChoices||[], deck:pr.deck||[]};
@@ -3022,16 +3106,8 @@ function applyAct(a){
     if(!name) return;
     const ex = state.players.find(p=>p.name === name);
     if(ex){
-      if(ex.id !== a.from){
-        state.privData[a.from] = state.privData[ex.id] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
-        delete state.privData[ex.id];
-        if(state.actReward && state.actReward.choices[ex.id]){
-          state.actReward.choices[a.from] = state.actReward.choices[ex.id];
-          delete state.actReward.choices[ex.id];
-        }
-        if(state.battle) state.battle.enemies.forEach(en=>{ if(en.intent && en.intent.targetId===ex.id) en.intent.targetId=a.from; });
-        ex.id = a.from;
-      }
+      // 別ブラウザ・保存消去などで新しいIDになっていても、同名なら元のプレイヤーを引き継ぐ
+      remapPlayerId(ex, a.from);
       ex.pub = a.pub || ex.pub;
       logMsg(`${name}さんが復帰しました`);
     }else if(state.phase === 'lobby' && state.players.length < 4){
@@ -4490,6 +4566,8 @@ window.__gameTest = {
   state: ()=> getPublicView(),
   soundInfo: ()=>Sound.info(),
   soundWake: ()=>{ if(isTestMode) Sound.wake(); return Sound.info(); },
+  soundSuspend: ()=>{ if(isTestMode) Sound.debugSuspend(); return Sound.info(); },
+  soundClose: ()=>{ if(isTestMode) Sound.debugClose(); return Sound.info(); },
   dropConnection: ()=>{ if(!isTestMode || !client) return false; try{ client.stream.destroy(); }catch(e){ try{ client.end(true); }catch(e2){} } return true; },
   fxInfo: ()=>({batchId:(getPublicView()?.fxBatch||{}).id||0, played:fxPlayedCount, fxEls:document.querySelectorAll('#fxLayer .fx-el, #fxLayer .fx-anim').length, presentationLocked:presentationLocked(), shownPhase:document.body.dataset.phase}),
   hand: ()=> [...(myPriv.hand||[])],
