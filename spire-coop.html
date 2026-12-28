@@ -431,6 +431,61 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
 
 .sprite[class*="_attack"]{height:80%}
 
+
+/* ===== ターン表示 & エネルギー表示（実機テスト改善） ===== */
+#turnStatus{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;border-radius:12px;
+  background:linear-gradient(90deg,#fff4e6,#fff9db);border:1.5px solid #ffd8a8;font-size:12px;font-weight:800;color:#7a4a00}
+#turnStatus.mine{background:linear-gradient(90deg,#e6fcf5,#d3f9d8);border-color:#63e6be;color:#087f5b}
+#turnStatus.waiting{background:#f1f3f5;border-color:#ced4da;color:#495057}
+#turnStatus .ts-main{font-size:13px}
+#turnStatus .ts-chip{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.85);border:1.5px solid #e9ecef;
+  border-radius:999px;padding:1px 8px;font-size:11px;color:#343a40}
+#turnStatus .ts-chip.acting{border-color:#fab005;box-shadow:0 0 0 2px rgba(250,176,5,.35)}
+#turnStatus .ts-chip.done{opacity:.65}
+#turnStatus .ts-chip .ally-dot{width:8px;height:8px}
+/* 行動中/終了済みのキャラ表示 */
+.fighter.acting .fighter-avatar{filter:drop-shadow(0 0 10px rgba(255,212,59,.95)) drop-shadow(0 5px 4px rgba(20,20,50,.35))}
+.fighter.acting .fighter-info{border-color:#fab005;box-shadow:0 0 0 2.5px rgba(250,176,5,.55),0 2px 6px rgba(20,20,50,.25)}
+.fighter.me.acting .fighter-info{animation:meTurnPulse 1.1s ease-in-out infinite alternate}
+@keyframes meTurnPulse{from{box-shadow:0 0 0 2.5px rgba(32,201,151,.45)}to{box-shadow:0 0 0 5px rgba(32,201,151,.75)}}
+.fighter.turn-done{opacity:.62}
+.fighter.turn-done .fighter-avatar{filter:grayscale(.55) brightness(.92)}
+.turn-state-badge{position:relative;z-index:5;white-space:nowrap;margin-bottom:2px;
+  font-size:10.5px;font-weight:900;border-radius:999px;padding:1px 10px;box-shadow:0 2px 5px rgba(20,20,50,.3)}
+.turn-state-badge.acting{background:#ffd43b;color:#7a4a00;border:1.5px solid #f59f00}
+.turn-state-badge.done{background:#e9ecef;color:#495057;border:1.5px solid #adb5bd}
+.fighter.me .turn-state-badge.acting{background:#20c997;color:#fff;border-color:#0ca678}
+/* エネルギー: ⚡残り/上限 + ピップ */
+.eng-orb{width:auto;min-width:58px;height:42px;border-radius:999px;padding:0 10px;font-size:17px;letter-spacing:.02em}
+.eng-orb .eng-max{font-size:12px;opacity:.85;font-weight:800}
+.eng-pips{display:flex;gap:3px;margin-top:2px}
+.eng-pip{width:13px;height:13px;border-radius:50%;border:2px solid #f59f00;background:#fff3bf}
+.eng-pip.on{background:radial-gradient(circle at 35% 35%,#ffe066,#f59f00)}
+.eng-pip.extra{border-color:#e64980;background:radial-gradient(circle at 35% 35%,#ffa8c5,#e64980)}
+.eng-label{font-size:10px;font-weight:800;color:#e67700;line-height:1}
+/* カードコストを大きく・不足時は赤 */
+.gcard-cost{width:30px;height:30px;font-size:15px;top:-8px;left:-8px;border-width:2.5px}
+.gcard-cost::before{content:'⚡';font-size:10px;margin-right:-1px}
+.gcard.unplayable{opacity:.48;filter:grayscale(.55)}
+.gcard.unplayable .gcard-cost{background:#e03131}
+.gcard.playable{box-shadow:0 4px 10px rgba(60,70,110,.10),0 0 0 1.5px rgba(250,176,5,.35)}
+#battleStage[data-allies="2"] .ally-card .fighter-avatar{height:92px}
+#battleStage[data-allies="3"] .ally-card .fighter-avatar,#battleStage[data-allies="4"] .ally-card .fighter-avatar{height:92px}
+#battleStage[data-enemies="2"] .enemy-card .fighter-avatar{height:118px}
+@media(max-width:600px){
+  .ally-card .fighter-avatar{height:146px}
+  #battleStage[data-allies="2"] .ally-card .fighter-avatar{height:66px}
+  #battleStage[data-allies="3"] .ally-card .fighter-avatar,#battleStage[data-allies="4"] .ally-card .fighter-avatar{height:56px}
+  #battleStage[data-enemies="2"] .enemy-card .fighter-avatar{height:76px}
+  #turnStatus{font-size:11px;padding:4px 6px;gap:4px}
+  #turnStatus .ts-main{font-size:12px}
+  #turnStatus .ts-chip{font-size:10px;padding:0 6px}
+  .eng-orb{min-width:50px;height:36px;font-size:15px;padding:0 8px}
+  .eng-pip{width:11px;height:11px}
+  .gcard-cost{width:26px;height:26px;font-size:13px}
+  .turn-state-badge{font-size:9px;padding:0 7px}
+}
+
 /* ===== スタート画面（戦闘素材のタイトル絵） ===== */
 #home{max-width:580px;padding:0;overflow:hidden;margin-top:12px}
 .home-hero{position:relative;height:252px;overflow:hidden;background:#1d2b1a}
@@ -587,6 +642,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
               <span id="battleTitle">⚔️ 戦闘中</span>
               <span id="turnBadge" class="pill">ターン 1</span>
             </div>
+            <div id="turnStatus"></div>
             <div id="battleStage">
               <div id="stageBg"></div>
               <div class="stage-side allies-side" id="alliesRow"></div>
@@ -598,8 +654,12 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
             <div id="targetHint"></div>
             <div id="actionBar">
               <div style="display:flex;align-items:center;gap:8px">
-                <div class="eng-orb" id="myEngOrb">3</div>
+                <div>
+                  <div class="eng-orb" id="myEngOrb">⚡3<span class="eng-max">/3</span></div>
+                  <div class="eng-pips" id="myEngPips"></div>
+                </div>
                 <div style="font-size:11.5px;line-height:1.3">
+                  <div class="eng-label">エネルギー（カード使用で消費）</div>
                   <div><b id="myHpTxt">HP -/-</b> <span class="badge b-blk" id="myBlkTxt">🛡️ 0</span></div>
                   <div style="color:#6c757d">山札 <b id="myDrawCnt">0</b> / 捨札 <b id="myDiscCnt">0</b></div>
                 </div>
@@ -2142,7 +2202,7 @@ function renderAllyCardHtml(p, isMe, targetable){
     <div class="ally-stats">
       <span>HP ${p.hp}/${p.maxHp}</span>
       <span class="badge b-blk">🛡️${p.block}</span>
-      <span class="badge b-eng">⚡${p.energy}</span>
+      <span class="badge b-eng">⚡${p.energy}/${p.maxEnergy}</span>
       ${p.str?`<span class="badge b-str">💪${p.str}</span>`:''}
       <span>🃏${p.handCount}</span>
       <span>📚${p.deckCount}</span>
@@ -2154,6 +2214,7 @@ function renderCardHtml(cs, opts={}){
   const cls = ['gcard', 't-'+cs.type];
   if(opts.selected) cls.push('selected');
   if(opts.unplayable) cls.push('unplayable');
+  if(opts.playable) cls.push('playable');
   return `<div class="${cls.join(' ')}" ${opts.attr||''}>
     <div class="gcard-cost">${cs.cost}</div>
     <div>
@@ -2470,42 +2531,72 @@ function render(){
     $('alliesRow').innerHTML = s.players.map(p=>{
       const pct = Math.max(0, Math.min(100, (p.hp/Math.max(1,p.maxHp))*100));
       const tgt = allyTgt && !p.down;
-      return `<div class="fighter ally-card ${p.id===uid?'me':''} ${p.down?'down':''} ${tgt?'targetable':''}" data-pid="${p.id}">
+      const acting = !p.down && !p.ended;
+      return `<div class="fighter ally-card ${p.id===uid?'me':''} ${p.down?'down':''} ${acting?'acting':''} ${p.ended&&!p.down?'turn-done':''} ${tgt?'targetable':''}" data-pid="${p.id}">
         <div class="fighter-avatar">${allySpriteHtml(p)}</div>
+        ${p.down?'<div class="turn-state-badge done">💤 戦闘不能</div>':acting?`<div class="turn-state-badge acting">${p.id===uid?'🎯 あなたのターン':'▶ 行動中'}</div>`:'<div class="turn-state-badge done">✓ 行動終了</div>'}
         <div class="fighter-info" style="border-color:${p.color}">
-          <div class="fighter-name"><span class="ally-dot" style="background:${p.color};display:inline-block"></span> ${esc(p.name)}${p.id===uid?'(自)':''} ${p.ended&&!p.down?'<span class="badge b-done">済</span>':''}</div>
+          <div class="fighter-name"><span class="ally-dot" style="background:${p.color};display:inline-block"></span> ${esc(p.name)}${p.id===uid?'(自)':''}</div>
           <div class="hp-bar"><div class="hp-fill" style="width:${pct}%"></div></div>
-          <div class="fighter-stats"><span>HP ${p.hp}/${p.maxHp}</span><span class="badge b-blk">🛡️${p.block}</span><span class="badge b-eng">⚡${p.energy}</span>${p.str?`<span class="badge b-str">💪${p.str}</span>`:''}<span>🃏${p.handCount}</span></div>
+          <div class="fighter-stats"><span>HP ${p.hp}/${p.maxHp}</span><span class="badge b-blk">🛡️${p.block}</span><span class="badge b-eng">⚡${p.energy}/${p.maxEnergy}</span>${p.str?`<span class="badge b-str">💪${p.str}</span>`:''}<span>🃏${p.handCount}</span></div>
         </div>
       </div>`;
     }).join('');
 
+    // ターン状況バー（全員同時行動：誰がまだ行動できるかを表示）
+    {
+      const actingPs = s.players.filter(p=>!p.down && !p.ended);
+      const waitingNames = actingPs.filter(p=>p.id!==uid).map(p=>esc(p.name)).join('・');
+      let main, cls='';
+      if(me && me.down){ main='💤 あなたは戦闘不能（戦闘終了後に復活）'; cls='waiting'; }
+      else if(me && !me.ended){ main=`🎯 あなたのターンです（全員同時行動・残り⚡${me.energy}/${me.maxEnergy}）`; cls='mine'; }
+      else if(actingPs.length){ main=`✓ あなたは行動終了 — ${waitingNames}さんの行動待ち`; cls='waiting'; }
+      else { main='敵のターン…'; cls='waiting'; }
+      const chips = s.players.map(p=>{
+        const st = p.down ? '💤戦闘不能' : p.ended ? '✓終了' : '▶行動中';
+        const c = (!p.down && !p.ended) ? 'acting' : 'done';
+        return `<span class="ts-chip ${c}"><span class="ally-dot" style="background:${p.color}"></span>${esc(p.name)}${p.id===uid?'(自)':''} ${st} ⚡${p.energy}/${p.maxEnergy}</span>`;
+      }).join('');
+      const ts = $('turnStatus');
+      ts.className = cls;
+      ts.innerHTML = `<span class="ts-main">${main}</span>${s.players.length>1?chips:''}`;
+    }
+
     // ターゲットヒント
     if(selCs){
-      if(selCs.target==='enemy') $('targetHint').textContent = `「${selCs.name}」を使う敵をタップしてください`;
-      else if(selCs.target==='ally') $('targetHint').textContent = `「${selCs.name}」を使う味方をタップしてください`;
-      else $('targetHint').textContent = `「${selCs.name}」をもう一度タップで発動！`;
+      if(selCs.target==='enemy') $('targetHint').textContent = `「${selCs.name}」（⚡${selCs.cost}消費）を使う敵をタップしてください`;
+      else if(selCs.target==='ally') $('targetHint').textContent = `「${selCs.name}」（⚡${selCs.cost}消費）を使う味方をタップしてください`;
+      else $('targetHint').textContent = `「${selCs.name}」（⚡${selCs.cost}消費）をもう一度タップで発動！`;
     }else{
-      $('targetHint').textContent = me && me.down ? '倒れています（戦闘終了後に復活）' : me && me.ended ? '他のメンバーのターン終了を待っています…' : '';
+      $('targetHint').textContent = me && me.down ? '倒れています（戦闘終了後に復活）'
+        : me && me.ended ? '他のメンバーの行動終了を待っています…'
+        : me ? `カードを選んで使おう（残りエネルギー ⚡${me.energy}/${me.maxEnergy}）` : '';
     }
     $('cancelSelBtn').classList.toggle('hidden', !selCs);
 
     // 自分ステータス
     if(me){
-      $('myEngOrb').textContent = me.energy;
+      $('myEngOrb').innerHTML = `⚡${me.energy}<span class="eng-max">/${me.maxEnergy}</span>`;
+      {
+        const total = Math.max(me.maxEnergy, me.energy);
+        let pips='';
+        for(let i=0;i<total;i++) pips += `<span class="eng-pip ${i<me.energy?(i>=me.maxEnergy?'extra':'on'):''}"></span>`;
+        $('myEngPips').innerHTML = pips;
+      }
       $('myHpTxt').textContent = `HP ${me.hp}/${me.maxHp}`;
       $('myBlkTxt').textContent = `🛡️ ${me.block}`;
       $('myDrawCnt').textContent = myPriv.drawCount;
       $('myDiscCnt').textContent = myPriv.discCount;
       $('endTurnBtn').disabled = me.down || me.ended;
+      $('endTurnBtn').textContent = me.down ? '💤 戦闘不能' : me.ended ? '✓ 行動終了済み' : 'ターン終了';
     }
 
     // 手札
     $('handRow').innerHTML = myPriv.hand.map((ci, idx)=>{
       const cs = cardStats(ci.id, ci.up);
       const unp = !me || me.down || me.ended || me.energy < cs.cost;
-      const reason = !me ? '' : me.down ? '戦闘不能' : me.ended ? '終了済' : me.energy < cs.cost ? 'エネ不足' : '';
-      return renderCardHtml(cs, {selected:idx===selectedCardIdx, unplayable:unp, reason, hasSup, attr:`data-hidx="${idx}"`});
+      const reason = !me ? '' : me.down ? '戦闘不能' : me.ended ? '行動終了済み' : me.energy < cs.cost ? `⚡不足（必要${cs.cost}・残り${me.energy}）` : '';
+      return renderCardHtml(cs, {selected:idx===selectedCardIdx, unplayable:unp, playable:!unp, reason, hasSup, attr:`data-hidx="${idx}"`});
     }).join('');
 
     // クリックイベント
