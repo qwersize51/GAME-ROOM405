@@ -348,6 +348,121 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
   #debugBox pre{max-height:64px}
   #backLink{font-size:10.5px;padding:4px 9px;left:6px;bottom:6px}
 }
+
+/* ===== 戦闘レイアウト修正（名札は足元・スプライト大型化・中央を空ける） ===== */
+#battleStage{height:332px}
+.stage-side{width:39%;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px 4px;padding:6px 8px}
+.allies-side{align-items:center}
+.enemies-side{align-items:center}
+.fighter{position:relative;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;width:100%}
+.fighter.enemy-card{flex-direction:column;text-align:center}
+.fighter-avatar{display:flex;justify-content:center;align-items:flex-end;width:auto}
+.ally-card .fighter-avatar{width:auto;height:206px}
+.enemy-card .fighter-avatar{width:auto;height:214px}
+.enemy-card .fighter-avatar:has(.enemy-big){width:auto;height:232px}
+#battleStage[data-allies="2"] .ally-card .fighter-avatar{height:118px}
+#battleStage[data-allies="3"] .ally-card .fighter-avatar,#battleStage[data-allies="4"] .ally-card .fighter-avatar{height:92px}
+#battleStage[data-allies="3"] .fighter.ally-card,#battleStage[data-allies="4"] .fighter.ally-card{width:49%}
+#battleStage[data-enemies="2"] .enemy-card .fighter-avatar{height:118px}
+#battleStage[data-enemies="3"] .enemy-card .fighter-avatar{height:86px}
+#battleStage[data-enemies="3"] .fighter.enemy-card{width:49%}
+.sprite{height:100%;margin:0;flex:none}
+.fighter-info{position:relative;z-index:3;min-width:0;width:148px;max-width:96%;padding:2px 7px 3px;border-width:1.5px;border-radius:9px;background:rgba(255,255,255,.94);box-shadow:0 2px 6px rgba(20,20,50,.25)}
+.fighter-name{font-size:11px;line-height:1.25;text-align:center}
+.fighter .hp-bar{height:5px;margin:1px 0}
+.fighter-stats{font-size:9.5px;line-height:1.3;justify-content:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.enemies-side .fighter-stats{justify-content:center}
+.fighter .badge{font-size:9px;padding:0 4px}
+.fighter .enemy-intent{position:absolute;top:-4px;left:50%;transform:translateX(-50%);z-index:4;margin:0;padding:1px 9px;font-size:10.5px;white-space:nowrap;background:rgba(255,244,230,.96);box-shadow:0 2px 5px rgba(20,20,50,.3)}
+.fighter .enemy-intent.def{background:rgba(231,245,255,.96)}
+.fighter .enemy-intent.buf{background:rgba(248,240,252,.96)}
+.stage-vs{font-size:13px;color:rgba(255,255,255,.35);text-shadow:0 1px 4px rgba(0,0,0,.5)}
+/* 洞窟など暗い背景でもキャラが沈まないよう足元に光の楕円 */
+.fighter-avatar::after{content:'';position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:72%;height:14px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.38),transparent 70%);z-index:-1}
+.fighter-avatar{position:relative}
+@media(max-width:600px){
+  #battleStage{height:230px}
+  .stage-side{width:46%;padding:4px 3px;gap:3px 2px}
+  .ally-card .fighter-avatar{height:148px}
+  .enemy-card .fighter-avatar{height:152px}
+  .enemy-card .fighter-avatar:has(.enemy-big){height:164px}
+  #battleStage[data-allies="2"] .ally-card .fighter-avatar{height:80px}
+  #battleStage[data-allies="3"] .ally-card .fighter-avatar,#battleStage[data-allies="4"] .ally-card .fighter-avatar{height:62px}
+  #battleStage[data-enemies="2"] .enemy-card .fighter-avatar{height:80px}
+  #battleStage[data-enemies="3"] .enemy-card .fighter-avatar{height:58px}
+  .fighter-info{width:116px;padding:1px 5px 2px;border-radius:8px}
+  #battleStage[data-allies="3"] .fighter-info,#battleStage[data-allies="4"] .fighter-info,
+  #battleStage[data-enemies="3"] .fighter-info{width:78px;padding:1px 3px 2px}
+  .fighter-name{font-size:9.5px}
+  .fighter-stats{font-size:8.5px;gap:2px}
+  .fighter .badge{font-size:8px;padding:0 3px}
+  .fighter .enemy-intent{font-size:9px;padding:0 6px;top:-3px}
+  #fxBanner{font-size:11.5px;top:5px;padding:3px 12px}
+}
+
+/* コマ送り化（フレーム間補間でキャラが割れて見える問題の修正） */
+.sprite,.fx-anim{animation-timing-function:steps(1,end)}
+.fighter{flex:none}
+.fighter-avatar{z-index:0}
+.fighter-avatar::after{bottom:1px;z-index:0}
+.sprite{position:relative;z-index:1}
+.ally-card .fighter-avatar{height:238px}
+.enemy-card .fighter-avatar{height:246px}
+.enemy-card .fighter-avatar:has(.enemy-big){height:254px}
+#battleStage[data-allies="3"] .ally-card .fighter-avatar,#battleStage[data-allies="4"] .ally-card .fighter-avatar{height:104px}
+#battleStage[data-enemies="3"] .enemy-card .fighter-avatar{height:98px}
+#battleStage[data-scene="cave"] .stage-bg-img{filter:brightness(1.45) saturate(1.15)}
+#battleStage[data-scene="tower"] .stage-bg-img{filter:brightness(1.18)}
+@media(max-width:600px){
+  .ally-card .fighter-avatar{height:168px}
+  .enemy-card .fighter-avatar{height:172px}
+  .enemy-card .fighter-avatar:has(.enemy-big){height:182px}
+  #battleStage[data-allies="2"] .ally-card .fighter-avatar{height:76px}
+  #battleStage[data-enemies="2"] .enemy-card .fighter-avatar{height:76px}
+  #battleStage[data-allies="3"] .ally-card .fighter-avatar,#battleStage[data-allies="4"] .ally-card .fighter-avatar{height:68px}
+  #battleStage[data-enemies="3"] .enemy-card .fighter-avatar{height:64px}
+  #battleStage[data-allies="3"] .fighter-info,#battleStage[data-allies="4"] .fighter-info,
+  #battleStage[data-enemies="3"] .fighter-info{width:82px}
+  #battleStage[data-allies="3"] .fighter-name,#battleStage[data-allies="4"] .fighter-name,
+  #battleStage[data-enemies="3"] .fighter-name{font-size:8.5px;letter-spacing:-.04em}
+  #battleStage[data-allies="3"] .ally-dot,#battleStage[data-allies="4"] .ally-dot{display:none}
+  #battleStage[data-enemies="3"] .enemy-intent{font-size:8px;padding:0 4px;max-width:84px;overflow:hidden;text-overflow:ellipsis}
+}
+
+.sprite[class*="_attack"]{height:80%}
+
+/* ===== スタート画面（戦闘素材のタイトル絵） ===== */
+#home{max-width:580px;padding:0;overflow:hidden;margin-top:12px}
+.home-hero{position:relative;height:252px;overflow:hidden;background:#1d2b1a}
+.home-hero .stage-bg-img{position:absolute;inset:0;filter:saturate(1.12)}
+.home-hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,20,48,.42),transparent 42%,transparent 68%,rgba(16,20,48,.38));pointer-events:none}
+.hero-title{position:absolute;top:14px;left:0;right:0;z-index:3;text-align:center;color:#fff;
+  font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.15;
+  text-shadow:0 2px 0 #7a2e12,0 4px 14px rgba(0,0,0,.65),2px 0 0 rgba(122,46,18,.7),-2px 0 0 rgba(122,46,18,.7)}
+.hero-sub{position:absolute;top:96px;left:0;right:0;z-index:3;text-align:center}
+.hero-sub span{display:inline-block;background:rgba(24,28,64,.72);color:#ffe9a8;font-size:11.5px;font-weight:800;
+  border:1.5px solid rgba(255,233,168,.65);border-radius:999px;padding:3px 14px;letter-spacing:.08em}
+.hero-spr{position:absolute;bottom:6px;z-index:2;background-repeat:no-repeat;
+  background-size:calc(var(--n)*100%) 100%;image-rendering:pixelated;
+  animation-timing-function:steps(1,end);filter:brightness(1.12) saturate(1.15) drop-shadow(0 6px 5px rgba(0,0,0,.45))}
+.hero-spr.flip{transform:scaleX(-1)}
+.hero-wiz1{left:5%;height:74%}
+.hero-wiz2{left:23%;height:58%;bottom:4px}
+.hero-mon1{right:23%;height:54%;bottom:4px}
+.hero-mon2{right:5%;height:64%}
+.hero-vs{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);z-index:3;color:#fff;font-weight:900;
+  font-size:17px;letter-spacing:.14em;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.home-form{padding:14px 20px 16px}
+.home-form h2{margin:0 0 2px;font-size:16px;color:#4c6ef5}
+#createBtn{font-size:17px;padding:13px;border-radius:14px}
+@media(max-width:600px){
+  #home{margin-top:8px}
+  .home-hero{height:204px}
+  .hero-title{font-size:27px;top:11px}
+  .hero-sub{top:78px}
+  .hero-sub span{font-size:10.5px;padding:2px 10px}
+  .home-form{padding:12px 16px 14px}
+}
 </style>
 </head>
 <body>
@@ -360,7 +475,18 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
 <main>
   <!-- トップ画面 -->
   <section id="home" class="panel">
-    <h2 style="margin:0 0 8px;font-size:17px;color:#4c6ef5">塔に入る</h2>
+    <div class="home-hero" aria-hidden="true">
+      <div class="stage-bg-img bgimg-forest"></div>
+      <div class="hero-title">星屑の塔のぼり</div>
+      <div class="hero-sub"><span>1〜4人オンライン協力ローグライク・デッキ構築</span></div>
+      <div class="hero-spr spr-ally_idle hero-wiz1"></div>
+      <div class="hero-spr spr-ally_idle hero-wiz2" style="filter:hue-rotate(140deg) brightness(1.12) saturate(1.15) drop-shadow(0 6px 5px rgba(0,0,0,.45))"></div>
+      <div class="hero-vs">VS</div>
+      <div class="hero-spr spr-mon_mushroom_idle hero-mon1 flip"></div>
+      <div class="hero-spr spr-mon_goblin_idle hero-mon2 flip"></div>
+    </div>
+    <div class="home-form">
+    <h2>塔に入る</h2>
     <label>あなたの名前（部屋の中で重複しない名前）</label>
     <input id="nameIn" maxlength="12" placeholder="例: あかり" autocomplete="off">
     <button id="createBtn" class="primary">部屋を作る</button>
@@ -375,6 +501,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
     </div>
     <div id="homeStatus"></div>
     <p class="note">ログイン不要。手札の中身は暗号化されて本人にだけ届きます。2〜4人推奨（動作確認のため1人でも開始できます）。</p>
+    </div>
   </section>
 
   <!-- ゲーム画面 -->
@@ -846,12 +973,12 @@ const ENEMY_SPRITE = {
 };
 const ALLY_HUES=[0,140,215,295];
 function allySpriteHtml(idx){
-  return `<div class="sprite spr-ally_idle" data-sprbase="ally" data-hue="${ALLY_HUES[idx%4]}" style="filter:hue-rotate(${ALLY_HUES[idx%4]}deg) drop-shadow(0 5px 4px rgba(20,20,50,.4))"></div>`;
+  return `<div class="sprite spr-ally_idle" data-sprbase="ally" data-hue="${ALLY_HUES[idx%4]}" style="filter:hue-rotate(${ALLY_HUES[idx%4]}deg) brightness(1.12) saturate(1.15) drop-shadow(0 5px 4px rgba(20,20,50,.4))"></div>`;
 }
 function enemySpriteHtml(key){
   const d=ENEMY_SPRITE[key]||{base:'mon_goblin',hue:0};
   const big=(key==='pebble_go'||key==='twilight_owl'||key==='crystal_bear'||key==='comet_dragon')?' enemy-big':'';
-  return `<div class="sprite flip spr-${d.base}_idle${big}" data-sprbase="${d.base}" data-hue="${d.hue}" style="filter:hue-rotate(${d.hue}deg) ${d.base==='boss'?'brightness(1.65) saturate(1.3)':''} drop-shadow(0 5px 4px rgba(20,20,50,.4))"></div>`;
+  return `<div class="sprite flip spr-${d.base}_idle${big}" data-sprbase="${d.base}" data-hue="${d.hue}" style="filter:hue-rotate(${d.hue}deg) ${d.base==='boss'?'brightness(1.65) saturate(1.3)':'brightness(1.18) saturate(1.2)'} drop-shadow(0 5px 4px rgba(20,20,50,.4))"></div>`;
 }
 function setSpriteAnim(avatarEl, anim, dur=620){
   const sp=avatarEl && avatarEl.querySelector('.sprite');
@@ -2041,7 +2168,7 @@ function spawnFxAnim(name,pos,size=200,dur=650,hue=0){
   d.style.left=pos.x+'px'; d.style.top=pos.y+'px';
   d.style.height=size+'px'; d.style.width=(size*meta.w/meta.h)+'px';
   if(hue) d.style.filter=`hue-rotate(${hue}deg) saturate(1.4)`;
-  d.style.animation=`spr${meta.n} ${dur}ms linear forwards`;
+  d.style.animation=`spr${meta.n} ${dur}ms steps(1,end) forwards`;
   layer.appendChild(d);
   setTimeout(()=>d.remove(),dur+60);
   return d;
@@ -2080,13 +2207,13 @@ function playFxEvent(ev){
   const fromPos = stageCenter(fromEl), toPos = stageCenter(toEl);
   const stage = $('battleStage');
   const stageH = stage ? stage.getBoundingClientRect().height : 300;
-  const big = Math.round(stageH*0.92), mid = Math.round(stageH*0.68);
+  const big = Math.round(Math.min(132, stageH*0.42)), mid = Math.round(Math.min(94, stageH*0.31)), small = Math.round(Math.min(64, stageH*0.21));
   const numCls = ev.kind==='heal' ? 'heal' : ev.kind==='guard' ? 'guard'
     : ev.kind==='buff' ? 'buff' : ev.kind==='debuff' ? 'debuff' : '';
   const showNum = (delay)=>{
     if(!ev.text || !toPos) return;
     setTimeout(()=>{
-      const n = spawnFx('fx-num ' + numCls, esc(ev.text), {x:toPos.x, y:toPos.y - 40});
+      const n = spawnFx('fx-num ' + numCls, esc(ev.text), {x:toPos.x, y:Math.max(28, toPos.y - Math.round(stageH*0.16))});
       if(n){
         n.animate(
           [{opacity:0, transform:'translate(-50%,-50%) scale(.6)'},
@@ -2130,11 +2257,11 @@ function playFxEvent(ev){
     setTimeout(()=>{
       if(ev.kind==='punch'){
         spawnFxAnim('punch', toPos, big, 700);
-        stageFlash('rgba(255,180,80,.4)',240); stageShake(8);
+        stageFlash('rgba(255,180,80,.18)',200); stageShake(8);
       }else{
         spawnFxAnim(ev.kind==='enemySlash' ? 'enemySlash' : 'slash', toPos, big, 620);
-        spawnFxAnim('spark', toPos, mid, 560);
-        if(ev.kind==='fireSlash'){ spawnFxAnim('fire', toPos, big, 800); stageFlash('rgba(255,120,40,.35)',280); }
+        spawnFxAnim('spark', toPos, small, 520);
+        if(ev.kind==='fireSlash'){ spawnFxAnim('fire', toPos, big, 800); stageFlash('rgba(255,120,40,.16)',220); }
         stageShake(6);
       }
     }, 230);
@@ -2144,9 +2271,9 @@ function playFxEvent(ev){
   else if(IMPACT[ev.kind]){
     // 魔法: 詠唱オーラ→弾が飛ぶ→大爆発
     setSpriteAnim(fromEl,'attack',760);
-    if(fromPos) spawnFxAnim('aura', {x:fromPos.x, y:fromPos.y+18}, mid, 700, PROJ_HUE[ev.kind]||0);
+    if(fromPos) spawnFxAnim('aura', {x:fromPos.x, y:fromPos.y+18}, small, 650, PROJ_HUE[ev.kind]||0);
     if(fromPos && toPos){
-      const proj = spawnFxAnim('fireball', fromPos, Math.round(stageH*0.42), 900, PROJ_HUE[ev.kind]||0);
+      const proj = spawnFxAnim('fireball', fromPos, Math.round(Math.min(84,stageH*0.27)), 900, PROJ_HUE[ev.kind]||0);
       if(proj){
         const dx = toPos.x - fromPos.x, dy = toPos.y - fromPos.y;
         proj.animate(
@@ -2157,8 +2284,8 @@ function playFxEvent(ev){
       }
       setTimeout(()=>{
         spawnFxAnim(IMPACT[ev.kind], toPos, big, 850);
-        spawnFxAnim('spark', toPos, mid, 600);
-        stageFlash('rgba(255,255,255,.38)',240);
+        spawnFxAnim('spark', toPos, small, 540);
+        stageFlash('rgba(255,255,255,.16)',200);
         stageShake(7);
       }, 470);
     }
@@ -2168,14 +2295,14 @@ function playFxEvent(ev){
   else if(ev.kind==='guard'){
     setSpriteAnim(fromEl,'attack',620);
     spawnFxAnim('guard', toPos, mid, 950);
-    spawnFxAnim('aura', toPos ? {x:toPos.x, y:toPos.y+20} : null, mid, 800, 200);
+    spawnFxAnim('aura', toPos ? {x:toPos.x, y:toPos.y+20} : null, small, 750, 200);
     showNum(220);
   }
   else if(ev.kind==='heal' || ev.kind==='buff' || ev.kind==='debuff'){
     setSpriteAnim(fromEl,'attack',620);
     const name = ev.kind==='heal' ? 'heal' : ev.kind==='buff' ? 'buff' : 'debuff';
     spawnFxAnim(name, toPos, big, 900);
-    spawnFxAnim('aura', toPos ? {x:toPos.x, y:toPos.y+20} : null, mid, 850,
+    spawnFxAnim('aura', toPos ? {x:toPos.x, y:toPos.y+20} : null, small, 800,
       ev.kind==='heal' ? 300 : ev.kind==='buff' ? 45 : 265);
     if(ev.kind==='debuff'){ shakeTarget(240); }
     showNum(260);
@@ -2248,9 +2375,9 @@ function render(){
       const it = intentText(e);
       const tgt = selCs && selCs.target==='enemy' && e.hp>0;
       return `<div class="fighter enemy-card ${e.hp<=0?'dead':''} ${tgt?'targetable':''}" data-eid="${e.uid}">
+        ${e.hp>0?`<div class="enemy-intent ${it.cls}">${it.txt}</div>`:'<div class="enemy-intent">撃破</div>'}
         <div class="fighter-avatar enemy-avatar">${enemySpriteHtml(e.key)}</div>
         <div class="fighter-info">
-          ${e.hp>0?`<div class="enemy-intent ${it.cls}">${it.txt}</div>`:'<div class="enemy-intent">撃破</div>'}
           <div class="fighter-name">${esc(e.name)}</div>
           <div class="hp-bar"><div class="hp-fill enemy" style="width:${pct}%"></div></div>
           <div class="fighter-stats"><span>HP ${e.hp}/${e.maxHp}</span>${e.block?`<span class="badge b-blk">🛡️${e.block}</span>`:''}${e.str?`<span class="badge b-str">💪${e.str}</span>`:''}${e.vuln?`<span class="badge b-vuln">弱体${e.vuln}</span>`:''}${e.weak?`<span class="badge b-weak">脱力${e.weak}</span>`:''}</div>
