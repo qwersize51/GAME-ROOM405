@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>みんなでジャンプ大作戦 | ゲームROOM405</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation;overscroll-behavior:none}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{
+  margin:0;
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+  background:#f4f9ff;
+  color:#2b3648;
+  min-height:100vh;
+  min-height:100dvh;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 10% 10%,rgba(255,180,100,.22) 0 100px,transparent 101px),
+    radial-gradient(circle at 88% 15%,rgba(90,195,255,.22) 0 120px,transparent 121px),
+    radial-gradient(circle at 82% 88%,rgba(130,220,160,.20) 0 95px,transparent 96px);
+}
+header{
+  display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap;position:relative;z-index:2;
+}
+header h1{font-size:22px;margin:0;color:#ff6b57;letter-spacing:.02em}
+header .sub{font-size:12px;color:#66758c}
+#conn{
+  margin-left:auto;font-size:12px;font-weight:700;
+  background:#fff;border:1.5px solid #d7e5f5;border-radius:999px;padding:4px 11px;color:#3d5370;
+}
+main{max-width:1120px;margin:0 auto;padding:0 12px 68px;position:relative;z-index:2}
+.card{
+  background:rgba(255,255,255,.94);
+  border:1.5px solid #dde9f7;
+  border-radius:18px;
+  padding:15px;
+  box-shadow:0 6px 20px rgba(55,95,145,.08);
+}
+button{
+  font-family:inherit;cursor:pointer;border:none;border-radius:12px;
+  padding:10px 16px;font-size:14.5px;font-weight:800;
+  background:#42b883;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.14);
+  transition:transform .06s,filter .15s;
+}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.42;cursor:default}
+button.primary{background:#ff6b57}
+button.sub{background:#ffb84d;color:#4a3208}
+button.blue{background:#4da3ff}
+button.ghostbtn{background:#fff;color:#485a73;border:1.5px solid #d3e0ef;box-shadow:none}
+input{
+  font-family:inherit;font-size:16px;padding:10px 12px;
+  border:1.5px solid #cddced;border-radius:12px;background:#fff;color:#2b3648;
+}
+input:focus{outline:none;border-color:#4da3ff}
+.hidden{display:none!important}
+
+/* トップ画面 */
+#home{max-width:480px;margin:22px auto}
+#home h2{font-size:18px;margin:0 0 8px;color:#ff6b57}
+#home label{display:block;font-size:13px;font-weight:800;margin:14px 0 6px;color:#43546b}
+#home input{width:100%}
+#home .row{display:flex;gap:8px;margin-top:8px}
+#home .row input{flex:1;text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+#createBtn{width:100%;margin-top:16px;font-size:17px;padding:13px}
+.note{font-size:12.5px;color:#68778f;line-height:1.65;margin:8px 0 0}
+#status{font-size:13px;font-weight:700;color:#e04836;min-height:18px;margin-top:10px}
+
+/* ルームヘッダー */
+#roomHead{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+  margin-bottom:8px;font-size:12.5px;color:#5d6d85;
+}
+#roomCode{font-size:20px;font-weight:900;letter-spacing:.14em;color:#ff6b57;background:#fff;padding:2px 10px;border-radius:10px;border:1.5px solid #ffd6cf}
+#roomHead button{padding:6px 11px;font-size:12px}
+
+/* レイアウト */
+#layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+@media(max-width:920px){#layout{grid-template-columns:1fr}}
+
+/* ゲームステージ枠 */
+#gameCard{padding:12px;position:relative}
+#hudBar{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.pill{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 12px;
+  background:#eef5fd;color:#344963;border:1px solid #d5e4f5;
+}
+.pill.stage{background:#fff0ed;color:#e04e39;border-color:#ffd1ca}
+.pill.goal{background:#eafaf1;color:#238c5b;border-color:#c6eed8}
+#playerTags{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.ptag{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;
+  background:#fff;border:2px solid #ccc;color:#2b3648;
+}
+.ptag.me{box-shadow:0 0 0 2px rgba(255,107,87,.25)}
+.ptag .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+/* Canvas ラッパー */
+#stageWrap{
+  position:relative;width:100%;aspect-ratio:16/10;
+  background:linear-gradient(180deg,#cfeaff 0%,#eaf6ff 68%,#dff5e6 100%);
+  border-radius:14px;overflow:hidden;
+  border:2.5px solid #c9ddf2;
+  box-shadow:inset 0 2px 10px rgba(70,120,180,.10);
+  touch-action:none;-webkit-user-select:none;user-select:none;
+}
+#gameCanvas{width:100%;height:100%;display:block}
+
+/* Canvas 上のオーバーレイ（ロビー・クリア表示） */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:16px;background:rgba(255,255,255,.84);backdrop-filter:blur(4px);
+  z-index:10;
+}
+.overlay h3{margin:0 0 6px;font-size:24px;color:#ff6b57}
+.overlay p{margin:4px 0 12px;font-size:14px;color:#4a5a70;font-weight:700;max-width:440px;line-height:1.55}
+#lobbyPlayers{
+  display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0 14px;
+}
+.lcard{
+  display:flex;align-items:center;gap:6px;padding:7px 13px;
+  border-radius:12px;background:#fff;border:2px solid #d7e5f5;
+  font-weight:800;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.05);
+}
+.overlay .btnRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.overlay button{font-size:16px;padding:12px 24px}
+
+/* 操作コントローラー（スマホ・タッチ＆クリック対応） */
+#ctrlBar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:10px;user-select:none;-webkit-user-select:none;
+}
+.dpad{display:flex;gap:10px}
+.cbtn{
+  width:68px;height:56px;border-radius:16px;font-size:22px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;
+  background:#fff;color:#354a66;border:2px solid #c7daef;
+  box-shadow:0 4px 0 #b8cee6;padding:0;
+  touch-action:none;-webkit-user-select:none;user-select:none;
+}
+.cbtn.jump{
+  width:116px;height:56px;font-size:16px;
+  background:#ff6b57;color:#fff;border-color:#e85845;box-shadow:0 4px 0 #c94533;
+}
+.cbtn.pressed{transform:translateY(3px);box-shadow:0 1px 0 #b8cee6;filter:brightness(.95)}
+.cbtn.jump.pressed{box-shadow:0 1px 0 #c94533}
+#pcHint{font-size:12px;color:#6d7d94;font-weight:700;text-align:center;flex:1}
+
+/* チャット・ルール */
+h2{font-size:15.5px;margin:0 0 8px;color:#ff6b57}
+#chatLog{
+  height:165px;overflow-y:auto;background:#f9fcff;border:1.5px solid #dde9f7;
+  border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.55;
+}
+#chatLog .sys{color:#6f8098;font-size:12px}
+#chatRow{display:flex;gap:6px;margin-top:8px}
+#chatRow input{flex:1;min-width:0;padding:8px 10px;font-size:14px}
+#chatRow button{padding:8px 14px;font-size:13.5px}
+ul.rules{margin:6px 0 0;padding-left:19px;font-size:13px;line-height:1.7;color:#46566e}
+
+/* モバイル用チャットドロワー切り替えボタン */
+#chatToggleBtn{display:none}
+
+/* 左下ロビー戻りリンク */
+#backLink{
+  position:fixed;left:10px;bottom:10px;z-index:90;
+  background:#fff;color:#ff6b57;border:2px solid #ffd5ce;
+  border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:800;
+  text-decoration:none;box-shadow:0 3px 10px rgba(70,95,130,.16);
+}
+
+/* ?test=1 デバッグ表示 */
+#debugBox{
+  position:fixed;right:8px;bottom:8px;z-index:120;
+  background:rgba(20,30,45,.86);color:#bff5d2;
+  font-family:monospace;font-size:11px;line-height:1.4;
+  padding:7px 9px;border-radius:9px;pointer-events:none;
+  max-width:300px;white-space:pre-wrap;
+}
+
+/* スマホ縦画面: スクロールなしで1画面に収める */
+@media(max-width:640px){
+  html,body.inroom{height:100dvh;overflow:hidden}
+  body.inroom header{padding:4px 10px}
+  body.inroom header h1{font-size:16px}
+  body.inroom header .sub{display:none}
+  #conn{padding:2px 8px;font-size:11px}
+  body.inroom main{
+    padding:0 6px 4px;height:calc(100dvh - 34px);
+    display:flex;flex-direction:column;
+  }
+  body.inroom #room{
+    display:flex;flex-direction:column;flex:1;min-height:0;
+  }
+  body.inroom #roomHead{
+    margin-bottom:4px;gap:4px;font-size:11px;
+  }
+  body.inroom #roomCode{font-size:14px;padding:1px 7px}
+  body.inroom #roomHead button{padding:4px 8px;font-size:11px}
+  #chatToggleBtn{display:inline-block;margin-left:auto}
+  body.inroom #layout{
+    display:flex;flex-direction:column;flex:1;min-height:0;gap:6px;
+  }
+  body.inroom #gameCard{
+    padding:7px;display:flex;flex-direction:column;flex:1;min-height:0;
+  }
+  #hudBar{margin-bottom:4px;gap:4px}
+  .pill{font-size:11px;padding:2px 8px}
+  .ptag{font-size:10.5px;padding:2px 7px}
+  body.inroom #stageWrap{
+    aspect-ratio:auto;flex:1;min-height:170px;
+  }
+  .overlay h3{font-size:19px}
+  .overlay p{font-size:12.5px;margin:2px 0 8px}
+  .overlay button{font-size:14.5px;padding:10px 18px}
+  #ctrlBar{margin-top:6px;padding-bottom:2px}
+  .cbtn{width:64px;height:52px;font-size:21px;border-radius:14px}
+  .cbtn.jump{width:112px;height:52px;font-size:15px}
+  #pcHint{display:none}
+  /* サイドパネル（チャット・遊び方）はモーダル引き出し化 */
+  body.inroom #sideCol{
+    display:none;position:fixed;left:8px;right:8px;bottom:48px;z-index:95;
+    max-height:68dvh;overflow-y:auto;
+    background:#fff;border-radius:16px;padding:10px;
+    box-shadow:0 10px 32px rgba(20,40,70,.32);border:2px solid #cfe0f5;
+  }
+  body.inroom #sideCol.open{display:block}
+  body.inroom #sideCol .card{box-shadow:none;border:none;padding:6px}
+  #chatLog{height:115px}
+  #backLink{
+    position:static;display:inline-flex;align-items:center;
+    padding:4px 9px;font-size:11px;box-shadow:none;
+  }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>みんなでジャンプ大作戦</h1>
+  <span class="sub">No.405-90（検証中） ・ 力を合わせてゴールを目指す協力アクション（2〜4人）</span>
+  <span id="conn">未接続</span>
+</header>
+
+<main>
+  <!-- トップ画面 -->
+  <section id="home" class="card">
+    <h2>部屋に入る</h2>
+    <label for="name">あなたの名前（部屋の中で重複させないでください）</label>
+    <input id="name" maxlength="12" placeholder="名前を入力" autocomplete="off">
+    <button id="createBtn" class="primary">部屋を作る</button>
+
+    <label for="codeIn">部屋コードで参加</label>
+    <div class="row">
+      <input id="codeIn" maxlength="6" placeholder="コード（6文字）" autocomplete="off">
+      <button id="joinBtn">参加する</button>
+    </div>
+
+    <div class="row hidden" id="returnBox" style="margin-top:12px">
+      <button id="returnBtn" class="sub" style="flex:1"></button>
+      <button id="forgetBtn" class="ghostbtn">記録を消す</button>
+    </div>
+
+    <div id="status"></div>
+    <p class="note">共通ロビーから来た場合は自動で参加します。みんなでスイッチを押したり頭に乗ったりして、全員がゴールに入ればステージクリア！</p>
+    <p style="margin:12px 0 0"><a id="homeBackLink" href="index.html" style="color:#ff6b57;font-weight:800;font-size:13px;text-decoration:none">← ゲームROOM405</a></p>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="room" class="hidden">
+    <div id="roomHead">
+      <a id="backLink" href="index.html">← ゲームROOM405</a>
+      <span>コード</span><span id="roomCode">------</span>
+      <button id="copyCodeBtn" class="ghostbtn">コードコピー</button>
+      <button id="copyBtn" class="ghostbtn">招待文コピー</button>
+      <button id="resetStageBtn" class="ghostbtn hidden" title="詰まった時にステージ最初からやり直します">位置リセット</button>
+      <button id="leaveBtn" class="ghostbtn">退出</button>
+      <button id="chatToggleBtn" class="blue">💬 チャット</button>
+    </div>
+
+    <div id="layout">
+      <div class="card" id="gameCard">
+        <div id="hudBar">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span class="pill stage" id="stagePill">STAGE 1 / 3</span>
+            <span class="pill goal" id="goalPill">クリア条件: 全員ゴールへ！</span>
+          </div>
+          <div id="playerTags"></div>
+        </div>
+
+        <div id="stageWrap">
+          <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+          <!-- ロビー・ステージクリア・全クリアのオーバーレイ -->
+          <div id="overlay" class="overlay">
+            <h3 id="ovTitle">ロビー待機中</h3>
+            <p id="ovDesc">参加者を待っています…</p>
+            <div id="lobbyPlayers"></div>
+            <div class="btnRow">
+              <button id="startBtn" class="primary hidden">ゲーム開始</button>
+              <button id="nextStageBtn" class="primary hidden">次のステージへ ▶</button>
+              <button id="replayBtn" class="primary hidden">最初から遊ぶ ↻</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 操作ボタン -->
+        <div id="ctrlBar">
+          <div class="dpad">
+            <button id="btnLeft" class="cbtn" aria-label="左へ移動">◀</button>
+            <button id="btnRight" class="cbtn" aria-label="右へ移動">▶</button>
+          </div>
+          <div id="pcHint">PC: ← → / A D で移動 ・ Space / ↑ / W でジャンプ<br>仲間の頭の上にも乗れます！</div>
+          <button id="btnJump" class="cbtn jump" aria-label="ジャンプ">▲ ジャンプ</button>
+        </div>
+      </div>
+
+      <!-- チャット・遊び方カラム -->
+      <div id="sideCol">
+        <div class="card" style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <h2 style="margin:0">相談チャット</h2>
+            <button id="closeChatBtn" class="ghostbtn" style="padding:3px 9px;font-size:12px;display:none">閉じる</button>
+          </div>
+          <div id="chatLog"></div>
+          <div id="chatRow">
+            <input id="chatIn" maxlength="140" placeholder="作戦を相談しよう！" autocomplete="off">
+            <button id="chatBtn" class="blue">送信</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>遊び方・ギミック</h2>
+          <ul class="rules">
+            <li><b>全員ゴール</b>：全員が右端のフラッグ（GOAL）に集まるとクリア！</li>
+            <li><b>頭に乗る</b>：仲間の頭の上に乗って高い段差へジャンプできます。</li>
+            <li><b>スイッチと扉</b>：誰かがスイッチを踏んでいる間、同じ色の扉や足場が動きます。</li>
+            <li><b>鍵と扉</b>：鍵に触れると持ち運べ、鍵穴付きの扉を開けられます。</li>
+            <li>穴に落ちてもゲームオーバーにはならず、スタート地点に戻ります。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="debugBox" class="hidden"></div>
+
+<script>
+/* =====================================================================
+ * 1. 基本ユーティリティ・定数設定
+ * ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+
+const URL_PARAMS = new URLSearchParams(location.search);
+const IS_TEST = URL_PARAMS.get('test') === '1';
+
+// プレイヤーカラー定義（明るく見分けやすい4色）
+const PLAYER_COLORS = [
+  { body: '#ff6b6b', dark: '#d94848', light: '#ffe3e3', label: 'レッド' },
+  { body: '#38a3ff', dark: '#1c7ed6', light: '#d8eeff', label: 'ブルー' },
+  { body: '#ffb838', dark: '#e09112', light: '#fff2d6', label: 'イエロー' },
+  { body: '#3ccf8e', dark: '#22a068', light: '#d8f9ea', label: 'グリーン' }
+];
+
+// 物理演算定数（ワールド座標は 800 x 500 固定）
+const WORLD_W = 800;
+const WORLD_H = 500;
+const PW = 30;            // プレイヤー幅
+const PH = 34;            // プレイヤー高さ
+const MOVE_SPEED = 225;   // 左右移動速度 (px/s)
+const JUMP_VY = -485;     // ジャンプ初速 (px/s)
+const GRAVITY = 1220;     // 重力加速度 (px/s^2)
+const MAX_FALL = 680;     // 最大落下速度
+
+/* =====================================================================
+ * 2. ステージ定義（配列データ形式：面の追加・調整が容易な構造）
+ *    minPlayers を指定した要素は「参加人数 >= minPlayers」の時のみ出現
+ *    maxPlayers を指定した要素は「参加人数 <= maxPlayers」の時のみ出現
+ * ===================================================================== */
+const STAGES = [
+  {
+    id: 1,
+    name: 'はじまりの丘',
+    hint: '移動とジャンプで進もう！仲間の頭に乗ると高い所にも届きます',
+    spawns: [{x: 42, y: 390}, {x: 80, y: 390}, {x: 118, y: 390}, {x: 156, y: 390}],
+    goal: {x: 716, y: 206, w: 54, h: 64},
+    platforms: [
+      {x: 0,   y: 436, w: 295, h: 64},  // スタート地面
+      {x: 345, y: 436, w: 195, h: 64},  // 中央地面（小さな穴越え）
+      {x: 585, y: 436, w: 215, h: 64},  // 右側地面
+      {x: 460, y: 365, w: 105, h: 18},  // ステップ1
+      {x: 585, y: 318, w: 95,  h: 18},  // ステップ2（仲間と踏み台にしても登れる）
+      {x: 680, y: 270, w: 120, h: 22}   // ゴール足場
+    ],
+    buttons: [],
+    doors: [],
+    keys: []
+  },
+  {
+    id: 2,
+    name: 'スイッチと扉の砦',
+    hint: 'スイッチを踏むと扉が開くよ！交代で助け合って進もう',
+    spawns: [{x: 36, y: 390}, {x: 72, y: 390}, {x: 108, y: 390}, {x: 144, y: 390}],
+    goal: {x: 720, y: 176, w: 52, h: 64},
+    platforms: [
+      {x: 0,   y: 436, w: 350, h: 64},  // 左地面
+      {x: 400, y: 436, w: 400, h: 64},  // 右地面
+      {x: 150, y: 352, w: 110, h: 18},  // 左中段
+      {x: 445, y: 356, w: 115, h: 18},  // 扉の先の足場
+      {x: 590, y: 296, w: 120, h: 18},  // 右中段
+      {x: 455, y: 240, w: 105, h: 18},  // 上段中継
+      {x: 650, y: 240, w: 150, h: 22},  // ゴール前足場
+      // 1人テストプレイ時のみ出現する迂回ステップ（2〜4人では消えるため協力必須）
+      {x: 300, y: 275, w: 75,  h: 16, maxPlayers: 1}
+    ],
+    buttons: [
+      // 扉Aを開けるスイッチ（手前側と奥側の両方にあるので、先に行った人が奥を踏んで待てる）
+      {id: 'b1', x: 205, y: 426, w: 44, h: 10, target: 'gateA', color: '#ff8a3d'},
+      {id: 'b2', x: 470, y: 426, w: 44, h: 10, target: 'gateA', color: '#ff8a3d'},
+      // ゴール前のシャッターを開けるスイッチ（手前の上段とゴール脇の両方に配置）
+      {id: 'b3', x: 485, y: 230, w: 44, h: 10, target: 'gateB', color: '#38a3ff'},
+      {id: 'b4', x: 662, y: 230, w: 40, h: 10, target: 'gateB', color: '#38a3ff'}
+    ],
+    doors: [
+      // 2人以上いる時に閉まっている協力扉（1人動作確認時は最初から開く／迂回可能）
+      {id: 'gateA', type: 'switch', x: 326, y: 336, w: 22, h: 100, color: '#ff8a3d', minPlayers: 2},
+      {id: 'gateB', type: 'switch', x: 700, y: 140, w: 20, h: 100, color: '#38a3ff', minPlayers: 2}
+    ],
+    keys: []
+  },
+  {
+    id: 3,
+    name: '天空のカギ神殿',
+    hint: '上のカギを取ってロック扉を開けよう！リフトと踏み台ジャンプも活用！',
+    spawns: [{x: 34, y: 390}, {x: 68, y: 390}, {x: 102, y: 390}, {x: 136, y: 390}],
+    goal: {x: 724, y: 146, w: 52, h: 64},
+    platforms: [
+      {x: 0,   y: 436, w: 265, h: 64},  // スタート地面
+      {x: 315, y: 436, w: 210, h: 64},  // 中央地面
+      {x: 575, y: 436, w: 225, h: 64},  // 右地面
+      // 左上のカギエリアへの足場（2人なら頭乗りでショートカット可、足場経由でも到達可）
+      {x: 45,  y: 356, w: 90,  h: 18},
+      {x: 155, y: 286, w: 95,  h: 18},
+      {x: 55,  y: 214, w: 115, h: 18},  // カギ置き場
+      // 右エリア上層へのルート
+      {x: 355, y: 354, w: 110, h: 18},
+      // スイッチを踏んでいる間だけ下がってくる可動リフト（1人の時は降りた位置に近い補助台あり）
+      {x: 500, y: 284, w: 95,  h: 18, moveBy: 'liftA', dx: 0, dy: 70},
+      {x: 500, y: 354, w: 75,  h: 16, maxPlayers: 1},
+      {x: 635, y: 210, w: 165, h: 22}   // ゴール＆鍵扉の足場
+    ],
+    buttons: [
+      // リフトを下げるスイッチ（中央地面とリフト上の右側両方で操作可能）
+      {id: 's1', x: 390, y: 426, w: 44, h: 10, target: 'liftA', color: '#9b6bff'},
+      {id: 's2', x: 615, y: 426, w: 44, h: 10, target: 'liftA', color: '#9b6bff'}
+    ],
+    doors: [
+      // カギを持って触れると開くロック扉
+      {id: 'keyDoor1', type: 'key', x: 678, y: 110, w: 24, h: 100, color: '#f5b014'}
+    ],
+    keys: [
+      {id: 'k1', x: 105, y: 180, target: 'keyDoor1', color: '#f5b014'}
+    ]
+  }
+];
+
+/* =====================================================================
+ * 3. MQTT 通信設定・セッション状態変数（参考HTMLと同作法）
+ * ===================================================================== */
+const BROKERS = window.__MQTT_BROKER__ ? [window.__MQTT_BROKER__] : [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://mqtt.eclipseprojects.io:443/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt'
+];
+
+let uid = Math.random().toString(36).slice(2, 10);
+let client = null, brokerIdx = 0, connectedOnce = false;
+let code = null, isHost = false, myName = '', state = null, stateSeq = 0;
+let joinTimer = null, sessionLeft = false;
+
+// トピック接頭辞（参考HTMLと同じ固定サフィックス -k7x3q9w2z8）
+const base = () => 'jumpcoop/v1/' + code.toLowerCase() + '-k7x3q9w2z8/';
+
+// ローカル入力状態
+const myInput = { left: false, right: false, jump: false, jumpSeq: 0 };
+let lastSentInputStr = '';
+let hostInputs = {}; // ホストが保持する各プレイヤーの最新入力 { [playerId]: {left, right, jump, lastJumpSeq} }
+
+// クライアント側の描画補間・ローカル予測用キャッシュ
+let renderPlayers = {}; // { [id]: {x, y, vx, vy, onGround, facing, anim} }
+let lastHostBroadcast = 0;
+let stateDirty = false;
+let unreadChatCount = 0;
+
+function loadMqttLib(){
+  if(window.mqtt) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
+      'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'
+    ];
+    let i = 0;
+    const tryNext = () => {
+      if(window.mqtt) return resolve();
+      if(i >= urls.length) return reject(new Error('mqtt load failed'));
+      const sc = document.createElement('script');
+      sc.src = urls[i++];
+      sc.onload = () => window.mqtt ? resolve() : tryNext();
+      sc.onerror = tryNext;
+      document.head.appendChild(sc);
+    };
+    tryNext();
+  });
+}
+
+function publish(topic, obj, retain, qos = 1){
+  if(client && client.connected){
+    client.publish(base() + topic, JSON.stringify(obj), { qos, retain: !!retain });
+  }
+}
+
+function saveSession(){
+  if(code){
+    LS.set('jumpcoop_session', {
+      code, name: myName, isHost, left: sessionLeft,
+      snapshot: isHost && state ? state : null,
+      seq: stateSeq
+    });
+  }
+}
+
+/* =====================================================================
+ * 4. ゲーム状態初期化・ステージ構築（ホスト権威）
+ * ===================================================================== */
+function newState(){
+  return {
+    code,
+    phase: 'lobby', // 'lobby' | 'playing' | 'stageclear' | 'allclear'
+    hostId: uid,
+    stageIdx: 0,
+    players: [],    // [{id, name, colorIdx, x, y, vx, vy, onGround, facing, inGoal}]
+    activeTargets: {}, // { [targetId]: boolean } スイッチ稼働状態
+    unlockedDoors: {}, // { [doorId]: boolean } 鍵で開けた扉
+    keys: [],          // [{id, x, y, target, color, holderId, used}]
+    chat: [],
+    log: [],
+    seq: 0,
+    hostSeen: Date.now()
+  };
+}
+
+function logMsg(text){
+  if(!state) return;
+  state.log.push(text);
+  state.log = state.log.slice(-40);
+}
+
+// 指定ステージの初期配置にセット
+function setupStage(idx){
+  const st = STAGES[idx] || STAGES[0];
+  state.stageIdx = idx;
+  state.phase = 'playing';
+  state.activeTargets = {};
+  state.unlockedDoors = {};
+  state.keys = st.keys.map(k => ({
+    id: k.id, x: k.x, y: k.y, homeX: k.x, homeY: k.y,
+    target: k.target, color: k.color, holderId: null, used: false
+  }));
+  state.players.forEach((p, i) => {
+    const sp = st.spawns[i % st.spawns.length];
+    p.x = sp.x;
+    p.y = sp.y;
+    p.vx = 0;
+    p.vy = 0;
+    p.onGround = false;
+    p.facing = 1;
+    p.inGoal = false;
+    hostInputs[p.id] = { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+  });
+  stateDirty = true;
+}
+
+// 参加人数に応じた有効オブジェクト取得
+function getActiveStageObjects(st, playerCount){
+  const n = Math.max(1, playerCount);
+  const filterFn = item => {
+    if(item.minPlayers && n < item.minPlayers) return false;
+    if(item.maxPlayers && n > item.maxPlayers) return false;
+    return true;
+  };
+  return {
+    platforms: st.platforms.filter(filterFn),
+    buttons: st.buttons.filter(filterFn),
+    doors: st.doors.filter(filterFn)
+  };
+}
+
+// 現在のフレームにおける固体ブロック一覧（足場＋閉まっている扉）を算出
+function getSolidRects(s){
+  const st = STAGES[s.stageIdx] || STAGES[0];
+  const objs = getActiveStageObjects(st, s.players.length);
+  const rects = [];
+
+  for(const pf of objs.platforms){
+    let rx = pf.x, ry = pf.y;
+    if(pf.moveBy && s.activeTargets[pf.moveBy]){
+      rx += (pf.dx || 0);
+      ry += (pf.dy || 0);
+    }
+    rects.push({ x: rx, y: ry, w: pf.w, h: pf.h, kind: 'platform', moveBy: pf.moveBy, color: pf.color });
+  }
+  for(const d of objs.doors){
+    const isOpen = d.type === 'switch' ? !!s.activeTargets[d.id] : !!s.unlockedDoors[d.id];
+    if(!isOpen){
+      rects.push({ x: d.x, y: d.y, w: d.w, h: d.h, kind: 'door', doorType: d.type, id: d.id, color: d.color });
+    }
+  }
+  return rects;
+}
+
+function overlapRect(ax, ay, aw, ah, bx, by, bw, bh){
+  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+/* =====================================================================
+ * 5. ホスト物理演算＆ギミック判定（60Hz 固定ステップ相当）
+ * ===================================================================== */
+function stepHostPhysics(dt){
+  if(!isHost || !state || state.phase !== 'playing') return;
+  const st = STAGES[state.stageIdx] || STAGES[0];
+  const objs = getActiveStageObjects(st, state.players.length);
+
+  // 1) スイッチ踏下判定（前フレーム位置から判定してリフト・扉を更新）
+  const nextTargets = {};
+  for(const b of objs.buttons){
+    // プレイヤーの足元がスイッチ領域に触れているか
+    const pressed = state.players.some(p =>
+      overlapRect(p.x + 2, p.y + PH - 8, PW - 4, 12, b.x, b.y - 4, b.w, b.h + 6)
+    );
+    if(pressed) nextTargets[b.target] = true;
+  }
+  // スイッチ状態変化チェック
+  if(JSON.stringify(nextTargets) !== JSON.stringify(state.activeTargets)){
+    state.activeTargets = nextTargets;
+    stateDirty = true;
+  }
+
+  const solids = getSolidRects(state);
+
+  // 2) 各プレイヤーの移動・ジャンプ・重力・地形＆プレイヤー同士の当たり判定
+  for(const p of state.players){
+    const inp = hostInputs[p.id] || { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+    let move = 0;
+    if(inp.left) move -= 1;
+    if(inp.right) move += 1;
+    p.vx = move * MOVE_SPEED;
+    if(move !== 0) p.facing = move;
+
+    // ジャンプ判定（接地中のみ、ボタン押下中または新規jumpSeqで発動）
+    const wantJump = inp.jump || (inp.jumpSeq > (inp.handledJumpSeq || 0));
+    if(wantJump && p.onGround){
+      p.vy = JUMP_VY;
+      p.onGround = false;
+      inp.handledJumpSeq = inp.jumpSeq;
+      stateDirty = true;
+    } else if(inp.jumpSeq > (inp.handledJumpSeq || 0) && !inp.jump){
+      // 空中で単発タップされた場合も消費記録
+      inp.handledJumpSeq = inp.jumpSeq;
+    }
+
+    // 重力加算
+    p.vy = Math.min(MAX_FALL, p.vy + GRAVITY * dt);
+
+    // --- X軸移動と衝突解決 ---
+    p.x += p.vx * dt;
+    if(p.x < 0) p.x = 0;
+    if(p.x + PW > WORLD_W) p.x = WORLD_W - PW;
+
+    // 鍵扉の開錠チェック（鍵所持者が扉の近くに触れたら即開錠してから衝突判定）
+    checkKeyUnlockForPlayer(p, objs.doors);
+
+    const solidsNowX = getSolidRects(state);
+    for(const r of solidsNowX){
+      if(overlapRect(p.x, p.y, PW, PH, r.x, r.y, r.w, r.h)){
+        if(p.vx > 0) p.x = r.x - PW;
+        else if(p.vx < 0) p.x = r.x + r.w;
+        else {
+          // 扉が閉じて挟まれた時は近い方へ押し出す
+          const center = p.x + PW / 2;
+          p.x = (center < r.x + r.w / 2) ? Math.max(0, r.x - PW) : Math.min(WORLD_W - PW, r.x + r.w);
+        }
+      }
+    }
+    // プレイヤー同士の横押し合い（重なり防止・協力感）
+    for(const other of state.players){
+      if(other.id === p.id) continue;
+      // 上に乗っている時は横衝突しない（頭上ライドを快適にするため高さマージンを設ける）
+      if(p.y + PH <= other.y + 8 || other.y + PH <= p.y + 8) continue;
+      if(overlapRect(p.x, p.y, PW, PH, other.x, other.y, PW, PH)){
+        if(p.vx > 0 && p.x < other.x){
+          p.x = other.x - PW;
+        } else if(p.vx < 0 && p.x > other.x){
+          p.x = other.x + PW;
+        }
+      }
+    }
+
+    // --- Y軸移動と衝突解決 ---
+    const prevBottom = p.y + PH;
+    p.y += p.vy * dt;
+    p.onGround = false;
+
+    for(const r of solidsNowX){
+      if(overlapRect(p.x, p.y, PW, PH, r.x, r.y, r.w, r.h)){
+        if(p.vy >= 0 && prevBottom <= r.y + 14){
+          p.y = r.y - PH;
+          p.vy = 0;
+          p.onGround = true;
+        } else if(p.vy < 0){
+          p.y = r.y + r.h;
+          p.vy = 0;
+        }
+      }
+    }
+
+    // プレイヤーの頭の上に乗る判定（協力アクションの要）
+    for(const other of state.players){
+      if(other.id === p.id) continue;
+      const horizOverlap = (p.x + PW - 4 > other.x) && (p.x + 4 < other.x + PW);
+      if(horizOverlap && p.vy >= 0 && prevBottom <= other.y + 12 && p.y + PH >= other.y){
+        p.y = other.y - PH;
+        p.vy = 0;
+        p.onGround = true;
+        // 下の人が横に動いている時は少し一緒に運ばれると乗りやすい
+        if(move === 0 && other.vx !== 0){
+          const carryX = p.x + other.vx * dt * 0.85;
+          if(carryX >= 0 && carryX + PW <= WORLD_W) p.x = carryX;
+        }
+      }
+    }
+
+    // 画面下へ落下したらスタート地点に戻る（ゲームオーバーにはしない）
+    if(p.y > WORLD_H + 30){
+      const idx = state.players.indexOf(p);
+      const sp = st.spawns[Math.max(0, idx) % st.spawns.length];
+      p.x = sp.x;
+      p.y = sp.y;
+      p.vx = 0;
+      p.vy = 0;
+      p.onGround = false;
+      // 鍵を持っていた場合は鍵を初期位置に戻す（詰み防止）
+      for(const k of state.keys){
+        if(k.holderId === p.id && !k.used){
+          k.holderId = null;
+          k.x = k.homeX;
+          k.y = k.homeY;
+        }
+      }
+      stateDirty = true;
+    }
+  }
+
+  // 3) 鍵の取得・追従・開錠判定
+  for(const k of state.keys){
+    if(k.used) continue;
+    if(!k.holderId){
+      for(const p of state.players){
+        if(overlapRect(p.x, p.y, PW, PH, k.x - 14, k.y - 14, 28, 28)){
+          k.holderId = p.id;
+          logMsg('🔑 ' + p.name + 'さんがカギを手に入れました！');
+          stateDirty = true;
+          break;
+        }
+      }
+    }
+    if(k.holderId){
+      const holder = state.players.find(p => p.id === k.holderId);
+      if(holder){
+        k.x += ((holder.x + PW / 2 - holder.facing * 20) - k.x) * 0.28;
+        k.y += ((holder.y - 10) - k.y) * 0.28;
+        checkKeyUnlockForPlayer(holder, objs.doors);
+      } else {
+        k.holderId = null;
+        k.x = k.homeX;
+        k.y = k.homeY;
+      }
+    }
+  }
+
+  // 4) ゴール到達判定（全員がゴール範囲に入ったらステージクリア）
+  const g = st.goal;
+  let allInGoal = state.players.length > 0;
+  for(const p of state.players){
+    const inside = overlapRect(p.x, p.y, PW, PH, g.x, g.y, g.w, g.h);
+    if(p.inGoal !== inside){
+      p.inGoal = inside;
+      stateDirty = true;
+    }
+    if(!inside) allInGoal = false;
+  }
+
+  if(allInGoal){
+    if(state.stageIdx >= STAGES.length - 1){
+      state.phase = 'allclear';
+      logMsg('🏆 全ステージクリア！おめでとうございます！');
+    } else {
+      state.phase = 'stageclear';
+      logMsg('🎉 STAGE ' + (state.stageIdx + 1) + ' クリア！');
+    }
+    pubState(true);
+  }
+}
+
+function checkKeyUnlockForPlayer(player, doors){
+  const heldKey = state.keys.find(k => !k.used && k.holderId === player.id);
+  if(!heldKey) return;
+  for(const d of doors){
+    if(d.type === 'key' && d.id === heldKey.target && !state.unlockedDoors[d.id]){
+      // 扉の周囲12px以内に近づいたら開錠
+      if(overlapRect(player.x - 12, player.y - 12, PW + 24, PH + 24, d.x, d.y, d.w, d.h)){
+        state.unlockedDoors[d.id] = true;
+        heldKey.used = true;
+        heldKey.holderId = null;
+        logMsg('🔓 ' + player.name + 'さんがカギで扉を開けました！');
+        stateDirty = true;
+      }
+    }
+  }
+}
+
+/* =====================================================================
+ * 6. 状態配信・アクション処理（ホスト権威＋高頻度間引き配信）
+ * ===================================================================== */
+function serializeState(){
+  // 通信量を抑えるため座標は小数第1位に丸める
+  return {
+    code: state.code,
+    phase: state.phase,
+    hostId: state.hostId,
+    stageIdx: state.stageIdx,
+    activeTargets: state.activeTargets,
+    unlockedDoors: state.unlockedDoors,
+    keys: state.keys.map(k => ({
+      id: k.id, x: Math.round(k.x * 10) / 10, y: Math.round(k.y * 10) / 10,
+      target: k.target, color: k.color, holderId: k.holderId, used: k.used
+    })),
+    players: state.players.map(p => ({
+      id: p.id, name: p.name, colorIdx: p.colorIdx,
+      x: Math.round(p.x * 10) / 10,
+      y: Math.round(p.y * 10) / 10,
+      vx: Math.round(p.vx),
+      vy: Math.round(p.vy),
+      onGround: p.onGround,
+      facing: p.facing,
+      inGoal: p.inGoal
+    })),
+    chat: state.chat,
+    log: state.log,
+    seq: state.seq,
+    hostSeen: Date.now()
+  };
+}
+
+let lastSavedAt = 0;
+function pubState(forceImmediate = false){
+  if(!isHost || !state) return;
+  state.seq = ++stateSeq;
+  const payload = serializeState();
+  // retain 付き qos 1 で state トピックへ配信（要件準拠）
+  publish('state', { t: 's', state: payload }, true, 1);
+  lastHostBroadcast = performance.now();
+  stateDirty = false;
+
+  const now = Date.now();
+  if(forceImmediate || now - lastSavedAt > 1500){
+    saveSession();
+    lastSavedAt = now;
+  }
+  if(forceImmediate) updateUI();
+}
+
+function applyAct(a){
+  if(!isHost || !state || !a) return;
+  const me = state.players.find(p => p.id === a.from);
+
+  // 参加＆同名再参加復帰
+  if(a.type === 'join'){
+    const name = String(a.name || '').slice(0, 12).trim();
+    if(!name) return;
+    const existing = state.players.find(p => p.name === name);
+    if(existing){
+      // 同じ名前で再参加したら元のプレイヤー状態・座標・鍵を引き継ぐ
+      const oldId = existing.id;
+      if(oldId !== a.from){
+        existing.id = a.from;
+        hostInputs[a.from] = hostInputs[oldId] || { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+        delete hostInputs[oldId];
+        state.keys.forEach(k => { if(k.holderId === oldId) k.holderId = a.from; });
+      }
+      logMsg(name + 'さんが復帰しました');
+      pubState(true);
+      return;
+    }
+    // 新規参加（最大4人。ロビー中はもちろん、プレイ中でも4人未満なら合流可）
+    if(state.players.length < 4){
+      const usedColors = state.players.map(p => p.colorIdx);
+      let cIdx = 0;
+      while(usedColors.includes(cIdx) && cIdx < 3) cIdx++;
+      const st = STAGES[state.stageIdx] || STAGES[0];
+      const sp = st.spawns[state.players.length % st.spawns.length];
+      state.players.push({
+        id: a.from, name, colorIdx: cIdx,
+        x: sp.x, y: sp.y, vx: 0, vy: 0, onGround: false, facing: 1, inGoal: false
+      });
+      hostInputs[a.from] = { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+      logMsg(name + 'さんが参加しました');
+      pubState(true);
+    }
+    return;
+  }
+
+  if(!me) return;
+
+  // 操作入力（高頻度）
+  if(a.type === 'input'){
+    const prev = hostInputs[a.from] || { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+    hostInputs[a.from] = {
+      left: !!a.l,
+      right: !!a.r,
+      jump: !!a.j,
+      jumpSeq: Math.max(prev.jumpSeq || 0, Number(a.js) || 0),
+      handledJumpSeq: prev.handledJumpSeq || 0
+    };
+    stateDirty = true;
+    return;
+  }
+
+  // チャット送信
+  if(a.type === 'chat'){
+    const text = String(a.text || '').slice(0, 140).trim();
+    if(text){
+      state.chat.push({ name: me.name, text });
+      state.chat = state.chat.slice(-60);
+      pubState(true);
+    }
+    return;
+  }
+
+  // ホスト専用進行操作（1人でも開始可能）
+  if(a.from !== state.hostId) return;
+
+  if(a.type === 'start' && state.phase === 'lobby'){
+    if(state.players.length < 1 || state.players.length > 4) return;
+    logMsg('🚀 ゲーム開始！みんなでゴールを目指そう！');
+    setupStage(0);
+    pubState(true);
+    return;
+  }
+  if(a.type === 'next' && state.phase === 'stageclear'){
+    const nextIdx = Math.min(STAGES.length - 1, state.stageIdx + 1);
+    setupStage(nextIdx);
+    logMsg('▶ STAGE ' + (nextIdx + 1) + '「' + STAGES[nextIdx].name + '」開始！');
+    pubState(true);
+    return;
+  }
+  if(a.type === 'replay' && (state.phase === 'allclear' || state.phase === 'stageclear')){
+    setupStage(0);
+    logMsg('↻ ステージ1からもう一度スタート！');
+    pubState(true);
+    return;
+  }
+  if(a.type === 'resetStage' && state.phase === 'playing'){
+    setupStage(state.stageIdx);
+    logMsg('🔄 ステージ位置をリセットしました');
+    pubState(true);
+    return;
+  }
+}
+
+function act(a, qos = 1){
+  a.from = uid;
+  a.name = myName;
+  if(isHost){
+    applyAct(a);
+    return;
+  }
+  publish('act', { t: 'a', a }, false, qos);
+}
+
+/* =====================================================================
+ * 7. MQTT 接続処理（フォールバック付き）
+ * ===================================================================== */
+async function connect(){
+  await loadMqttLib();
+  const url = BROKERS[brokerIdx];
+  const c = mqtt.connect(url, {
+    clientId: 'jumpcoop-' + uid + '-' + Math.random().toString(36).slice(2, 7),
+    reconnectPeriod: 2000,
+    connectTimeout: 8000
+  });
+  client = c;
+
+  let failTimer = setTimeout(() => {
+    if(!connectedOnce && brokerIdx < BROKERS.length - 1){
+      brokerIdx++;
+      try{ c.end(true); }catch(e){}
+      connect();
+    }
+  }, 9000);
+
+  c.on('connect', () => {
+    connectedOnce = true;
+    clearTimeout(failTimer);
+    $('conn').textContent = '接続済み';
+    c.subscribe(base() + 'state', { qos: 1 });
+    c.subscribe(base() + 'act', { qos: 1 });
+
+    if(isHost){
+      pubState(true);
+    } else {
+      act({ type: 'join' });
+      clearInterval(joinTimer);
+      joinTimer = setInterval(() => {
+        if(state && state.players && state.players.some(p => p.id === uid)){
+          clearInterval(joinTimer);
+          return;
+        }
+        act({ type: 'join' });
+      }, 3000);
+    }
+  });
+
+  c.on('reconnect', () => { $('conn').textContent = '再接続中…'; });
+  c.on('offline',   () => { $('conn').textContent = '再接続中…'; });
+  c.on('error',     () => {});
+
+  c.on('message', (topic, payload) => {
+    let msg;
+    try{ msg = JSON.parse(payload.toString()); }catch(e){ return; }
+    const kind = topic.split('/').pop();
+
+    if(kind === 'act' && msg.t === 'a' && msg.a && isHost){
+      applyAct(msg.a);
+    } else if(kind === 'state' && msg.t === 's' && !isHost){
+      if(state && msg.state.seq <= (state.seq || 0) && msg.state.hostId === state.hostId) return;
+      const prevPhase = state ? state.phase : null;
+      const prevStage = state ? state.stageIdx : -1;
+      const prevChatLen = state && state.chat ? state.chat.length : 0;
+      const prevPlayersLen = state && state.players ? state.players.length : 0;
+      const prevLogLen = state && state.log ? state.log.length : 0;
+
+      state = msg.state;
+
+      // ステージ切替時は補間キャッシュをスナップ
+      if(prevStage !== state.stageIdx || prevPhase !== state.phase){
+        renderPlayers = {};
+      }
+      // UI更新が必要なイベント時のみDOM書き換え
+      if(
+        prevPhase !== state.phase ||
+        prevStage !== state.stageIdx ||
+        prevChatLen !== state.chat.length ||
+        prevPlayersLen !== state.players.length ||
+        prevLogLen !== state.log.length
+      ){
+        if(state.chat.length > prevChatLen && !$('sideCol').classList.contains('open')){
+          unreadChatCount += (state.chat.length - prevChatLen);
+        }
+        updateUI();
+      }
+    }
+  });
+}
+
+/* =====================================================================
+ * 8. クライアント予測・補間＆Canvas描画ループ
+ * ===================================================================== */
+const canvas = $('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function updateClientPredictionAndInterpolation(dt){
+  if(!state || !state.players) return;
+
+  if(isHost){
+    // ホスト自身は物理座標をそのまま表示
+    for(const p of state.players){
+      const rp = renderPlayers[p.id] || { x: p.x, y: p.y, anim: 0 };
+      rp.x = p.x;
+      rp.y = p.y;
+      rp.vx = p.vx;
+      rp.vy = p.vy;
+      rp.onGround = p.onGround;
+      rp.facing = p.facing;
+      rp.inGoal = p.inGoal;
+      rp.colorIdx = p.colorIdx;
+      rp.name = p.name;
+      if(Math.abs(p.vx) > 5 && p.onGround) rp.anim = (rp.anim || 0) + dt * 12;
+      renderPlayers[p.id] = rp;
+    }
+    return;
+  }
+
+  // 参加者側：他プレイヤーは滑らかに補間、自分のキャラはローカル先行予測＋ホスト補正
+  const solids = getSolidRects(state);
+  for(const p of state.players){
+    let rp = renderPlayers[p.id];
+    if(!rp){
+      rp = {
+        x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0,
+        onGround: p.onGround, facing: p.facing || 1, anim: 0
+      };
+      renderPlayers[p.id] = rp;
+    }
+    rp.colorIdx = p.colorIdx;
+    rp.name = p.name;
+    rp.inGoal = p.inGoal;
+
+    if(p.id === uid && state.phase === 'playing'){
+      // 自分のキャラは入力でローカル予測移動
+      let move = 0;
+      if(myInput.left) move -= 1;
+      if(myInput.right) move += 1;
+      rp.vx = move * MOVE_SPEED;
+      if(move !== 0) rp.facing = move;
+      if(myInput.jump && rp.onGround){
+        rp.vy = JUMP_VY;
+        rp.onGround = false;
+      }
+      rp.vy = Math.min(MAX_FALL, rp.vy + GRAVITY * dt);
+      rp.x = Math.max(0, Math.min(WORLD_W - PW, rp.x + rp.vx * dt));
+      for(const r of solids){
+        if(overlapRect(rp.x, rp.y, PW, PH, r.x, r.y, r.w, r.h)){
+          if(rp.vx > 0) rp.x = r.x - PW;
+          else if(rp.vx < 0) rp.x = r.x + r.w;
+        }
+      }
+      const prevBottom = rp.y + PH;
+      rp.y += rp.vy * dt;
+      rp.onGround = false;
+      for(const r of solids){
+        if(overlapRect(rp.x, rp.y, PW, PH, r.x, r.y, r.w, r.h)){
+          if(rp.vy >= 0 && prevBottom <= r.y + 14){
+            rp.y = r.y - PH; rp.vy = 0; rp.onGround = true;
+          } else if(rp.vy < 0){
+            rp.y = r.y + r.h; rp.vy = 0;
+          }
+        }
+      }
+      // 仲間の頭の上判定（予測用）
+      for(const other of state.players){
+        if(other.id === uid) continue;
+        const orp = renderPlayers[other.id] || other;
+        const horiz = (rp.x + PW - 4 > orp.x) && (rp.x + 4 < orp.x + PW);
+        if(horiz && rp.vy >= 0 && prevBottom <= orp.y + 12 && rp.y + PH >= orp.y){
+          rp.y = orp.y - PH; rp.vy = 0; rp.onGround = true;
+        }
+      }
+      // ホストの正の位置と大きくズレた場合はスナップ、小さいズレは緩やかに引き寄せる
+      const dx = p.x - rp.x;
+      const dy = p.y - rp.y;
+      if(Math.hypot(dx, dy) > 95){
+        rp.x = p.x; rp.y = p.y; rp.vy = p.vy;
+      } else {
+        rp.x += dx * Math.min(1, dt * 8);
+        rp.y += dy * Math.min(1, dt * 8);
+      }
+    } else {
+      // 他プレイヤーはホスト座標＋速度で滑らかに補間
+      const targetX = p.x + (p.vx || 0) * 0.025;
+      const targetY = p.y;
+      const dx = targetX - rp.x;
+      const dy = targetY - rp.y;
+      if(Math.hypot(dx, dy) > 140){
+        rp.x = p.x; rp.y = p.y;
+      } else {
+        const rate = Math.min(1, dt * 16);
+        rp.x += dx * rate;
+        rp.y += dy * rate;
+      }
+      rp.vx = p.vx;
+      rp.vy = p.vy;
+      rp.onGround = p.onGround;
+      rp.facing = p.facing;
+    }
+
+    if(Math.abs(rp.vx || 0) > 5 && rp.onGround){
+      rp.anim = (rp.anim || 0) + dt * 12;
+    }
+  }
+}
+
+function drawRoundedRect(x, y, w, h, r){
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function drawScene(now){
+  ctx.clearRect(0, 0, WORLD_W, WORLD_H);
+
+  // 背景の雲と明るい遠景
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+  skyGrad.addColorStop(0, '#cbe8ff');
+  skyGrad.addColorStop(0.72, '#eef8ff');
+  skyGrad.addColorStop(1, '#dcf4e5');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // ふわふわ動く雲
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  const clouds = [
+    { x: (80 + now * 0.012) % 920 - 60, y: 68, s: 1.0 },
+    { x: (380 + now * 0.008) % 920 - 60, y: 105, s: 0.8 },
+    { x: (660 + now * 0.015) % 920 - 60, y: 55, s: 1.1 }
+  ];
+  for(const c of clouds){
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 22 * c.s, 0, Math.PI * 2);
+    ctx.arc(c.x + 20 * c.s, c.y - 7 * c.s, 26 * c.s, 0, Math.PI * 2);
+    ctx.arc(c.x + 44 * c.s, c.y, 20 * c.s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 遠景のやさしい山並み
+  ctx.fillStyle = 'rgba(165, 222, 192, 0.35)';
+  ctx.beginPath();
+  ctx.arc(170, 480, 190, Math.PI, 0);
+  ctx.arc(460, 490, 220, Math.PI, 0);
+  ctx.arc(730, 480, 170, Math.PI, 0);
+  ctx.fill();
+
+  const stIdx = state ? state.stageIdx : 0;
+  const st = STAGES[stIdx] || STAGES[0];
+  const pCount = state && state.players ? state.players.length : 2;
+  const objs = getActiveStageObjects(st, pCount);
+  const activeTargets = (state && state.activeTargets) || {};
+  const unlockedDoors = (state && state.unlockedDoors) || {};
+
+  // 足場の描画
+  for(const pf of objs.platforms){
+    let rx = pf.x, ry = pf.y;
+    if(pf.moveBy && activeTargets[pf.moveBy]){
+      rx += (pf.dx || 0);
+      ry += (pf.dy || 0);
+    }
+    if(pf.moveBy){
+      // 可動リフトのレール点線
+      ctx.save();
+      ctx.strokeStyle = 'rgba(130,100,220,0.35)';
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(pf.x + pf.w / 2, pf.y + pf.h / 2);
+      ctx.lineTo(pf.x + (pf.dx || 0) + pf.w / 2, pf.y + (pf.dy || 0) + pf.h / 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 可動リフト本体
+      drawRoundedRect(rx, ry, pf.w, pf.h, 7);
+      ctx.fillStyle = '#9b6bff';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#7347d6';
+      ctx.stroke();
+    } else if(pf.h >= 50){
+      // 地面ブロック（芝生＋土）
+      drawRoundedRect(rx, ry, pf.w, pf.h + 10, 8);
+      ctx.fillStyle = '#d6a56c';
+      ctx.fill();
+      drawRoundedRect(rx, ry, pf.w, 15, 7);
+      ctx.fillStyle = '#5fd080';
+      ctx.fill();
+      ctx.strokeStyle = '#47b067';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else {
+      // 浮き足場ブロック
+      drawRoundedRect(rx, ry, pf.w, pf.h, 7);
+      ctx.fillStyle = '#f3b76b';
+      ctx.fill();
+      drawRoundedRect(rx + 2, ry + 2, pf.w - 4, 6, 4);
+      ctx.fillStyle = '#ffd699';
+      ctx.fill();
+      ctx.strokeStyle = '#d49043';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  // スイッチの描画
+  for(const b of objs.buttons){
+    const pressed = !!activeTargets[b.target];
+    // 台座
+    ctx.fillStyle = '#5c6b80';
+    drawRoundedRect(b.x - 3, b.y + b.h - 4, b.w + 6, 5, 2);
+    ctx.fill();
+    // ボタン本体
+    const bh = pressed ? 4 : b.h;
+    const by = b.y + (b.h - bh);
+    ctx.fillStyle = b.color || '#ff8a3d';
+    drawRoundedRect(b.x + 2, by, b.w - 4, bh, 4);
+    ctx.fill();
+  }
+
+  // 扉の描画（開いている時は点線枠で視覚化）
+  for(const d of objs.doors){
+    const isOpen = d.type === 'switch' ? !!activeTargets[d.id] : !!unlockedDoors[d.id];
+    if(isOpen){
+      ctx.save();
+      ctx.strokeStyle = d.color || '#888';
+      ctx.globalAlpha = 0.35;
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(d.x + 1, d.y + 1, d.w - 2, d.h - 2);
+      ctx.restore();
+    } else {
+      drawRoundedRect(d.x, d.y, d.w, d.h, 5);
+      ctx.fillStyle = d.color || '#ff8a3d';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+      ctx.stroke();
+
+      // 模様（鍵穴 または スイッチマーク）
+      ctx.fillStyle = '#fff';
+      const cx = d.x + d.w / 2;
+      const cy = d.y + d.h / 2;
+      if(d.type === 'key'){
+        ctx.beginPath();
+        ctx.arc(cx, cy - 4, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(cx - 2.2, cy - 2, 4.4, 9);
+      } else {
+        ctx.fillRect(cx - 3, cy - 12, 6, 24);
+      }
+    }
+  }
+
+  // ゴールの描画（フラッグ＆キラキラゲート）
+  const g = st.goal;
+  const inGoalCount = state && state.players ? state.players.filter(p => p.inGoal).length : 0;
+  const totalCount = state && state.players ? state.players.length : 0;
+
+  ctx.save();
+  drawRoundedRect(g.x, g.y, g.w, g.h, 12);
+  ctx.fillStyle = 'rgba(255, 230, 120, 0.38)';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ff9f2e';
+  ctx.stroke();
+
+  // ポールと旗
+  ctx.fillStyle = '#8b6b4a';
+  ctx.fillRect(g.x + g.w / 2 - 2, g.y + 8, 4, g.h - 8);
+  ctx.fillStyle = '#ff5e57';
+  ctx.beginPath();
+  ctx.moveTo(g.x + g.w / 2 + 2, g.y + 10);
+  ctx.lineTo(g.x + g.w / 2 + 24, g.y + 19);
+  ctx.lineTo(g.x + g.w / 2 + 2, g.y + 28);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#d96b00';
+  ctx.font = '900 12px "Hiragino Sans","Noto Sans JP",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('GOAL', g.x + g.w / 2, g.y - 6);
+  if(totalCount > 0){
+    ctx.font = '800 11px "Hiragino Sans","Noto Sans JP",sans-serif';
+    ctx.fillStyle = '#248f59';
+    ctx.fillText(inGoalCount + '/' + totalCount, g.x + g.w / 2, g.y + g.h - 6);
+  }
+  ctx.restore();
+
+  // 鍵アイテムの描画
+  const keysList = (state && state.keys) ? state.keys : st.keys;
+  for(const k of keysList){
+    if(k.used) continue;
+    const bob = Math.sin(now * 0.005) * 3;
+    const kx = k.x;
+    const ky = k.y + bob;
+    ctx.save();
+    ctx.translate(kx, ky);
+    ctx.fillStyle = k.color || '#f5b014';
+    ctx.strokeStyle = '#9c6500';
+    ctx.lineWidth = 2;
+    // 鍵の輪
+    ctx.beginPath();
+    ctx.arc(-5, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff8dc';
+    ctx.beginPath();
+    ctx.arc(-5, 0, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    // 鍵の軸と歯
+    ctx.fillStyle = k.color || '#f5b014';
+    ctx.fillRect(1, -2.5, 13, 5);
+    ctx.fillRect(7, 2.5, 3, 4);
+    ctx.fillRect(11, 2.5, 3, 5);
+    ctx.strokeRect(1, -2.5, 13, 5);
+    ctx.restore();
+  }
+
+  // プレイヤーキャラクターの描画
+  if(state && state.players){
+    for(const p of state.players){
+      const rp = renderPlayers[p.id] || p;
+      const col = PLAYER_COLORS[(rp.colorIdx || 0) % PLAYER_COLORS.length];
+      const isMe = p.id === uid;
+      const px = rp.x;
+      const py = rp.y;
+      const walkBob = rp.onGround && Math.abs(rp.vx || 0) > 5 ? Math.sin(rp.anim || 0) * 2 : 0;
+
+      ctx.save();
+
+      // 足元の影
+      ctx.fillStyle = 'rgba(40,60,90,0.14)';
+      ctx.beginPath();
+      ctx.ellipse(px + PW / 2, py + PH, PW * 0.44, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ゴールイン中のキラキラ枠
+      if(rp.inGoal){
+        ctx.strokeStyle = '#ffd43b';
+        ctx.lineWidth = 3;
+        drawRoundedRect(px - 3, py - 3 + walkBob, PW + 6, PH + 4, 11);
+        ctx.stroke();
+      }
+
+      // 胴体（可愛い角丸キューブ風キャラ）
+      drawRoundedRect(px, py + 3 + walkBob, PW, PH - 5, 9);
+      ctx.fillStyle = col.body;
+      ctx.fill();
+      ctx.lineWidth = isMe ? 2.8 : 2;
+      ctx.strokeStyle = col.dark;
+      ctx.stroke();
+
+      // ほっぺと目
+      const faceDir = rp.facing >= 0 ? 1 : -1;
+      const eyeCenterX = px + PW / 2 + faceDir * 4;
+      const eyeY = py + 15 + walkBob;
+
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(eyeCenterX - 5, eyeY, 3.6, 0, Math.PI * 2);
+      ctx.arc(eyeCenterX + 5, eyeY, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#222b38';
+      ctx.beginPath();
+      ctx.arc(eyeCenterX - 5 + faceDir * 1.1, eyeY, 1.9, 0, Math.PI * 2);
+      ctx.arc(eyeCenterX + 5 + faceDir * 1.1, eyeY, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ほっぺ
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.arc(eyeCenterX - 9, eyeY + 5, 2.3, 0, Math.PI * 2);
+      ctx.arc(eyeCenterX + 9, eyeY + 5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 小さな足
+      const legOffset = rp.onGround && Math.abs(rp.vx || 0) > 5 ? Math.sin(rp.anim || 0) * 3 : 0;
+      ctx.fillStyle = col.dark;
+      drawRoundedRect(px + 5 + legOffset, py + PH - 4, 7, 4.5, 2);
+      ctx.fill();
+      drawRoundedRect(px + PW - 12 - legOffset, py + PH - 4, 7, 4.5, 2);
+      ctx.fill();
+
+      // 頭上の名前ラベル＋自分マーカー（▼ YOU）
+      ctx.font = '800 11px "Hiragino Sans","Noto Sans JP",sans-serif';
+      ctx.textAlign = 'center';
+      const label = (p.name || '').slice(0, 8);
+      const tw = ctx.measureText(label).width + 10;
+      const lx = px + PW / 2;
+      const ly = py - 9 + walkBob;
+
+      drawRoundedRect(lx - tw / 2, ly - 11, tw, 15, 6);
+      ctx.fillStyle = isMe ? '#2b3648' : 'rgba(255,255,255,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = col.body;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = isMe ? '#fff' : '#2b3648';
+      ctx.fillText(label, lx, ly);
+
+      if(isMe){
+        // 自分のキャラが一目で分かる矢印バッジ
+        const arrowY = ly - 15 + Math.sin(now * 0.008) * 2;
+        ctx.fillStyle = '#ff6b57';
+        ctx.beginPath();
+        ctx.moveTo(lx, arrowY + 5);
+        ctx.lineTo(lx - 5, arrowY - 2);
+        ctx.lineTo(lx + 5, arrowY - 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+}
+
+/* =====================================================================
+ * 9. メインゲームループ（入力送信 25Hz・ホスト状態配信 18Hz・物理 60Hz）
+ * ===================================================================== */
+let lastFrameTime = performance.now();
+let lastInputSendTime = 0;
+
+function mainLoop(now){
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+  lastFrameTime = now;
+
+  if(code && state){
+    if(isHost){
+      // ホスト側：自分のローカル入力を反映して物理演算を実行
+      const prev = hostInputs[uid] || { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+      hostInputs[uid] = {
+        left: myInput.left,
+        right: myInput.right,
+        jump: myInput.jump,
+        jumpSeq: Math.max(prev.jumpSeq || 0, myInput.jumpSeq),
+        handledJumpSeq: prev.handledJumpSeq || 0
+      };
+
+      if(state.phase === 'playing'){
+        stepHostPhysics(dt);
+
+        // 誰かが動いているか変化がある時のみ約18回/秒 (55ms間隔) で配信、静止時も1秒に1回同期
+        const someoneMoving = state.players.some(p => Math.abs(p.vx) > 1 || Math.abs(p.vy) > 1 || !p.onGround);
+        const elapsed = now - lastHostBroadcast;
+        if(((someoneMoving || stateDirty) && elapsed >= 55) || elapsed >= 1000){
+          pubState(false);
+        }
+      }
+    } else {
+      // 参加者側：入力に変化がある時のみ最大25回/秒 (40ms間隔) で act 送信
+      if(state.phase === 'playing' && now - lastInputSendTime >= 40){
+        const curStr = (myInput.left ? '1' : '0') + (myInput.right ? '1' : '0') + (myInput.jump ? '1' : '0') + ':' + myInput.jumpSeq;
+        if(curStr !== lastSentInputStr){
+          lastSentInputStr = curStr;
+          lastInputSendTime = now;
+          act({
+            type: 'input',
+            l: myInput.left ? 1 : 0,
+            r: myInput.right ? 1 : 0,
+            j: myInput.jump ? 1 : 0,
+            js: myInput.jumpSeq
+          }, 0);
+        }
+      }
+    }
+
+    updateClientPredictionAndInterpolation(dt);
+  }
+
+  drawScene(now);
+  if(IS_TEST) updateDebugOverlay();
+  // ホスト画面が背面でも物理・配信が止まらないよう、非表示時はタイマーで継続
+  if(document.hidden) setTimeout(() => mainLoop(performance.now()), 50);
+  else requestAnimationFrame(mainLoop);
+}
+
+/* =====================================================================
+ * 10. UI 更新・DOM イベントバインド
+ * ===================================================================== */
+function updateUI(){
+  if(!code) return;
+  if(!state){
+    $('ovTitle').textContent = '部屋に接続中…';
+    $('ovDesc').textContent = 'ホストの状態を受信しています。しばらくお待ちください。';
+    $('overlay').classList.remove('hidden');
+    return;
+  }
+
+  const st = STAGES[state.stageIdx] || STAGES[0];
+  $('stagePill').textContent = 'STAGE ' + (state.stageIdx + 1) + ' / ' + STAGES.length + '「' + st.name + '」';
+  $('goalPill').textContent = st.hint;
+
+  // プレイヤータグ一覧（色と自分表示）
+  $('playerTags').innerHTML = state.players.map(p => {
+    const col = PLAYER_COLORS[(p.colorIdx || 0) % PLAYER_COLORS.length];
+    const meMark = p.id === uid ? '（あなた）' : '';
+    const crown = p.id === state.hostId ? '👑' : '';
+    return '<span class="ptag' + (p.id === uid ? ' me' : '') + '" style="border-color:' + col.body + '">' +
+      '<span class="dot" style="background:' + col.body + '"></span>' +
+      crown + esc(p.name) + meMark + '</span>';
+  }).join('');
+
+  // ホスト専用の位置リセットボタン
+  $('resetStageBtn').classList.toggle('hidden', !(isHost && state.phase === 'playing'));
+
+  // オーバーレイ制御
+  const ov = $('overlay');
+  const startBtn = $('startBtn');
+  const nextBtn = $('nextStageBtn');
+  const replayBtn = $('replayBtn');
+  startBtn.classList.add('hidden');
+  nextBtn.classList.add('hidden');
+  replayBtn.classList.add('hidden');
+  $('lobbyPlayers').innerHTML = '';
+
+  if(state.phase === 'lobby'){
+    ov.classList.remove('hidden');
+    $('ovTitle').textContent = 'みんなでジャンプ大作戦';
+    $('ovDesc').textContent = '参加者: ' + state.players.length + '人（推奨 2〜4人・1人でも動作確認可）' +
+      (isHost ? '\nメンバーが揃ったら「ゲーム開始」を押してください！' : '\n部屋主がゲームを開始するのを待っています…');
+    $('lobbyPlayers').innerHTML = state.players.map(p => {
+      const col = PLAYER_COLORS[(p.colorIdx || 0) % PLAYER_COLORS.length];
+      return '<div class="lcard" style="border-color:' + col.body + '">' +
+        '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + col.body + '"></span>' +
+        esc(p.name) + (p.id === state.hostId ? ' 👑' : '') + (p.id === uid ? '（あなた）' : '') +
+        '</div>';
+    }).join('');
+    if(isHost){
+      startBtn.classList.remove('hidden');
+      startBtn.disabled = state.players.length < 1;
+      startBtn.textContent = 'ゲーム開始（' + state.players.length + '人）';
+    }
+  } else if(state.phase === 'stageclear'){
+    ov.classList.remove('hidden');
+    $('ovTitle').textContent = '🎉 STAGE ' + (state.stageIdx + 1) + ' クリア！';
+    $('ovDesc').textContent = isHost
+      ? '見事なチームワーク！「次のステージへ」を押して進みましょう。'
+      : '全員ゴール！部屋主が次のステージへ進めています…';
+    if(isHost) nextBtn.classList.remove('hidden');
+  } else if(state.phase === 'allclear'){
+    ov.classList.remove('hidden');
+    $('ovTitle').textContent = '🏆 全クリアおめでとう！！';
+    $('ovDesc').textContent = '全 ' + STAGES.length + ' ステージをみんなで突破しました！最高のコンビネーションです！';
+    if(isHost) replayBtn.classList.remove('hidden');
+  } else {
+    ov.classList.add('hidden');
+  }
+
+  // チャット＆システムログ描画
+  const logHtml = (state.log || []).map(t => '<div class="sys">' + esc(t) + '</div>').join('');
+  const chatHtml = (state.chat || []).map(c => '<div><b>' + esc(c.name) + '</b>: ' + esc(c.text) + '</div>').join('');
+  const cl = $('chatLog');
+  const nearBottom = cl.scrollHeight - cl.scrollTop - cl.clientHeight < 60;
+  cl.innerHTML = logHtml + chatHtml;
+  if(nearBottom) cl.scrollTop = cl.scrollHeight;
+
+  updateChatBadge();
+}
+
+function updateChatBadge(){
+  const btn = $('chatToggleBtn');
+  btn.textContent = unreadChatCount > 0 ? ('💬 チャット (' + unreadChatCount + ')') : '💬 チャット';
+}
+
+function updateDebugOverlay(){
+  const box = $('debugBox');
+  box.classList.remove('hidden');
+  const connTxt = $('conn').textContent;
+  const stNum = state ? (state.stageIdx + 1) : '-';
+  const ph = state ? state.phase : 'none';
+  const pLines = (state && state.players)
+    ? state.players.map(p => `${p.name}${p.id === uid ? '*' : ''}: (${Math.round(p.x)},${Math.round(p.y)}) g=${p.inGoal ? 1 : 0}`).join('\n')
+    : 'no players';
+  box.textContent = `[TEST DEBUG]\nconn: ${connTxt} | role: ${isHost ? 'HOST' : 'GUEST'}\nroom: ${code || '-'} | stage: ${stNum} | phase: ${ph}\n${pLines}`;
+}
+
+/* =====================================================================
+ * 11. キーボード・タッチ操作・ズーム抑止
+ * ===================================================================== */
+const keyMap = {
+  ArrowLeft: 'left', KeyA: 'left',
+  ArrowRight: 'right', KeyD: 'right',
+  Space: 'jump', ArrowUp: 'jump', KeyW: 'jump'
+};
+
+function syncBtnVisual(){
+  $('btnLeft').classList.toggle('pressed', myInput.left);
+  $('btnRight').classList.toggle('pressed', myInput.right);
+  $('btnJump').classList.toggle('pressed', myInput.jump);
+}
+
+document.addEventListener('keydown', e => {
+  const t = document.activeElement;
+  if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+  const action = keyMap[e.code];
+  if(!action) return;
+  e.preventDefault();
+  if(action === 'jump' && !myInput.jump){
+    myInput.jumpSeq++;
+  }
+  myInput[action] = true;
+  syncBtnVisual();
+});
+
+document.addEventListener('keyup', e => {
+  const action = keyMap[e.code];
+  if(!action) return;
+  myInput[action] = false;
+  syncBtnVisual();
+});
+
+window.addEventListener('blur', () => {
+  myInput.left = false; myInput.right = false; myInput.jump = false;
+  syncBtnVisual();
+});
+
+// スマホ・マウス両対応の連打安全タッチボタン設定（マルチタッチ対応）
+function bindControlBtn(el, field){
+  const activePointers = new Set();
+  const press = e => {
+    e.preventDefault();
+    activePointers.add(e.pointerId);
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    if(field === 'jump' && !myInput.jump){
+      myInput.jumpSeq++;
+    }
+    myInput[field] = true;
+    syncBtnVisual();
+  };
+  const release = e => {
+    e.preventDefault();
+    activePointers.delete(e.pointerId);
+    if(activePointers.size === 0){
+      myInput[field] = false;
+      syncBtnVisual();
+    }
+  };
+  el.addEventListener('pointerdown', press);
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('lostpointercapture', release);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+bindControlBtn($('btnLeft'), 'left');
+bindControlBtn($('btnRight'), 'right');
+bindControlBtn($('btnJump'), 'jump');
+
+// iOS Safari 等のピンチズーム・ダブルタップズーム抑止
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+
+/* =====================================================================
+ * 12. 部屋作成・参加・コピー・チャット・復帰処理
+ * ===================================================================== */
+function enterRoom(){
+  document.body.classList.add('inroom');
+  $('home').classList.add('hidden');
+  $('room').classList.remove('hidden');
+  $('roomCode').textContent = code;
+  $('conn').textContent = '接続中…';
+  connect().catch(() => { $('conn').textContent = '接続できません'; });
+  updateUI();
+}
+
+function genCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for(let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+
+$('createBtn').onclick = () => {
+  myName = $('name').value.trim().slice(0, 12);
+  if(!myName){ $('status').textContent = '名前を入力してください'; return; }
+  code = genCode();
+  isHost = true;
+  sessionLeft = false;
+  state = newState();
+  const sp = STAGES[0].spawns[0];
+  state.players.push({
+    id: uid, name: myName, colorIdx: 0,
+    x: sp.x, y: sp.y, vx: 0, vy: 0, onGround: false, facing: 1, inGoal: false
+  });
+  logMsg(myName + 'さんが部屋を作りました');
+  saveSession();
+  enterRoom();
+};
+
+$('joinBtn').onclick = () => {
+  myName = $('name').value.trim().slice(0, 12);
+  code = $('codeIn').value.trim().toUpperCase();
+  if(!myName){ $('status').textContent = '名前を入力してください'; return; }
+  if(code.length !== 6){ $('status').textContent = '部屋コードは6文字です'; return; }
+  isHost = false;
+  state = null;
+  sessionLeft = false;
+  saveSession();
+  enterRoom();
+};
+
+$('leaveBtn').onclick = () => {
+  sessionLeft = true;
+  saveSession();
+  if(client) try{ client.end(true); }catch(e){}
+  location.href = location.pathname;
+};
+
+$('copyCodeBtn').onclick = () => {
+  if(navigator.clipboard) navigator.clipboard.writeText(code);
+  $('copyCodeBtn').textContent = 'コピー済';
+  setTimeout(() => $('copyCodeBtn').textContent = 'コードコピー', 1400);
+};
+
+$('copyBtn').onclick = () => {
+  const text = 'みんなでジャンプ大作戦（ゲームROOM405）で遊びましょう！\n' +
+    location.origin + location.pathname + '\n部屋コード: ' + code;
+  if(navigator.clipboard) navigator.clipboard.writeText(text);
+  $('copyBtn').textContent = 'コピーしました';
+  setTimeout(() => $('copyBtn').textContent = '招待文コピー', 1500);
+};
+
+$('startBtn').onclick = () => act({ type: 'start' });
+$('nextStageBtn').onclick = () => act({ type: 'next' });
+$('replayBtn').onclick = () => act({ type: 'replay' });
+$('resetStageBtn').onclick = () => act({ type: 'resetStage' });
+
+function sendChat(){
+  const v = $('chatIn').value.trim();
+  if(!v) return;
+  $('chatIn').value = '';
+  act({ type: 'chat', text: v });
+}
+$('chatBtn').onclick = sendChat;
+$('chatIn').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) sendChat();
+});
+
+// スマホ用チャット引き出し開閉
+$('chatToggleBtn').onclick = () => {
+  const col = $('sideCol');
+  const open = !col.classList.contains('open');
+  col.classList.toggle('open', open);
+  $('closeChatBtn').style.display = open ? 'inline-block' : 'none';
+  if(open){
+    unreadChatCount = 0;
+    updateChatBadge();
+    $('chatLog').scrollTop = $('chatLog').scrollHeight;
+  }
+};
+$('closeChatBtn').onclick = () => {
+  $('sideCol').classList.remove('open');
+  $('closeChatBtn').style.display = 'none';
+};
+
+// ホストのスナップショットから自分のIDを現在のuidに付け替える補助関数
+function rebindHostSnapshot(snap, seqVal){
+  isHost = true;
+  state = snap;
+  stateSeq = seqVal || state.seq || 0;
+  state.hostId = uid;
+  const me = state.players.find(p => p.name === myName);
+  if(me && me.id !== uid){
+    const oldId = me.id;
+    me.id = uid;
+    if(state.keys){
+      state.keys.forEach(k => { if(k.holderId === oldId) k.holderId = uid; });
+    }
+  }
+}
+
+// 通常起動時のセッション自動復帰（localStorage）
+(function restore(){
+  if(URL_PARAMS.get('lobby')) return;
+  const s = LS.get('jumpcoop_session');
+  if(!s) return;
+  $('name').value = s.name || '';
+  $('codeIn').value = s.code || '';
+  if(s.left){
+    $('returnBtn').textContent = '前回の部屋に戻る（' + s.code + '・' + s.name + '）';
+    $('returnBox').classList.remove('hidden');
+    $('returnBtn').onclick = () => {
+      myName = s.name; code = s.code; sessionLeft = false;
+      if(s.isHost && s.snapshot){
+        rebindHostSnapshot(s.snapshot, s.seq);
+      } else {
+        isHost = false; state = null;
+      }
+      saveSession();
+      enterRoom();
+    };
+    $('forgetBtn').onclick = () => {
+      LS.del('jumpcoop_session');
+      $('returnBox').classList.add('hidden');
+    };
+    return;
+  }
+  // リロード時は自動復帰
+  myName = s.name; code = s.code; sessionLeft = false;
+  if(s.isHost && s.snapshot){
+    rebindHostSnapshot(s.snapshot, s.seq);
+  } else {
+    isHost = false; state = null;
+  }
+  enterRoom();
+})();
+
+/* =====================================================================
+ * 13. 自動テスト・外部検証用フック（window.__gameTest / window.__game）
+ * ===================================================================== */
+window.__gameTest = {
+  state: () => state ? JSON.parse(JSON.stringify(state)) : null,
+  isHost: () => isHost,
+  uid: () => uid,
+  code: () => code,
+  stages: () => STAGES,
+  act: (a) => act(a),
+  setInput: (inp) => {
+    if('left' in inp) myInput.left = !!inp.left;
+    if('right' in inp) myInput.right = !!inp.right;
+    if('jump' in inp){
+      if(inp.jump && !myInput.jump) myInput.jumpSeq++;
+      myInput.jump = !!inp.jump;
+    }
+    syncBtnVisual();
+  },
+  // ?test=1 のホスト用テスト補助
+  warpAllToGoal: () => {
+    if(!isHost || !IS_TEST || !state) return false;
+    const g = STAGES[state.stageIdx].goal;
+    state.players.forEach(p => { p.x = g.x + 10; p.y = g.y + 20; p.vx = 0; p.vy = 0; });
+    stateDirty = true;
+    return true;
+  }
+};
+window.__game = window.__gameTest;
+
+// 描画＆物理ループ開始
+requestAnimationFrame(mainLoop);
+</script>
+
+<script>
+// 共通ロビー（ゲームROOM405）からの自動参加（参考HTML準拠）
+(function(){
+  const __p = new URLSearchParams(location.search);
+  if(!__p.get('lobby') || !__p.get('room') || !__p.get('name')) return;
+  const __code = __p.get('room').toUpperCase();
+  const __host = __p.get('host') === '1';
+  const __go = __p.get('go') || '';
+  myName = __p.get('name').slice(0, 12);
+  try{ $('name').value = myName; $('codeIn').value = __code; }catch(e){}
+  let __seen = '';
+  try{ __seen = localStorage.getItem('jumpcoop_go') || ''; }catch(e){}
+  code = __code;
+  sessionLeft = false;
+
+  if(__host && __go && __seen !== __go){
+    try{ localStorage.setItem('jumpcoop_go', __go); }catch(e){}
+    isHost = true;
+    state = newState();
+    const sp = STAGES[0].spawns[0];
+    state.players.push({
+      id: uid, name: myName, colorIdx: 0,
+      x: sp.x, y: sp.y, vx: 0, vy: 0, onGround: false, facing: 1, inGoal: false
+    });
+    logMsg(myName + 'さんが部屋を作りました');
+    saveSession();
+    enterRoom();
+  } else if(__host){
+    const __s = LS.get('jumpcoop_session');
+    if(__s && __s.isHost && __s.snapshot && __s.code === __code){
+      rebindHostSnapshot(__s.snapshot, __s.seq);
+      saveSession();
+      enterRoom();
+    } else {
+      isHost = true;
+      state = newState();
+      const sp = STAGES[0].spawns[0];
+      state.players.push({
+        id: uid, name: myName, colorIdx: 0,
+        x: sp.x, y: sp.y, vx: 0, vy: 0, onGround: false, facing: 1, inGoal: false
+      });
+      saveSession();
+      enterRoom();
+    }
+  } else {
+    isHost = false;
+    state = null;
+    saveSession();
+    enterRoom();
+  }
+
+  const backHref = 'index.html?lobby=' + encodeURIComponent(__code) + '&name=' + encodeURIComponent(myName) + '&host=' + (__host ? '1' : '0');
+  const __back = $('backLink');
+  if(__back){
+    __back.textContent = '← ロビーに戻る';
+    __back.href = backHref;
+  }
+  const __homeBack = $('homeBackLink');
+  if(__homeBack){
+    __homeBack.textContent = '← ロビーに戻る';
+    __homeBack.href = backHref;
+  }
+})();
+</script>
+</body>
+</html>

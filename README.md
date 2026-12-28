@@ -8,6 +8,7 @@ Litehost 1プロジェクト（fast-sun-69）に全ゲームをまとめた構�
 - `block-territory.html` — 405-02 カラーブロック陣取り（元: ~/workspace/block-territory-game/index.html、戻るリンクのみ追加）
 - `the-mind.html` — 405-03 ザ・マインド（元: ~/workspace/the-mind-game/index.html、そのままコピー）
 - `scout.html` — 405-04 SCOUT（スカウト）（元: ~/workspace/scout-game/index.html、そのままコピー。ポーカー卓風の深紅フェルト）
+- `jump-coop.html` — 405-90 みんなでジャンプ大作戦（検証中）（外部AI作成。90番台は検証用。GitHub Pages版のみ、Litehost版には含めない）
 
 ## ゲーム追加手順
 1. ゲームHTMLをこのフォルダに置く（戻るリンク `<a href="index.html">← ゲームROOM405</a>` を付ける）。
@@ -36,3 +37,6 @@ Litehost CLIは引数128KB上限があるため、3ゲーム合計をそのま�
 - update_project_files は部分更新ではなく全体置換（ダミープロジェクトで確認済み）。全ファイルを1回の引数（128KB上限）に収める必要がある。
 - `make-publish.py` を強化: 全script結合＋terserトップレベルmangle（inline onclick参照名は予約）、パーフェクトワーズの単語/アイコンデータ圧縮、星屑タウン画像の半分サイズ化（公開時のみ）、base92符号化。公開JSON約131KB弱。
 - 注意: 属性引用符の除去はHTML属性名に限定すること（JSの文字列代入を壊すため）。
+
+## 番号ルール（2026-12-28）
+- 01〜: 完成度順の通常ゲーム。90番台: 検証用（405-90 ジャンプ大作戦・検証中）。405-99: 星屑タウン試作。
