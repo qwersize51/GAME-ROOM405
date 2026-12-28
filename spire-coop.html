@@ -697,7 +697,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
             <h2 style="margin:0 0 6px;font-size:16px;color:#d9480f">星灯りの休憩所</h2>
             <p class="note" style="margin:0 0 10px">HPを回復するか、カードを1枚強化（+化）できます。</p>
             <div id="restChoices" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-              <button id="restHealBtn" class="mint">💖 HP回復 (+35%)</button>
+              <button id="restHealBtn" class="mint">💖 HP回復 (+30%)</button>
               <button id="restUpgradeBtn" class="amber">✨ カード1枚強化</button>
             </div>
             <div id="upgradeList" class="choice-grid hidden"></div>
@@ -712,8 +712,8 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
           <p class="note" style="margin:0 0 6px">あなたの所持ゴールド: <b id="shopGold">0</b>G</p>
           <div class="choice-grid" id="shopCards"></div>
           <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0">
-            <button id="shopHealBtn" class="mint">💖 HP+20（45G）</button>
-            <button id="shopRemoveBtn" class="danger">🗑️ カード削除（50G）</button>
+            <button id="shopHealBtn" class="mint">💖 HP+20（50G）</button>
+            <button id="shopRemoveBtn" class="danger">🗑️ カード削除（75G）</button>
             <button id="shopRelicBtn" class="amber hidden"></button>
           </div>
           <div id="removeList" class="choice-grid hidden"></div>
@@ -797,17 +797,17 @@ const CARDS = {
   // --- 初期デッキ ---
   star_strike: {name:'星打撃',cost:1,type:'attack',rarity:'starter',target:'enemy',dmg:6,desc:'敵1体に{dmg}ダメージ。'},
   star_shield: {name:'星盾',cost:1,type:'defense',rarity:'starter',target:'self',block:5,desc:'ブロック+{block}。'},
-  meteor_slash:{name:'流星斬り',cost:2,type:'attack',rarity:'starter',target:'enemy',dmg:11,vuln:1,desc:'敵1体に{dmg}ダメージ。弱体{vuln}。'},
-  kind_glow:   {name:'ほしのかけら',cost:1,type:'support',rarity:'starter',target:'ally',block:6,desc:'味方1人にブロック+{block}。'},
+  meteor_slash:{name:'流星斬り',cost:2,type:'attack',rarity:'starter',target:'enemy',dmg:9,vuln:2,desc:'敵1体に{dmg}ダメージ。弱体{vuln}。'},
+  kind_glow:   {name:'ほしのかけら',cost:1,type:'support',rarity:'starter',target:'ally',block:5,desc:'味方1人にブロック+{block}。'},
 
   // --- 報酬カード 24種類（攻撃 / 防御 / スキル / 味方支援）---
   comet_punch:  {name:'彗星ナックル',cost:1,type:'attack',rarity:'common',target:'enemy',dmg:8,desc:'敵1体に{dmg}ダメージ。'},
   twin_spark:   {name:'ふたごの火花',cost:1,type:'attack',rarity:'common',target:'enemy',dmg:4,hits:2,desc:'敵1体に{dmg}×{hits}ダメージ。'},
-  dust_sweep:   {name:'星屑払い',cost:1,type:'attack',rarity:'common',target:'allEnemies',dmg:5,desc:'敵全体に{dmg}ダメージ。'},
+  dust_sweep:   {name:'星屑払い',cost:1,type:'attack',rarity:'common',target:'allEnemies',dmg:7,desc:'敵全体に{dmg}ダメージ。'},
   weak_ray:     {name:'くらみ光線',cost:1,type:'attack',rarity:'common',target:'enemy',dmg:5,weak:2,desc:'敵1体に{dmg}ダメージ。脱力{weak}。'},
   heavy_orbit:  {name:'重軌道落とし',cost:2,type:'attack',rarity:'uncommon',target:'enemy',dmg:16,desc:'敵1体に{dmg}ダメージ。'},
-  aurora_wave:  {name:'オーロラ波',cost:2,type:'attack',rarity:'uncommon',target:'allEnemies',dmg:10,vuln:1,desc:'敵全体に{dmg}ダメージ。弱体{vuln}。'},
-  rapid_stars:  {name:'星雨連射',cost:1,type:'attack',rarity:'uncommon',target:'enemy',dmg:4,hits:3,desc:'敵1体に{dmg}×{hits}ダメージ。'},
+  aurora_wave:  {name:'オーロラ波',cost:2,type:'attack',rarity:'uncommon',target:'allEnemies',dmg:9,vuln:1,desc:'敵全体に{dmg}ダメージ。弱体{vuln}。'},
+  rapid_stars:  {name:'星雨連射',cost:1,type:'attack',rarity:'uncommon',target:'enemy',dmg:3,hits:3,desc:'敵1体に{dmg}×{hits}ダメージ。'},
   nova_burst:   {name:'新星バースト',cost:3,type:'attack',rarity:'rare',target:'allEnemies',dmg:20,desc:'敵全体に{dmg}ダメージ。'},
 
   cloud_wall:   {name:'雲の防壁',cost:1,type:'defense',rarity:'common',target:'self',block:8,desc:'ブロック+{block}。'},
@@ -815,19 +815,19 @@ const CARDS = {
   iron_luna:    {name:'銀月の鎧',cost:2,type:'defense',rarity:'uncommon',target:'self',block:14,desc:'ブロック+{block}。'},
   mirror_veil:  {name:'鏡のベール',cost:1,type:'defense',rarity:'uncommon',target:'self',block:7,weak:1,desc:'ブロック+{block}。ランダム敵に脱力{weak}。'},
 
-  star_draw:    {name:'星読み',cost:1,type:'skill',rarity:'common',target:'self',draw:2,desc:'カードを{draw}枚引く。'},
-  focus_breath: {name:'深呼吸',cost:0,type:'skill',rarity:'common',target:'self',energy:1,desc:'エネルギー+{energy}。'},
+  star_draw:    {name:'星読み',cost:1,type:'skill',rarity:'uncommon',target:'self',draw:2,desc:'カードを{draw}枚引く。'},
+  focus_breath: {name:'深呼吸',cost:0,type:'skill',rarity:'uncommon',target:'self',energy:1,exhaust:true,desc:'エネルギー+{energy}。廃棄。'},
   nebula_mist:  {name:'星雲の霧',cost:1,type:'skill',rarity:'uncommon',target:'allEnemies',weak:2,desc:'敵全体に脱力{weak}。'},
   mark_comet:   {name:'標的の印',cost:1,type:'skill',rarity:'uncommon',target:'enemy',vuln:2,draw:1,desc:'敵1体に弱体{vuln}。{draw}枚引く。'},
   brave_chant:  {name:'勇気の詩',cost:1,type:'skill',rarity:'uncommon',target:'self',str:2,desc:'自分の攻撃力+{str}。'},
-  astral_surge: {name:'星界の奔流',cost:0,type:'skill',rarity:'rare',target:'self',energy:2,draw:1,desc:'エネルギー+{energy}。{draw}枚引く。'},
+  astral_surge: {name:'星界の奔流',cost:0,type:'skill',rarity:'rare',target:'self',energy:1,draw:2,exhaust:true,desc:'エネルギー+{energy}。{draw}枚引く。廃棄。'},
 
-  warm_tea:     {name:'星灯りティー',cost:1,type:'support',rarity:'common',target:'ally',heal:6,desc:'味方1人のHPを{heal}回復。'},
-  group_barrier:{name:'みんなの結界',cost:1,type:'support',rarity:'common',target:'allAllies',block:5,desc:'味方全員にブロック+{block}。'},
-  cheer_spark:  {name:'エール火花',cost:1,type:'support',rarity:'uncommon',target:'ally',allyStr:2,draw:1,desc:'味方1人の攻撃力+{allyStr}。{draw}枚引く。'},
-  moon_blessing:{name:'月の祝福',cost:2,type:'support',rarity:'uncommon',target:'allAllies',block:8,heal:3,desc:'味方全員にブロック+{block}・HP+{heal}。'},
-  star_gift:    {name:'星のおすそ分け',cost:0,type:'support',rarity:'rare',target:'ally',energy:1,block:4,desc:'味方1人にエネ+{energy}・ブロック+{block}。'},
-  aurora_heal:  {name:'虹色の癒やし',cost:2,type:'support',rarity:'rare',target:'allAllies',heal:8,desc:'味方全員のHPを{heal}回復。'}
+  warm_tea:     {name:'星灯りティー',cost:1,type:'support',rarity:'common',target:'ally',heal:4,desc:'味方1人のHPを{heal}回復。'},
+  group_barrier:{name:'みんなの結界',cost:1,type:'support',rarity:'common',target:'allAllies',block:4,desc:'味方全員にブロック+{block}。'},
+  cheer_spark:  {name:'エール火花',cost:1,type:'support',rarity:'uncommon',target:'ally',allyStr:2,desc:'味方1人の攻撃力+{allyStr}。'},
+  moon_blessing:{name:'月の祝福',cost:2,type:'support',rarity:'uncommon',target:'allAllies',block:6,heal:2,desc:'味方全員にブロック+{block}・HP+{heal}。'},
+  star_gift:    {name:'星のおすそ分け',cost:0,type:'support',rarity:'rare',target:'ally',energy:1,block:4,exhaust:true,desc:'味方1人にエネ+{energy}・ブロック+{block}。廃棄。'},
+  aurora_heal:  {name:'虹色の癒やし',cost:2,type:'support',rarity:'rare',target:'allAllies',heal:5,desc:'味方全員のHPを{heal}回復。'}
 };
 
 const STARTER_DECK = ['star_strike','star_strike','star_strike','star_strike','star_shield','star_shield','star_shield','star_shield','meteor_slash','kind_glow'];
@@ -836,17 +836,17 @@ const REWARD_POOL = Object.keys(CARDS).filter(k => CARDS[k].rarity !== 'starter'
 // 敵データ（通常6種・エリート2種・ボス1種）
 const ENEMIES = {
   // 通常敵
-  slime_star:  {name:'ほしぷに',emoji:'🫧',hp:28,intents:[{t:'atk',v:6},{t:'def',v:6},{t:'atk',v:8}]},
-  cloud_imp:   {name:'くもコゾウ',emoji:'☁️',hp:32,intents:[{t:'atk',v:7},{t:'buf',v:2},{t:'atk',v:6}]},
-  moth_glow:   {name:'あかりガ',emoji:'🦋',hp:26,intents:[{t:'atk',v:5,hits:2},{t:'weak',v:1},{t:'def',v:7}]},
-  gear_fox:    {name:'からくりキツネ',emoji:'🦊',hp:36,intents:[{t:'atk',v:9},{t:'def',v:8},{t:'atk',v:6,hits:2}]},
-  bell_ghost:  {name:'すずオバケ',emoji:'👻',hp:34,intents:[{t:'atkAll',v:5},{t:'buf',v:2},{t:'atk',v:10}]},
-  pebble_go:   {name:'いしころゴーレム',emoji:'🪨',hp:44,intents:[{t:'def',v:10},{t:'atk',v:11},{t:'def',v:8}]},
+  slime_star:  {name:'ほしぷに',emoji:'🫧',hp:33,intents:[{t:'atk',v:6},{t:'def',v:6},{t:'atk',v:8}]},
+  cloud_imp:   {name:'くもコゾウ',emoji:'☁️',hp:38,intents:[{t:'atk',v:7},{t:'buf',v:2},{t:'atk',v:6}]},
+  moth_glow:   {name:'あかりガ',emoji:'🦋',hp:31,intents:[{t:'atk',v:5,hits:2},{t:'weak',v:1},{t:'def',v:7}]},
+  gear_fox:    {name:'からくりキツネ',emoji:'🦊',hp:42,intents:[{t:'atk',v:9},{t:'def',v:8},{t:'atk',v:6,hits:2}]},
+  bell_ghost:  {name:'すずオバケ',emoji:'👻',hp:40,intents:[{t:'atkAll',v:5},{t:'buf',v:2},{t:'atk',v:10}]},
+  pebble_go:   {name:'いしころゴーレム',emoji:'🪨',hp:50,intents:[{t:'def',v:10},{t:'atk',v:11},{t:'def',v:8}]},
   // エリート
-  twilight_owl:{name:'黄昏フクロウ',emoji:'🦉',hp:68,intents:[{t:'atk',v:12},{t:'atkAll',v:7},{t:'buf',v:2},{t:'atk',v:8,hits:2}]},
-  crystal_bear:{name:'水晶クマ',emoji:'🐻‍❄️',hp:78,intents:[{t:'def',v:12},{t:'atk',v:14},{t:'atkAll',v:8},{t:'buf',v:2}]},
+  twilight_owl:{name:'黄昏フクロウ',emoji:'🦉',hp:78,intents:[{t:'atk',v:13},{t:'atkAll',v:8},{t:'buf',v:2},{t:'atk',v:8,hits:2}]},
+  crystal_bear:{name:'水晶クマ',emoji:'🐻‍❄️',hp:90,intents:[{t:'def',v:12},{t:'atk',v:15},{t:'atkAll',v:8},{t:'buf',v:2}]},
   // ボス
-  comet_dragon:{name:'彗星竜アステラ',emoji:'🐉',hp:145,intents:[{t:'atkAll',v:8},{t:'atk',v:15},{t:'def',v:14,buf:2},{t:'atk',v:9,hits:2}]}
+  comet_dragon:{name:'彗星竜アステラ',emoji:'🐉',hp:165,intents:[{t:'atkAll',v:9},{t:'atk',v:17},{t:'def',v:14,buf:2},{t:'atk',v:9,hits:2}]}
 };
 
 const NORMAL_GROUPS = [
@@ -1213,7 +1213,7 @@ const RELICS = {
   star_anchor:  {name:'星の錨',icon:'⚓',desc:'戦闘開始時、全員ブロック+4。'},
   warm_scarf:   {name:'ぬくもりマフラー',icon:'🧣',desc:'戦闘終了後、全員HP+5。'},
   ruby_pin:     {name:'ルビーの留め金',icon:'📍',desc:'戦闘開始時、全員の攻撃力+1。'},
-  golden_bell:  {name:'黄金の鈴',icon:'🔔',desc:'戦闘報酬ゴールド+15。'},
+  golden_bell:  {name:'黄金の鈴',icon:'🔔',desc:'戦闘報酬ゴールド+10。'},
   support_charm:{name:'絆のお守り',icon:'🎀',desc:'味方支援カードのブロック・回復量+2。'},
   energy_lens:  {name:'星光レンズ',icon:'🔭',desc:'最大エネルギー+1。'},
   heart_seed:   {name:'いのちの種',icon:'🌱',desc:'入手時、全員の最大HP+8・回復+8。'},
@@ -1229,8 +1229,8 @@ const EVENTS = [
     id:'fountain',emoji:'⛲',title:'きらめく星の泉',
     text:'澄んだ泉が夜空を映している。全員で少し休むか、力を試して宝を得るか選べる。',
     choices:[
-      {label:'泉の水を飲む（全員HP+15）',effect:'healAll',v:15},
-      {label:'奥の星屑をすくう（+40G・全員HP-6）',effect:'goldRisk',gold:40,hp:-6},
+      {label:'泉の水を飲む（全員HP+10）',effect:'healAll',v:10},
+      {label:'奥の星屑をすくう（+30G・全員HP-6）',effect:'goldRisk',gold:30,hp:-6},
       {label:'そっと通り過ぎる',effect:'none'}
     ]
   },
@@ -1238,7 +1238,7 @@ const EVENTS = [
     id:'merchant',emoji:'🧙',title:'旅の星うらない師',
     text:'「おや、良い目をしておるな。ひとつ授けて進ぜよう」と微笑んでいる。',
     choices:[
-      {label:'レリックを受け取る（-30G）',effect:'buyRelic',cost:30},
+      {label:'レリックを受け取る（-75G）',effect:'buyRelic',cost:75},
       {label:'お礼だけして進む（+20G）',effect:'goldAll',gold:20}
     ]
   },
@@ -1247,14 +1247,14 @@ const EVENTS = [
     text:'温かい光が宿った金床が浮かんでいる。みんなに小さな加護を与えてくれそうだ。',
     choices:[
       {label:'防具を磨く（ランダムレリック入手）',effect:'freeRelic'},
-      {label:'みんなでお弁当（全員HP+10）',effect:'healAll',v:10}
+      {label:'みんなでお弁当（全員HP+8）',effect:'healAll',v:8}
     ]
   },
   {
     id:'comet_box',emoji:'🎁',title:'落ちてきた流れ星の箱',
     text:'リボンがかかった小さな箱が落ちている。開けると何が出るだろう？',
     choices:[
-      {label:'開けてみる（+50G と HP-5）',effect:'goldRisk',gold:50,hp:-5},
+      {label:'開けてみる（+40G と HP-5）',effect:'goldRisk',gold:40,hp:-5},
       {label:'お守りにする（全員最大HP+5）',effect:'maxHpAll',v:5}
     ]
   }
@@ -1405,7 +1405,7 @@ function publicState(){
         id:p.id, name:p.name, color:p.color, charId:p.charId || CHARACTERS[0].id,
         hp:p.hp, maxHp:p.maxHp, block:p.block,
         energy:p.energy, maxEnergy:p.maxEnergy, str:p.str,
-        ended:p.ended, down:p.down, gold:p.gold,
+        ended:p.ended, down:p.down, gold:p.gold, removals:p.removals || 0,
         restDone:p.restDone, rewardDone:p.rewardDone,
         handCount:pr.hand.length, drawCount:pr.draw.length,
         discCount:pr.disc.length, deckCount:pr.deck.length
@@ -1538,6 +1538,19 @@ function findNode(id){
 // =========================================================
 // 5. 戦闘ロジック（ホスト権威）
 // =========================================================
+// 報酬カードのレア度抽選（通常: レア3%/アンコモン37%、エリート: レア10%/アンコモン40%）
+function rollRewardChoices(isElite){
+  const byRarity = r => REWARD_POOL.filter(k => CARDS[k].rarity === r);
+  const choices = [];
+  while(choices.length < 3){
+    const roll = Math.random();
+    const rarity = roll < (isElite ? 0.10 : 0.03) ? 'rare'
+                 : roll < (isElite ? 0.50 : 0.40) ? 'uncommon' : 'common';
+    const pool = byRarity(rarity).filter(k => !choices.includes(k));
+    if(pool.length) choices.push(pick(pool));
+  }
+  return choices;
+}
 function makeCardInstance(id, up=false){
   return {uid:Math.random().toString(36).slice(2,9), id, up};
 }
@@ -1579,14 +1592,16 @@ function pickEnemyIntent(e){
 function startBattle(kind){
   state.phase = 'battle';
   const n = state.players.length;
-  const scale = 0.65 + 0.35 * n; // 1人=1.0, 2人=1.35, 3人=1.70, 4人=2.05
+  const curF = state.map && state.map.curId ? (findNode(state.map.curId)?.f || 0) : 0;
+  const floorScale = kind==='boss' ? 1 : 1 + curF * 0.01; // 階層が進むほど敵HP+1%/階（ボス除く）
+  const scale = (0.3 + 0.6 * n) * floorScale; // 人数: 1人=0.9, 2人=1.5, 3人=2.1, 4人=2.7
   const group = kind==='boss' ? ['comet_dragon'] : kind==='elite' ? pick(ELITE_GROUPS) : pick(NORMAL_GROUPS);
   const enemies = group.map((ek, idx)=>{
     const def = ENEMIES[ek];
     const hp = Math.round(def.hp * scale);
     const e = {
       uid:`e${idx}_${ek}`, key:ek, name:def.name, emoji:def.emoji,
-      hp, maxHp:hp, block:0, str:0, vuln:0, weak:0,
+      hp, maxHp:hp, block:0, str:n-1, vuln:0, weak:0, // 人数が多いほど敵の攻撃力+1/人
       intents:def.intents, intentIdx:idx % def.intents.length, intent:null
     };
     pickEnemyIntent(e);
@@ -1676,11 +1691,10 @@ function checkBattleEnd(){
       logMsg('🏆 彗星竜アステラを撃破！星屑の塔・1幕クリアおめでとう！');
       return true;
     }
-    const baseGold = (isElite ? 45 : 25) + (hasRelic('golden_bell') ? 15 : 0);
+    const baseGold = (isElite ? 40 : 15) + (hasRelic('golden_bell') ? 10 : 0);
     state.players.forEach(p=>{
       p.gold += baseGold;
-      const choices = shuffle(REWARD_POOL).slice(0,3);
-      state.privData[p.id].rewardChoices = choices;
+      state.privData[p.id].rewardChoices = rollRewardChoices(isElite);
     });
     if(isElite){
       const avail = RELIC_POOL.filter(r=>!state.relics.includes(r));
@@ -1783,8 +1797,8 @@ function applyAct(a){
         ? a.charId : freeCharId(state.players);
       state.players.push({
         id:a.from, name, pub:a.pub||null, charId:want, color:charById(want).color,
-        hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
-        ended:false, down:false, gold:60, restDone:false, rewardDone:false
+        hp:80, maxHp:80, block:0, energy:3, maxEnergy:3, str:0,
+        ended:false, down:false, gold:99, restDone:false, rewardDone:false
       });
       state.privData[a.from] = {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
       logMsg(`${name}さんが参加しました`);
@@ -1816,7 +1830,7 @@ function applyAct(a){
     if(a.type === 'start' && state.phase !== 'lobby') return;
     state.relics = [];
     state.players.forEach(p=>{
-      p.hp = 70; p.maxHp = 70; p.block = 0; p.energy = 3; p.maxEnergy = 3;
+      p.hp = 80; p.maxHp = 80; p.block = 0; p.energy = 3; p.maxEnergy = 3;
       p.str = 0; p.ended = false; p.down = false; p.gold = 60;
       p.restDone = false; p.rewardDone = false;
       state.privData[p.id] = {
@@ -1847,10 +1861,10 @@ function applyAct(a){
       logMsg('🏕️ 星灯りの休憩所に到着。回復かカード強化を選んでください。');
     }else if(node.type === 'shop'){
       const shopCards = shuffle(REWARD_POOL).slice(0,3).map(id=>({
-        id, price: CARDS[id].rarity==='rare'?75:CARDS[id].rarity==='uncommon'?55:40, soldBy:[]
+        id, price: CARDS[id].rarity==='rare'?150:CARDS[id].rarity==='uncommon'?75:50, soldBy:[]
       }));
       const availRelic = RELIC_POOL.filter(r=>!state.relics.includes(r));
-      state.shop = {cards:shopCards, relic:availRelic.length?{id:pick(availRelic),price:90,sold:false}:null};
+      state.shop = {cards:shopCards, relic:availRelic.length?{id:pick(availRelic),price:150,sold:false}:null};
       state.phase = 'shop';
       logMsg('🛍️ 流星ショップに到着。');
     }else if(node.type === 'event'){
@@ -1873,7 +1887,7 @@ function applyAct(a){
 
     me.energy -= cs.cost;
     pr.hand.splice(a.cardIdx, 1);
-    pr.disc.push(ci);
+    if(!cs.exhaust) pr.disc.push(ci); // 廃棄カードは捨札に戻らない
 
     const fxLabel = `${me.name}「${cs.name}」`;
     if(cs.target === 'enemy'){
@@ -1966,7 +1980,7 @@ function applyAct(a){
 
   if(a.type === 'restHeal' && state.phase === 'rest'){
     if(me.restDone) return;
-    const amt = Math.round(me.maxHp * 0.35);
+    const amt = Math.floor(me.maxHp * 0.30);
     me.hp = Math.min(me.maxHp, me.hp + amt);
     me.restDone = true;
     logMsg(`${me.name}が休憩でHP+${amt}`);
@@ -1992,19 +2006,21 @@ function applyAct(a){
     pubState(); return;
   }
   if(a.type === 'shopHeal' && state.phase === 'shop'){
-    if(me.gold < 45) return;
-    me.gold -= 45;
+    if(me.gold < 50) return;
+    me.gold -= 50;
     me.hp = Math.min(me.maxHp, me.hp + 20);
     logMsg(`${me.name}がHP+20を購入`);
     pubState(); return;
   }
   if(a.type === 'shopRemove' && state.phase === 'shop'){
     const pr = state.privData[me.id];
-    if(me.gold < 50 || pr.deck.length <= 5) return;
+    const removeCost = 75 + 25 * (me.removals || 0);
+    if(me.gold < removeCost || pr.deck.length <= 5) return;
     const i = pr.deck.findIndex(c=>c.uid===a.cardUid);
     if(i < 0) return;
     const [rem] = pr.deck.splice(i,1);
-    me.gold -= 50;
+    me.gold -= removeCost;
+    me.removals = (me.removals || 0) + 1;
     logMsg(`${me.name}が「${CARDS[rem.id].name}」を削除`);
     pubState(); return;
   }
@@ -2689,8 +2705,9 @@ function render(){
       $('shopRelicBtn').textContent = `${RELICS[r.id].icon} ${RELICS[r.id].name}（${r.price}G）`;
       $('shopRelicBtn').disabled = !me || me.gold < r.price;
     }
-    $('shopHealBtn').disabled = !me || me.gold < 45;
-    $('shopRemoveBtn').disabled = !me || me.gold < 50 || (myPriv.deck||[]).length <= 5;
+    $('shopHealBtn').disabled = !me || me.gold < 50;
+    $('shopRemoveBtn').disabled = !me || me.gold < 75 + 25 * (me.removals || 0) || (myPriv.deck||[]).length <= 5;
+    $('shopRemoveBtn').textContent = `🗑️ カード削除（${75 + 25 * ((me && me.removals) || 0)}G）`;
     $('removeList').classList.toggle('hidden', !showRemovePicker);
     if(showRemovePicker){
       $('removeList').innerHTML = (myPriv.deck||[]).map(c=>
@@ -2782,8 +2799,8 @@ $('createBtn').onclick = ()=>{
   state = newState();
   state.players.push({
     id:uid, name:myName, pub:null, charId:myCharPref, color:charById(myCharPref).color,
-    hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
-    ended:false, down:false, gold:60, restDone:false, rewardDone:false
+    hp:80, maxHp:80, block:0, energy:3, maxEnergy:3, str:0,
+    ended:false, down:false, gold:99, restDone:false, rewardDone:false
   });
   state.privData[uid] = {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
   logMsg(`${myName}さんが部屋を作りました`);
@@ -2945,11 +2962,11 @@ window.__gameTest = {
   },
   spawnEnemies: (keys, scene)=>{
     if(!isTestMode || !isHost || !state || !state.battle) return false;
-    const n = state.players.length, scale = 0.65 + 0.35 * n;
+    const n = state.players.length, scale = 0.3 + 0.6 * n;
     state.battle.enemies = keys.filter(k=>ENEMIES[k]).map((ek,idx)=>{
       const def = ENEMIES[ek], hp = Math.round(def.hp * scale);
       const e = {uid:`e${idx}_${ek}`, key:ek, name:def.name, emoji:def.emoji, hp, maxHp:hp,
-        block:0, str:0, vuln:0, weak:0, intents:def.intents, intentIdx:idx % def.intents.length, intent:null};
+        block:0, str:n-1, vuln:0, weak:0, intents:def.intents, intentIdx:idx % def.intents.length, intent:null};
       pickEnemyIntent(e); return e;
     });
     if(scene && BATTLE_SCENES[scene]) state.battle.scene = scene;
@@ -2962,8 +2979,8 @@ window.__gameTest = {
       const i = state.players.length, id = 'fake' + i;
       const fc = freeCharId(state.players);
       state.players.push({id, name:names[i]||('仲間'+i), pub:null, charId:fc, color:charById(fc).color,
-        hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0, ended:false, down:false,
-        gold:60, restDone:false, rewardDone:false});
+        hp:80, maxHp:80, block:0, energy:3, maxEnergy:3, str:0, ended:false, down:false,
+        gold:99, restDone:false, rewardDone:false});
       state.privData[id] = {deck:STARTER_DECK.map(cid=>makeCardInstance(cid,false)),draw:[],hand:[],disc:[],rewardChoices:[]};
       if(state.phase==='battle' && state.privData[id]) drawCards(state.players[i], 5);
     }
@@ -2975,10 +2992,10 @@ window.__gameTest = {
     else if(type==='rest'){ state.players.forEach(p=>p.restDone=false); state.phase='rest'; }
     else if(type==='shop'){
       const shopCards = shuffle(REWARD_POOL).slice(0,3).map(id=>({
-        id, price: CARDS[id].rarity==='rare'?75:CARDS[id].rarity==='uncommon'?55:40, soldBy:[]
+        id, price: CARDS[id].rarity==='rare'?150:CARDS[id].rarity==='uncommon'?75:50, soldBy:[]
       }));
       const availRelic = RELIC_POOL.filter(r=>!state.relics.includes(r));
-      state.shop = {cards:shopCards, relic:availRelic.length?{id:pick(availRelic),price:90,sold:false}:null};
+      state.shop = {cards:shopCards, relic:availRelic.length?{id:pick(availRelic),price:150,sold:false}:null};
       state.phase = 'shop';
     }
     else if(type==='event'){
@@ -3012,8 +3029,8 @@ window.__gameTest = {
     isHost = true; state = newState();
     state.players.push({
       id:uid, name:myName, pub:null, charId:myCharPref, color:charById(myCharPref).color,
-      hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
-      ended:false, down:false, gold:60, restDone:false, rewardDone:false
+      hp:80, maxHp:80, block:0, energy:3, maxEnergy:3, str:0,
+      ended:false, down:false, gold:99, restDone:false, rewardDone:false
     });
     state.privData[uid] = {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
     logMsg(`${myName}さんが部屋を作りました`);
@@ -3034,8 +3051,8 @@ window.__gameTest = {
       isHost = true; state = newState();
       state.players.push({
         id:uid, name:myName, pub:null, charId:myCharPref, color:charById(myCharPref).color,
-        hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
-        ended:false, down:false, gold:60, restDone:false, rewardDone:false
+        hp:80, maxHp:80, block:0, energy:3, maxEnergy:3, str:0,
+        ended:false, down:false, gold:99, restDone:false, rewardDone:false
       });
       state.privData[uid] = {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
       saveSession(); enterRoom();
