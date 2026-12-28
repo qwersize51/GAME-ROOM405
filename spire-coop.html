@@ -1183,72 +1183,72 @@ function starterDeckFor(charId){
 // 役割: swarm=弱い群れ / standard=標準 / tank=高HP・防御 / support=強化・回復 / debuff=脱力付与
 const ENEMIES = {
   // 通常敵: 弱い群れ
-  slime_star:  {name:'ぷるぷるスライム',emoji:'🫧',kind:'normal',role:'swarm',size:'s',hp:[8,12],intents:[{t:'atk',v:6},{t:'def',v:4},{t:'atk',v:6}]},
-  moth_glow:   {name:'あかりガ',emoji:'🦋',kind:'normal',role:'debuff',size:'s',hp:[8,13],intents:[{t:'atk',v:4,hits:2},{t:'curse',v:0},{t:'def',v:6}]},
-  cloud_imp:   {name:'くもコゾウ',emoji:'☁️',kind:'normal',role:'support',size:'s',hp:[13,18],intents:[{t:'atk',v:6},{t:'buf',v:1},{t:'atk',v:6}]},
-  cave_bat:    {name:'洞窟コウモリ',emoji:'🦇',kind:'normal',role:'debuff',size:'s',hp:[9,13],intents:[{t:'atk',v:4,hits:2},{t:'curse',v:0},{t:'atk',v:6}]},
-  sewer_rat:   {name:'どぶネズミ',emoji:'🐀',kind:'normal',role:'swarm',size:'s',hp:[10,14],intents:[{t:'atk',v:5,hits:2},{t:'def',v:4},{t:'atk',v:6}]},
-  sneak_thief: {name:'こそこそ盗賊',emoji:'🗡️',kind:'normal',role:'swarm',size:'s',hp:[14,19],intents:[{t:'atk',v:5,hits:2},{t:'curse',v:4},{t:'atk',v:7}]},
+  slime_star:  {name:'ぷるぷるスライム',emoji:'🫧',kind:'normal',role:'swarm',size:'s',hp:[14,18],intents:[{t:'atk',v:6},{t:'def',v:4},{t:'atk',v:6}]},
+  moth_glow:   {name:'あかりガ',emoji:'🦋',kind:'normal',role:'debuff',size:'s',hp:[14,19],intents:[{t:'atk',v:4,hits:2},{t:'curse',v:0},{t:'def',v:6}]},
+  cloud_imp:   {name:'くもコゾウ',emoji:'☁️',kind:'normal',role:'support',size:'s',hp:[20,26],intents:[{t:'atk',v:6},{t:'buf',v:1},{t:'atk',v:6}]},
+  cave_bat:    {name:'洞窟コウモリ',emoji:'🦇',kind:'normal',role:'debuff',size:'s',hp:[15,20],intents:[{t:'atk',v:4,hits:2},{t:'curse',v:0},{t:'atk',v:6}]},
+  sewer_rat:   {name:'どぶネズミ',emoji:'🐀',kind:'normal',role:'swarm',size:'s',hp:[16,22],intents:[{t:'atk',v:5,hits:2},{t:'def',v:4},{t:'atk',v:6}]},
+  sneak_thief: {name:'こそこそ盗賊',emoji:'🗡️',kind:'normal',role:'swarm',size:'s',hp:[21,27],intents:[{t:'atk',v:5,hits:2},{t:'curse',v:4},{t:'atk',v:7}]},
   // 通常敵: 標準・個性派
-  gear_fox:    {name:'からくりキツネ',emoji:'🦊',kind:'normal',role:'standard',size:'m',hp:[26,32],intents:[{t:'atk',v:9},{t:'def',v:6},{t:'atk',v:6,hits:2}]},
-  bell_ghost:  {name:'すずオバケ',emoji:'👻',kind:'normal',role:'standard',size:'m',hp:[24,31],intents:[{t:'atkAll',v:6},{t:'buf',v:2},{t:'atk',v:12}]},
-  rogue_knight:{name:'さすらい騎士',emoji:'⚔️',kind:'normal',role:'standard',size:'l',hp:[29,35],intents:[{t:'atk',v:11},{t:'def',v:7,buf:1},{t:'atk',v:6,hits:2}]},
-  star_witch:  {name:'星読み魔女',emoji:'🔮',kind:'normal',role:'debuff',size:'m',hp:[23,29],intents:[{t:'atkAll',v:6},{t:'curseAll',v:3},{t:'atk',v:13}]},
-  shadow_hunter:{name:'影狩人',emoji:'🏹',kind:'normal',role:'standard',size:'m',hp:[22,28],intents:[{t:'atk',v:8},{t:'curse',v:5},{t:'atk',v:6,hits:2}]},
-  war_dancer:  {name:'戦舞姫',emoji:'💃',kind:'normal',role:'support',size:'m',hp:[24,31],intents:[{t:'bufAll',v:1},{t:'atk',v:6,hits:2},{t:'defAll',v:6}]},
-  moon_priest: {name:'月影神官',emoji:'🌙',kind:'normal',role:'support',size:'m',hp:[22,28],intents:[{t:'healAlly',v:5},{t:'atk',v:7},{t:'defAll',v:6}]},
-  iron_fighter:{name:'鉄拳武者',emoji:'🥊',kind:'normal',role:'standard',size:'l',hp:[31,38],intents:[{t:'atk',v:5,hits:3},{t:'buf',v:2},{t:'atk',v:14}]},
-  poison_alchemist:{name:'毒薬師',emoji:'☠️',kind:'normal',role:'debuff',size:'m',hp:[21,27],intents:[{t:'curseAll',v:4},{t:'drain',v:8},{t:'atk',v:9}]},
-  mimic:       {name:'宝箱ミミック',emoji:'🧰',kind:'normal',role:'tank',size:'m',hp:[32,40],intents:[{t:'atk',v:12},{t:'def',v:6},{t:'drain',v:8}]},
-  cave_spider: {name:'洞窟グモ',emoji:'🕷️',kind:'normal',role:'debuff',size:'m',hp:[22,28],intents:[{t:'curse',v:4},{t:'atk',v:6,hits:2},{t:'def',v:6}]},
-  medusa:      {name:'メデューサ',emoji:'🐍',kind:'normal',role:'debuff',size:'l',hp:[29,37],intents:[{t:'curseAll',v:3},{t:'atk',v:12},{t:'atkAll',v:6}]},
+  gear_fox:    {name:'からくりキツネ',emoji:'🦊',kind:'normal',role:'standard',size:'m',hp:[31,38],intents:[{t:'atk',v:9},{t:'def',v:6},{t:'atk',v:6,hits:2}]},
+  bell_ghost:  {name:'すずオバケ',emoji:'👻',kind:'normal',role:'standard',size:'m',hp:[29,37],intents:[{t:'atkAll',v:6},{t:'buf',v:2},{t:'atk',v:12}]},
+  rogue_knight:{name:'さすらい騎士',emoji:'⚔️',kind:'normal',role:'standard',size:'l',hp:[35,42],intents:[{t:'atk',v:11},{t:'def',v:7,buf:1},{t:'atk',v:6,hits:2}]},
+  star_witch:  {name:'星読み魔女',emoji:'🔮',kind:'normal',role:'debuff',size:'m',hp:[28,35],intents:[{t:'atkAll',v:6},{t:'curseAll',v:3},{t:'atk',v:13}]},
+  shadow_hunter:{name:'影狩人',emoji:'🏹',kind:'normal',role:'standard',size:'m',hp:[27,34],intents:[{t:'atk',v:8},{t:'curse',v:5},{t:'atk',v:6,hits:2}]},
+  war_dancer:  {name:'戦舞姫',emoji:'💃',kind:'normal',role:'support',size:'m',hp:[29,37],intents:[{t:'bufAll',v:1},{t:'atk',v:6,hits:2},{t:'defAll',v:6}]},
+  moon_priest: {name:'月影神官',emoji:'🌙',kind:'normal',role:'support',size:'m',hp:[27,34],intents:[{t:'healAlly',v:5},{t:'atk',v:7},{t:'defAll',v:6}]},
+  iron_fighter:{name:'鉄拳武者',emoji:'🥊',kind:'normal',role:'standard',size:'l',hp:[37,45],intents:[{t:'atk',v:5,hits:3},{t:'buf',v:2},{t:'atk',v:14}]},
+  poison_alchemist:{name:'毒薬師',emoji:'☠️',kind:'normal',role:'debuff',size:'m',hp:[26,33],intents:[{t:'curseAll',v:4},{t:'drain',v:8},{t:'atk',v:9}]},
+  mimic:       {name:'宝箱ミミック',emoji:'🧰',kind:'normal',role:'tank',size:'m',hp:[38,47],armor:1,intents:[{t:'atk',v:12},{t:'def',v:6},{t:'drain',v:8}]},
+  cave_spider: {name:'洞窟グモ',emoji:'🕷️',kind:'normal',role:'debuff',size:'m',hp:[27,34],thorns:2,intents:[{t:'curse',v:4},{t:'atk',v:6,hits:2},{t:'def',v:6}]},
+  medusa:      {name:'メデューサ',emoji:'🐍',kind:'normal',role:'debuff',size:'l',hp:[35,44],thorns:2,intents:[{t:'curseAll',v:3},{t:'atk',v:12},{t:'atkAll',v:6}]},
   // 通常敵: タンク
-  pebble_go:   {name:'いしころゴーレム',emoji:'🪨',kind:'normal',role:'tank',size:'l',hp:[43,52],intents:[{t:'def',v:9},{t:'atk',v:13},{t:'def',v:7,buf:1}]},
-  crystal_guard:{name:'水晶番人',emoji:'💎',kind:'normal',role:'tank',size:'l',hp:[38,48],intents:[{t:'defAll',v:7},{t:'atk',v:12},{t:'def',v:9}]},
+  pebble_go:   {name:'いしころゴーレム',emoji:'🪨',kind:'normal',role:'tank',size:'l',hp:[48,58],armor:2,intents:[{t:'def',v:9},{t:'atk',v:13},{t:'def',v:7,buf:1}]},
+  crystal_guard:{name:'水晶番人',emoji:'💎',kind:'normal',role:'tank',size:'l',hp:[44,54],armor:2,intents:[{t:'defAll',v:7},{t:'atk',v:12},{t:'def',v:9}]},
   // エリート
-  twilight_owl:{name:'黄昏フクロウ',emoji:'🦉',kind:'elite',role:'standard',size:'xl',hp:[70,82],intents:[{t:'atk',v:14},{t:'atkAll',v:8},{t:'buf',v:2},{t:'atk',v:7,hits:2}]},
-  crystal_bear:{name:'水晶クマ',emoji:'🐻‍❄️',kind:'elite',role:'tank',size:'xl',hp:[79,92],intents:[{t:'def',v:11},{t:'atk',v:15},{t:'atkAll',v:8},{t:'buf',v:2}]},
-  fallen_king: {name:'堕ちた王',emoji:'👑',kind:'elite',role:'standard',size:'xl',hp:[73,87],intents:[{t:'bufAll',v:2},{t:'atk',v:15},{t:'atkAll',v:9},{t:'def',v:11}]},
-  twin_hunter: {name:'影双子・狩人',emoji:'🏹',kind:'elite',role:'debuff',size:'m',hp:[36,43],intents:[{t:'atk',v:12},{t:'curseAll',v:3},{t:'atk',v:6,hits:2}]},
+  twilight_owl:{name:'黄昏フクロウ',emoji:'🦉',kind:'elite',role:'standard',size:'xl',hp:[78,92],intents:[{t:'charge',v:0},{t:'atkAll',v:13},{t:'atk',v:14},{t:'buf',v:2},{t:'atk',v:7,hits:2}]},
+  crystal_bear:{name:'水晶クマ',emoji:'🐻‍❄️',kind:'elite',role:'tank',size:'xl',hp:[86,100],intents:[{t:'def',v:11},{t:'charge',v:0},{t:'atk',v:22},{t:'atkAll',v:8},{t:'buf',v:2}]},
+  fallen_king: {name:'堕ちた王',emoji:'👑',kind:'elite',role:'standard',size:'xl',hp:[82,97],intents:[{t:'bufAll',v:2},{t:'charge',v:0},{t:'atkAll',v:14},{t:'atk',v:15},{t:'def',v:11}]},
+  twin_hunter: {name:'影双子・狩人',emoji:'🏹',kind:'elite',role:'debuff',size:'m',hp:[42,50],intents:[{t:'atk',v:12},{t:'curseAll',v:3},{t:'atk',v:6,hits:2}]},
   // ボス（ランごとにどれか1体）
-  comet_dragon:{name:'彗星竜アステラ',emoji:'🐉',kind:'boss',role:'standard',size:'xl',hp:[143,161],intents:[{t:'atkAll',v:9},{t:'atk',v:17},{t:'def',v:13,buf:2},{t:'atk',v:9,hits:2}]},
-  eclipse_warlock:{name:'日蝕の大魔道士',emoji:'🌑',kind:'boss',role:'debuff',size:'xl',hp:[139,156],intents:[{t:'curseAll',v:6},{t:'atk',v:17},{t:'drain',v:13},{t:'atkAll',v:11}]},
-  iron_colossus:{name:'鉄巨人王',emoji:'🗿',kind:'boss',role:'tank',size:'xl',hp:[156,174],intents:[{t:'def',v:14,buf:2},{t:'atk',v:19},{t:'atk',v:11,hits:2},{t:'atkAll',v:12}]},
+  comet_dragon:{name:'彗星竜アステラ',emoji:'🐉',kind:'boss',role:'standard',size:'xl',hp:[150,170],intents:[{t:'atkAll',v:9},{t:'atk',v:17},{t:'def',v:13,buf:2},{t:'atk',v:9,hits:2}]},
+  eclipse_warlock:{name:'日蝕の大魔道士',emoji:'🌑',kind:'boss',role:'debuff',size:'xl',hp:[146,164],intents:[{t:'curseAll',v:6},{t:'atk',v:17},{t:'drain',v:13},{t:'atkAll',v:11}]},
+  iron_colossus:{name:'鉄巨人王',emoji:'🗿',kind:'boss',role:'tank',size:'xl',hp:[164,183],armor:2,intents:[{t:'def',v:14,buf:2},{t:'atk',v:19},{t:'atk',v:11,hits:2},{t:'atkAll',v:12}]},
   // ===== 第2幕: 砂漠の都・水路・市場 =====
-  sand_scorpion:{name:'砂サソリ',emoji:'🦂',act:2,kind:'normal',role:'swarm',size:'s',hp:[20,27],intents:[{t:'atk',v:5,hits:2},{t:'curse',v:4},{t:'atk',v:9}]},
-  canal_eel:{name:'水路ウナギ',emoji:'🐍',act:2,kind:'normal',role:'swarm',size:'s',hp:[19,26],intents:[{t:'atk',v:9},{t:'curse',v:3},{t:'atk',v:5,hits:2}]},
-  bazaar_monkey:{name:'市場ザル',emoji:'🐒',act:2,kind:'normal',role:'swarm',size:'s',hp:[22,29],intents:[{t:'atk',v:5,hits:2},{t:'buf',v:3},{t:'atk',v:10}]},
-  clay_jar_jinn:{name:'壺の魔人',emoji:'🏺',act:2,kind:'normal',role:'support',size:'m',hp:[43,54],intents:[{t:'summon',summon:'bazaar_monkey'},{t:'atkAll',v:8},{t:'bufAll',v:3}]},
-  desert_jackal:{name:'砂漠ジャッカル',emoji:'🐺',act:2,kind:'normal',role:'standard',size:'m',hp:[40,50],intents:[{t:'atk',v:12},{t:'def',v:8,buf:1},{t:'atk',v:6,hits:2}]},
-  mirror_dancer:{name:'鏡舞姫',emoji:'🪞',act:2,kind:'normal',role:'support',size:'m',hp:[37,48],intents:[{t:'bufAll',v:3},{t:'atk',v:6,hits:2},{t:'defAll',v:8}]},
-  canal_turtle:{name:'水路ガメ',emoji:'🐢',act:2,kind:'normal',role:'tank',size:'l',hp:[65,79],intents:[{t:'def',v:12},{t:'atk',v:12},{t:'def',v:9,buf:1}]},
-  sun_priest:{name:'太陽神官',emoji:'☀️',act:2,kind:'normal',role:'support',size:'m',hp:[40,50],intents:[{t:'healAlly',v:11},{t:'atkAll',v:9},{t:'defAll',v:8}]},
-  brass_automaton:{name:'真鍮オートマトン',emoji:'🤖',act:2,kind:'normal',role:'tank',size:'l',hp:[61,76],intents:[{t:'atk',v:14},{t:'def',v:11,buf:2},{t:'atk',v:7,hits:2}]},
-  spice_witch:{name:'香辛料魔女',emoji:'🌶️',act:2,kind:'normal',role:'debuff',size:'m',hp:[40,49],intents:[{t:'curseAll',v:6},{t:'atk',v:13},{t:'drain',v:11}]},
-  oasis_serpent:{name:'オアシス大蛇',emoji:'🐍',act:2,kind:'normal',role:'standard',size:'l',hp:[49,61],intents:[{t:'drain',v:12},{t:'atk',v:7,hits:2},{t:'buf',v:3}]},
-  dune_worm:{name:'砂丘ワーム',emoji:'🪱',act:2,kind:'normal',role:'tank',size:'l',hp:[68,83],intents:[{t:'atk',v:16},{t:'def',v:11},{t:'atkAll',v:9}]},
-  sphinx_guard:{name:'スフィンクス番人',emoji:'🦁',act:2,kind:'elite',role:'standard',size:'xl',hp:[97,112],intents:[{t:'atk',v:16},{t:'atkAll',v:10},{t:'buf',v:3},{t:'curseAll',v:6}]},
-  canal_hydra:{name:'水路ヒュドラ',emoji:'🐉',act:2,kind:'elite',role:'standard',size:'xl',hp:[104,119],intents:[{t:'atk',v:7,hits:3},{t:'drain',v:14},{t:'atkAll',v:10},{t:'buf',v:3}]},
-  mirage_queen:{name:'蜃気楼の女王',emoji:'👑',act:2,kind:'elite',role:'debuff',size:'xl',hp:[90,104],intents:[{t:'curseAll',v:8},{t:'atk',v:17},{t:'summon',summon:'sand_scorpion'},{t:'atkAll',v:10}]},
-  brass_titan:{name:'真鍮タイタン',emoji:'🗿',act:2,kind:'elite',role:'tank',size:'xl',hp:[108,122],intents:[{t:'def',v:14,buf:2},{t:'atk',v:19},{t:'atk',v:9,hits:2},{t:'atkAll',v:11}]},
+  sand_scorpion:{name:'砂サソリ',emoji:'🦂',act:2,kind:'normal',role:'swarm',size:'s',hp:[28,36],thorns:2,intents:[{t:'atk',v:5,hits:2},{t:'curse',v:4},{t:'atk',v:9}]},
+  canal_eel:{name:'水路ウナギ',emoji:'🐍',act:2,kind:'normal',role:'swarm',size:'s',hp:[27,35],intents:[{t:'atk',v:9},{t:'curse',v:3},{t:'atk',v:5,hits:2}]},
+  bazaar_monkey:{name:'市場ザル',emoji:'🐒',act:2,kind:'normal',role:'swarm',size:'s',hp:[30,38],intents:[{t:'atk',v:5,hits:2},{t:'buf',v:3},{t:'atk',v:10}]},
+  clay_jar_jinn:{name:'壺の魔人',emoji:'🏺',act:2,kind:'normal',role:'support',size:'m',hp:[47,59],intents:[{t:'summon',summon:'bazaar_monkey'},{t:'atkAll',v:8},{t:'bufAll',v:3}]},
+  desert_jackal:{name:'砂漠ジャッカル',emoji:'🐺',act:2,kind:'normal',role:'standard',size:'m',hp:[44,55],intents:[{t:'atk',v:12},{t:'def',v:8,buf:1},{t:'atk',v:6,hits:2}]},
+  mirror_dancer:{name:'鏡舞姫',emoji:'🪞',act:2,kind:'normal',role:'support',size:'m',hp:[41,53],intents:[{t:'bufAll',v:3},{t:'atk',v:6,hits:2},{t:'defAll',v:8}]},
+  canal_turtle:{name:'水路ガメ',emoji:'🐢',act:2,kind:'normal',role:'tank',size:'l',hp:[70,85],armor:3,intents:[{t:'def',v:12},{t:'atk',v:12},{t:'def',v:9,buf:1}]},
+  sun_priest:{name:'太陽神官',emoji:'☀️',act:2,kind:'normal',role:'support',size:'m',hp:[44,55],intents:[{t:'healAlly',v:11},{t:'atkAll',v:9},{t:'defAll',v:8}]},
+  brass_automaton:{name:'真鍮オートマトン',emoji:'🤖',act:2,kind:'normal',role:'tank',size:'l',hp:[66,82],armor:2,intents:[{t:'atk',v:14},{t:'def',v:11,buf:2},{t:'atk',v:7,hits:2}]},
+  spice_witch:{name:'香辛料魔女',emoji:'🌶️',act:2,kind:'normal',role:'debuff',size:'m',hp:[44,54],intents:[{t:'curseAll',v:6},{t:'atk',v:13},{t:'drain',v:11}]},
+  oasis_serpent:{name:'オアシス大蛇',emoji:'🐍',act:2,kind:'normal',role:'standard',size:'l',hp:[54,67],thorns:2,intents:[{t:'drain',v:12},{t:'atk',v:7,hits:2},{t:'buf',v:3}]},
+  dune_worm:{name:'砂丘ワーム',emoji:'🪱',act:2,kind:'normal',role:'tank',size:'l',hp:[73,89],thorns:3,intents:[{t:'atk',v:16},{t:'def',v:11},{t:'atkAll',v:9}]},
+  sphinx_guard:{name:'スフィンクス番人',emoji:'🦁',act:2,kind:'elite',role:'standard',size:'xl',hp:[102,118],thorns:2,intents:[{t:'atk',v:16},{t:'atkAll',v:10},{t:'buf',v:3},{t:'curseAll',v:6}]},
+  canal_hydra:{name:'水路ヒュドラ',emoji:'🐉',act:2,kind:'elite',role:'standard',size:'xl',hp:[109,125],intents:[{t:'atk',v:7,hits:3},{t:'drain',v:14},{t:'atkAll',v:10},{t:'buf',v:3}]},
+  mirage_queen:{name:'蜃気楼の女王',emoji:'👑',act:2,kind:'elite',role:'debuff',size:'xl',hp:[95,110],intents:[{t:'curseAll',v:8},{t:'atk',v:17},{t:'summon',summon:'sand_scorpion'},{t:'atkAll',v:10}]},
+  brass_titan:{name:'真鍮タイタン',emoji:'🗿',act:2,kind:'elite',role:'tank',size:'xl',hp:[113,128],armor:3,intents:[{t:'def',v:14,buf:2},{t:'atk',v:19},{t:'atk',v:9,hits:2},{t:'atkAll',v:11}]},
   sand_pharaoh:{name:'砂のファラオ',emoji:'👑',act:2,kind:'boss',role:'standard',size:'xl',hp:[162,184],intents:[{t:'summon',summon:'sand_scorpion'},{t:'atkAll',v:11},{t:'atk',v:20},{t:'curseAll',v:8},{t:'def',v:14,buf:3}]},
   canal_leviathan:{name:'水路リヴァイアサン',emoji:'🌊',act:2,kind:'boss',role:'tank',size:'xl',hp:[173,194],intents:[{t:'atk',v:11,hits:2},{t:'atkAll',v:12},{t:'drain',v:17},{t:'def',v:12,buf:2}]},
   // ===== 第3幕: 塔の頂・溶岩・虚空 =====
-  ember_imp:{name:'残り火インプ',emoji:'🔥',act:3,kind:'normal',role:'swarm',size:'s',hp:[23,31],intents:[{t:'atk',v:7,hits:2},{t:'atkAll',v:8},{t:'buf',v:3}]},
-  void_mote:{name:'虚空モート',emoji:'🌌',act:3,kind:'normal',role:'swarm',size:'s',hp:[22,29],intents:[{t:'curseAll',v:6},{t:'atk',v:11},{t:'def',v:9}]},
-  lava_slug:{name:'溶岩ナメクジ',emoji:'🌋',act:3,kind:'normal',role:'swarm',size:'m',hp:[27,34],intents:[{t:'atkAll',v:9},{t:'def',v:10},{t:'atk',v:13}]},
-  obsidian_gargoyle:{name:'黒曜石ガーゴイル',emoji:'🦇',act:3,kind:'normal',role:'standard',size:'l',hp:[50,58],intents:[{t:'atk',v:16},{t:'def',v:12,buf:2},{t:'atk',v:8,hits:2}]},
-  starless_knight:{name:'星なし騎士',emoji:'⚔️',act:3,kind:'normal',role:'standard',size:'l',hp:[51,62],intents:[{t:'atk',v:9,hits:2},{t:'def',v:12,buf:2},{t:'atk',v:19}]},
-  void_oracle:{name:'虚空の巫女',emoji:'🔮',act:3,kind:'normal',role:'debuff',size:'m',hp:[46,55],intents:[{t:'summon',summon:'void_mote'},{t:'curseAll',v:9},{t:'atk',v:17}]},
-  magma_tortoise:{name:'マグマガメ',emoji:'🐢',act:3,kind:'normal',role:'tank',size:'l',hp:[81,94],intents:[{t:'def',v:16},{t:'atkAll',v:11},{t:'atk',v:17}]},
-  comet_harpy:{name:'彗星ハーピー',emoji:'🦅',act:3,kind:'normal',role:'standard',size:'m',hp:[48,56],intents:[{t:'atk',v:8,hits:3},{t:'bufAll',v:3},{t:'atkAll',v:10}]},
-  gravity_jelly:{name:'重力クラゲ',emoji:'🪼',act:3,kind:'normal',role:'debuff',size:'m',hp:[45,54],intents:[{t:'curse',v:13},{t:'drain',v:14},{t:'atkAll',v:9}]},
-  ash_phoenix:{name:'灰燼フェニックス',emoji:'🦚',act:3,kind:'normal',role:'standard',size:'l',hp:[53,66],intents:[{t:'atkAll',v:12},{t:'healAlly',v:14},{t:'atk',v:9,hits:2}]},
-  void_tendril:{name:'虚空触手',emoji:'👁️',act:3,kind:'normal',role:'standard',size:'l',hp:[50,60],intents:[{t:'drain',v:17},{t:'atk',v:9,hits:2},{t:'curseAll',v:7}]},
-  summit_yeti:{name:'頂のイエティ',emoji:'🦍',act:3,kind:'normal',role:'tank',size:'l',hp:[77,90],intents:[{t:'atk',v:19},{t:'def',v:13,buf:2},{t:'atkAll',v:11}]},
+  ember_imp:{name:'残り火インプ',emoji:'🔥',act:3,kind:'normal',role:'swarm',size:'s',hp:[32,41],intents:[{t:'atk',v:7,hits:2},{t:'atkAll',v:8},{t:'buf',v:3}]},
+  void_mote:{name:'虚空モート',emoji:'🌌',act:3,kind:'normal',role:'swarm',size:'s',hp:[31,39],intents:[{t:'curseAll',v:6},{t:'atk',v:11},{t:'def',v:9}]},
+  lava_slug:{name:'溶岩ナメクジ',emoji:'🌋',act:3,kind:'normal',role:'swarm',size:'m',hp:[36,45],intents:[{t:'atkAll',v:9},{t:'def',v:10},{t:'atk',v:13}]},
+  obsidian_gargoyle:{name:'黒曜石ガーゴイル',emoji:'🦇',act:3,kind:'normal',role:'standard',size:'l',hp:[54,63],armor:2,intents:[{t:'atk',v:16},{t:'def',v:12,buf:2},{t:'atk',v:8,hits:2}]},
+  starless_knight:{name:'星なし騎士',emoji:'⚔️',act:3,kind:'normal',role:'standard',size:'l',hp:[55,67],intents:[{t:'atk',v:9,hits:2},{t:'def',v:12,buf:2},{t:'atk',v:19}]},
+  void_oracle:{name:'虚空の巫女',emoji:'🔮',act:3,kind:'normal',role:'debuff',size:'m',hp:[50,60],intents:[{t:'summon',summon:'void_mote'},{t:'curseAll',v:9},{t:'atk',v:17}]},
+  magma_tortoise:{name:'マグマガメ',emoji:'🐢',act:3,kind:'normal',role:'tank',size:'l',hp:[86,100],armor:2,intents:[{t:'def',v:16},{t:'atkAll',v:11},{t:'atk',v:17}]},
+  comet_harpy:{name:'彗星ハーピー',emoji:'🦅',act:3,kind:'normal',role:'standard',size:'m',hp:[52,61],intents:[{t:'atk',v:8,hits:3},{t:'bufAll',v:3},{t:'atkAll',v:10}]},
+  gravity_jelly:{name:'重力クラゲ',emoji:'🪼',act:3,kind:'normal',role:'debuff',size:'m',hp:[49,58],intents:[{t:'curse',v:13},{t:'drain',v:14},{t:'atkAll',v:9}]},
+  ash_phoenix:{name:'灰燼フェニックス',emoji:'🦚',act:3,kind:'normal',role:'standard',size:'l',hp:[57,71],thorns:2,intents:[{t:'atkAll',v:12},{t:'healAlly',v:14},{t:'atk',v:9,hits:2}]},
+  void_tendril:{name:'虚空触手',emoji:'👁️',act:3,kind:'normal',role:'standard',size:'l',hp:[54,65],thorns:3,intents:[{t:'drain',v:17},{t:'atk',v:9,hits:2},{t:'curseAll',v:7}]},
+  summit_yeti:{name:'頂のイエティ',emoji:'🦍',act:3,kind:'normal',role:'tank',size:'l',hp:[82,96],intents:[{t:'atk',v:19},{t:'def',v:13,buf:2},{t:'atkAll',v:11}]},
   lava_dragonling:{name:'溶岩ドラゴネット',emoji:'🐲',act:3,kind:'elite',role:'standard',size:'xl',hp:[109,126],intents:[{t:'atkAll',v:13},{t:'atk',v:20},{t:'buf',v:3},{t:'atk',v:10,hits:2}]},
   void_reaper:{name:'虚空リーパー',emoji:'💀',act:3,kind:'elite',role:'debuff',size:'xl',hp:[104,120],intents:[{t:'atk',v:11,hits:2},{t:'curseAll',v:10},{t:'drain',v:19},{t:'atk',v:22}]},
-  obsidian_colossus:{name:'黒曜石巨像',emoji:'🗿',act:3,kind:'elite',role:'tank',size:'xl',hp:[122,137],intents:[{t:'def',v:17,buf:3},{t:'atk',v:22},{t:'atkAll',v:12},{t:'atk',v:11,hits:2}]},
+  obsidian_colossus:{name:'黒曜石巨像',emoji:'🗿',act:3,kind:'elite',role:'tank',size:'xl',hp:[122,137],armor:3,intents:[{t:'def',v:17,buf:3},{t:'atk',v:22},{t:'atkAll',v:12},{t:'atk',v:11,hits:2}]},
   star_eater:{name:'星喰らい',emoji:'🌠',act:3,kind:'elite',role:'standard',size:'xl',hp:[112,129],intents:[{t:'drain',v:20},{t:'atkAll',v:12},{t:'summon',summon:'void_mote'},{t:'atk',v:20}]},
   void_sovereign:{name:'虚空の主宰者',emoji:'🌌',act:3,kind:'boss',role:'standard',size:'xl',hp:[190,218],finalBoss:true,
     intents:[{t:'atkAll',v:16},{t:'atk',v:30},{t:'curseAll',v:14},{t:'summon',summon:'void_mote'}],
@@ -1286,8 +1286,11 @@ const NORMAL_GROUPS = [...NORMAL_GROUPS_BY_BAND.early, ...NORMAL_GROUPS_BY_BAND.
 // 影双子・盗賊は削除。狩人は影狩人・こそこそ盗賊と組ませ、合計HP72〜90で他エリート（70〜92）と同水準にする
 const ELITE_GROUPS = [['twilight_owl'],['crystal_bear'],['fallen_king'],['twin_hunter','shadow_hunter','sneak_thief']];
 const BOSS_GROUPS = [['comet_dragon'],['eclipse_warlock'],['iron_colossus']];
-const ENEMY_HP_SCALE = [0,0.9,1.45,2.0,2.55]; // 人数別HP倍率（協力で長引きすぎないよう緩やかに）
-const ACT_HP_SCALE = {1:[0,0.9,1.45,2.0,2.55], 2:[0,0.62,1.45,2.10,2.90], 3:[0,0.50,1.48,2.18,3.05]}; // 幕×人数HP倍率
+// 人数別HP倍率。協力では火力が人数分増えるため、HPも人数にほぼ比例させる
+// （2人で1人の約2.1倍、3人で約3.1倍、4人で約4倍。幕が進むほど少し上乗せ）。
+// 攻撃力は人数分をそのまま乗せず、筋力+(人数-1)の緩やかな加算に留める。
+const ENEMY_HP_SCALE = [0,0.7,1.7,2.45,3.2];
+const ACT_HP_SCALE = {1:[0,0.7,1.7,2.45,3.2], 2:[0,0.5,1.3,1.85,2.4], 3:[0,0.42,1.15,1.6,2.1]}; // 幕×人数HP倍率
 
 // 幕定義（第3幕が最終幕）。攻撃力は人数加算に加えて幕ごとに上乗せする
 const ACT_DEFS = {
@@ -1581,7 +1584,7 @@ const CLASSES = [
   {id:'wizard', name:'魔法使い', icon:'🔮', color:'#7048e8', hp:75, style:'炎・全体魔法', desc:'燃焼でじわじわ焼き、全体魔法で一掃する。専用: 炎の印／炎波／流星雨', signature:'wz_flame_sig', starterCommon:'wz_ember_bolt'},
   {id:'warlock', name:'魔道士', icon:'☠️', color:'#862e9c', hp:72, style:'毒・弱体', desc:'毒と脱力で敵を蝕み、魂を吸って回復する。専用: 毒霧の印／毒雲／疫病新星', signature:'wl_venom_sig', starterCommon:'wl_poison_dart'},
   {id:'warrior', name:'戦士', icon:'⚔️', color:'#1971c2', hp:80, style:'防御・筋力', desc:'盾で守りながら筋力を上げ、重い一撃を放つ。専用: 盾撃／旋風斬り／竜殺しの一撃', signature:'wa_shield_bash', starterCommon:'wa_heavy_slash'},
-  {id:'dancer', name:'踊り子', icon:'💃', color:'#e64980', hp:70, style:'支援・エネルギー配布', desc:'味方にエネルギーとドローを配り、連携を加速させる。専用: 舞踏のステップ／アンコール／グランドフィナーレ', signature:'da_dance_step', starterCommon:'da_rhythm'},
+  {id:'dancer', name:'踊り子', icon:'💃', color:'#e64980', hp:70, style:'支援・エネルギー配布', desc:'炎ではなく支援役。味方にエネルギーとドローを配り、連携を加速させる。専用: 舞踏のステップ／アンコール／グランドフィナーレ', signature:'da_dance_step', starterCommon:'da_rhythm'},
   {id:'fighter', name:'格闘家', icon:'🥊', color:'#e8590c', hp:75, style:'連撃', desc:'0コストと多段ヒットで手数を稼ぐ。筋力と相性抜群。専用: 連拳／百裂拳／昇龍拳', signature:'fi_rapid_fist', starterCommon:'fi_palm'},
   {id:'hunter', name:'狩人', icon:'🏹', color:'#2b8a3e', hp:72, style:'弱体・貫通狙撃', desc:'弱体を付けてからブロック無視の狙撃で仕留める。専用: 印の矢／狙撃／心臓狙い', signature:'hu_mark_shot', starterCommon:'hu_piercing'},
   {id:'thief', name:'盗賊', icon:'🗡️', color:'#0ca678', hp:70, style:'ドロー・急所', desc:'カードを回して急所を突き、エネルギーを盗む。専用: 不意打ち／影渡り／幻影刃', signature:'th_sneak', starterCommon:'th_quick_hands'},
@@ -1994,9 +1997,61 @@ const Sound = (()=>{
   // AudioContext自体を作り直して接続を張り直すのが確実。
   let recreates = 0, lastRecreateAt = 0, zombie = false, everRan = false;
   let lastCtxTime = null, lastCtxCheckAt = 0;
+  // ユーザー操作なしの自動復帰試行の回数。無制限に作り直すと、作り直しの
+  // 連打防止（1.5秒）にタップが引っかかって、タップしても復帰できなくなる。
+  // 自動試行は数回で止め、最後はタップ（force）で確実に作り直す。
+  let autoWakeTries = 0, lastAutoWakeAt = 0;
+
+  // iOS Safari 16.4+ の Audio Session API。既定の 'ambient'/'auto' は
+  // 消音スイッチや他アプリの音で割り込まれやすく、画面切替後に戻らない
+  // ことがある。'playback' にするとメディア再生として扱われ、割り込みに
+  // 強くなる。未対応環境（Chromium等）では無視される。
+  function setPlaybackSession(){
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+  }
+
+  // 無音のHTMLAudioをループ再生してオーディオセッションを保持する。
+  // WebAudioだけだとiOS（特にWKWebView）でセッションが解放されやすく、
+  // 画面切替後にContextが死んだままになる。メディア要素の再生があると
+  // 'playback' セッションが維持され、復帰時の再開も通りやすい。
+  // 音量オフ時と画面非表示時は止める（バッテリー・他アプリへの影響を抑える）。
+  let silentEl = null, silentPlaying = false;
+  function silentWavUrl(){
+    const rate = 8000, n = rate; // 1秒・8bitモノラル無音
+    const buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const wstr = (o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); };
+    wstr(0,'RIFF'); v.setUint32(4, 36+n, true); wstr(8,'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true);
+    v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    wstr(36,'data'); v.setUint32(40, n, true);
+    for(let i=0;i<n;i++) v.setUint8(44+i, 128); // 8bit無音は128
+    return URL.createObjectURL(new Blob([buf], {type:'audio/wav'}));
+  }
+  function ensureSilent(){
+    if(silentEl) return;
+    try{
+      silentEl = new Audio(silentWavUrl());
+      silentEl.loop = true; silentEl.preload = 'auto'; silentEl.volume = 0.05;
+      silentEl.setAttribute('playsinline','');
+      silentEl.addEventListener('play', ()=>{ silentPlaying = true; });
+      silentEl.addEventListener('pause', ()=>{ silentPlaying = false; });
+    }catch(e){ silentEl = null; }
+  }
+  function playSilent(){
+    if(LEVELS[levelIdx] === 0 || document.hidden) return;
+    ensureSilent();
+    if(!silentEl || !silentEl.paused) return;
+    try{ const p = silentEl.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+  }
+  function pauseSilent(){
+    try{ if(silentEl && !silentEl.paused) silentEl.pause(); }catch(e){}
+  }
+
   function buildCtx(){
     const AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) return false;
+    setPlaybackSession();
     ctx = new AC();
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -18; comp.ratio.value = 6;
@@ -2013,7 +2068,11 @@ const Sound = (()=>{
     const mine = ctx;
     if(ctx.addEventListener) ctx.addEventListener('statechange', ()=>{
       if(ctx !== mine) return;
-      if(ctx.state === 'running'){ everRan = true; wake(); }
+      if(ctx.state === 'running'){ everRan = true; autoWakeTries = 0; wake(); }
+      else if(everRan && !document.hidden && LEVELS[levelIdx] > 0){
+        // 表示中に割り込まれた（着信終了など）ら少し待って一度だけ復帰を試みる
+        setTimeout(()=>{ if(ctx === mine && ctx.state !== 'running' && !document.hidden) wake(); }, 400);
+      }
       refreshBtn();
     });
     if(ctx.state === 'running') everRan = true;
@@ -2030,9 +2089,11 @@ const Sound = (()=>{
       src.connect(ctx.destination); src.start(0);
     }catch(e){}
   }
-  function recreateCtx(){
+  function recreateCtx(force){
     const now = Date.now();
-    if(now - lastRecreateAt < 1500) return false; // 作り直しの連打防止
+    // 作り直しの連打防止。ただしタップ等のユーザー操作（force）は必ず通す。
+    // 自動試行が連打防止の窓を更新し続けるとタップが弾かれて復帰できない。
+    if(!force && now - lastRecreateAt < 1500) return false;
     lastRecreateAt = now; recreates++;
     const old = ctx;
     ctx = null; master = null; bgmBus = null; seBus = null; noiseBuf = null;
@@ -2042,20 +2103,22 @@ const Sound = (()=>{
     }catch(e){ ctx = null; return false; }
     unlockBuffer();
     if(ctx.state !== 'running'){ try{ const r = ctx.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
+    playSilent();
     refreshBtn();
     return true;
   }
-  function wake(){
+  function wake(force){
     if(!ctx) return;
+    setPlaybackSession();
     // interrupted / closed / 時計が止まったままのゾンビ状態は resume では直らないので作り直す
-    if(ctx.state === 'interrupted' || ctx.state === 'closed' || zombie){ recreateCtx(); return; }
+    if(ctx.state === 'interrupted' || ctx.state === 'closed' || zombie){ recreateCtx(force); return; }
     if(ctx.state !== 'running'){
       try{ const r = ctx.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){}
       // resumeのPromiseが解決しても鳴らない場合に備え、少し待って検証し、駄目なら作り直す
       const mine = ctx, t0 = ctx.currentTime;
       setTimeout(()=>{
         if(ctx !== mine || LEVELS[levelIdx] === 0 || document.hidden) return;
-        if(ctx.state !== 'running' || ctx.currentTime <= t0 + 0.01) recreateCtx();
+        if(ctx.state !== 'running' || ctx.currentTime <= t0 + 0.01) recreateCtx(true);
       }, 600);
     }
     // 止まっていた間にスケジューラの時刻が過去へ大きくずれたら、次小節から鳴り直す
@@ -2076,12 +2139,14 @@ const Sound = (()=>{
     startScheduler();
     refreshBtn();
   }
-  function ensure(){
-    if(ctx){ wake(); return true; }
+  function ensure(force){
+    setPlaybackSession();
+    if(ctx){ wake(force); playSilent(); return true; }
     try{
       if(!buildCtx()) return false;
       unlockBuffer();
       if(ctx.state !== 'running'){ try{ const r = ctx.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
+      playSilent();
       refreshBtn();
       return true;
     }catch(e){ ctx = null; return false; }
@@ -2093,14 +2158,21 @@ const Sound = (()=>{
     if(ctx.state === 'running'){
       everRan = true;
       if(lastCtxTime !== null && now - lastCtxCheckAt >= 900 && ctx.currentTime <= lastCtxTime + 0.01){
-        zombie = true; recreateCtx();
+        zombie = true;
+        // 自動作り直しは数回まで。繰り返すと音が途切れ続け、タップも弾かれる
+        if(autoWakeTries < 3){ autoWakeTries++; recreateCtx(); }
+      }else if(lastCtxTime !== null && ctx.currentTime > lastCtxTime + 0.01){
+        autoWakeTries = 0; // 時計が進んでいる＝正常
       }
       lastCtxTime = ctx.currentTime; lastCtxCheckAt = now;
     }else{
       lastCtxTime = null;
-      // 一度鳴っていたのに画面表示中も止まったままなら、タップを待たず作り直す
-      // （新しいContextは次のタップで確実に再開できる）
-      if(everRan) wake();
+      // 一度鳴っていたのに画面表示中も止まったままなら、タップを待たず復帰を試みる。
+      // ただし自動試行は間隔を空けて数回まで（iOSでは操作なし再開が拒否される
+      // ことがあり、無制限に作り直すとタップでの復帰まで妨げるため）。
+      if(everRan && autoWakeTries < 2 && now - lastAutoWakeAt > 4000){
+        autoWakeTries++; lastAutoWakeAt = now; wake();
+      }
     }
   }, 1000);
 
@@ -2332,7 +2404,7 @@ const Sound = (()=>{
     levelIdx = (levelIdx + 1) % 3;
     LS.set('spirecoop_sound', levelIdx);
     refreshBtn();
-    if(LEVELS[levelIdx] > 0) ensure();
+    if(LEVELS[levelIdx] > 0) ensure(true); else pauseSilent();
     if(ctx && master){
       const t = ctx.currentTime;
       master.gain.cancelScheduledValues(t);
@@ -2341,7 +2413,9 @@ const Sound = (()=>{
     }
     if(LEVELS[levelIdx] > 0) setTimeout(()=>play('button'), 60);
   }
-  const wakeOnGesture = ()=>{ if(LEVELS[levelIdx] > 0){ ensure(); unlockBuffer(); } };
+  // タップ等のユーザー操作では、連打防止に弾かれず同期的に作り直して再開する。
+  // iOSでは操作のタイミングで作ったContextでないと running にならない。
+  const wakeOnGesture = ()=>{ if(LEVELS[levelIdx] > 0){ autoWakeTries = 0; ensure(true); unlockBuffer(); playSilent(); } };
   document.addEventListener('pointerdown', wakeOnGesture, {passive:true});
   document.addEventListener('touchend', wakeOnGesture, {passive:true});
   document.addEventListener('click', wakeOnGesture, {passive:true});
@@ -2354,12 +2428,21 @@ const Sound = (()=>{
   // 'interrupted' のままresume不能になる引き金になる。離れている間は
   // OSが止めるので、戻った時にwake（必要なら作り直し）で復帰させる。
   document.addEventListener('visibilitychange', ()=>{
-    if(document.hidden || !ctx || LEVELS[levelIdx] === 0) return;
-    wake(); setTimeout(wake, 150); setTimeout(wake, 700);
+    if(document.hidden){ pauseSilent(); return; }
+    if(!ctx || LEVELS[levelIdx] === 0) return;
+    // 画面復帰時は操作なしで作り直し＋再開を試みる（拒否されたら最初のタップで force）
+    autoWakeTries = 0;
+    wake(); playSilent();
+    setTimeout(()=>{ wake(); playSilent(); }, 150);
+    setTimeout(()=>{ wake(); playSilent(); }, 700);
   });
   // iOS Safari: アプリ切替・画面ロック・電話着信などからの復帰
   ['pageshow','focus','online'].forEach(evName=>{
-    window.addEventListener(evName, ()=>{ if(ctx && LEVELS[levelIdx] > 0){ wake(); setTimeout(wake, 200); } });
+    window.addEventListener(evName, ()=>{
+      if(!ctx || LEVELS[levelIdx] === 0 || document.hidden) return;
+      if(evName === 'pageshow') autoWakeTries = 0;
+      wake(); playSilent(); setTimeout(()=>{ wake(); playSilent(); }, 200);
+    });
   });
   const sb = $('soundBtn');
   if(sb) sb.addEventListener('click', toggle);
@@ -2371,6 +2454,8 @@ const Sound = (()=>{
     debugClose: ()=>{ if(ctx){ try{ const r = ctx.close(); if(r && r.catch) r.catch(()=>{}); }catch(e){} } },
     info: ()=>({started, ctxState: ctx ? ctx.state : 'none', level: levelIdx, muted: LEVELS[levelIdx]===0,
                 scene, act: sceneAct, seCounts: {...seCounts}, recreates, zombie,
+                audioSession: (navigator.audioSession ? navigator.audioSession.type : 'unsupported'),
+                silentPlaying, autoWakeTries,
                 ctxTime: ctx ? Math.round(ctx.currentTime*100)/100 : null,
                 masterGain: master ? Math.round(master.gain.value*100)/100 : null,
                 nextStepIn: ctx ? Math.round((nextStepTime - ctx.currentTime)*1000) : null, bgmGain: bgmBus ? Math.round(bgmBus.gain.value*100)/100 : null})
@@ -2697,15 +2782,20 @@ function rollRewardChoices(isElite, charId, act){
   const unRate = (isElite ? 0.50 : 0.40) + 0.06 * (a - 1);
   const choices = [];
   while(choices.length < 3){
+    const first = choices.length === 0;
     const roll = Math.random();
-    const rarity = roll < rareRate ? 'rare'
-                 : roll < unRate ? 'uncommon' : 'common';
-    // レア度抽選は従来通り。その中で系統専用と共通を半々で抽選する
+    // 1枠目は自分の系統専用カード確定（派手な専用技が出やすく、レア率も少し上げる）
+    const rarity = first
+      ? (roll < (isElite ? 0.18 : 0.08) + 0.03*(a-1) ? 'rare' : roll < 0.55 ? 'uncommon' : 'common')
+      : (roll < rareRate ? 'rare' : roll < unRate ? 'uncommon' : 'common');
     const excl = EXCLUSIVE_POOL.filter(k => CARDS[k].rarity === rarity && CARDS[k].char === charId && !choices.includes(k));
     const shared = REWARD_POOL.filter(k => CARDS[k].rarity === rarity && !choices.includes(k));
-    const pool = (excl.length && (Math.random() < 0.5 || !shared.length)) ? excl : shared;
+    const pool = first ? (excl.length ? excl : shared)
+      : ((excl.length && (Math.random() < 0.6 || !shared.length)) ? excl : shared);
     if(pool.length) choices.push(pick(pool));
     else if(excl.length) choices.push(pick(excl));
+    else if(shared.length) choices.push(pick(shared));
+    else break;
   }
   return choices;
 }
@@ -2721,7 +2811,7 @@ function makeShopCards(players, act){
       const rarity = roll < 0.08 + 0.07*(a-1) ? 'rare' : roll < 0.48 + 0.08*(a-1) ? 'uncommon' : 'common';
       const excl = EXCLUSIVE_POOL.filter(k => CARDS[k].char === p.charId && CARDS[k].rarity===rarity && !chosen.includes(k));
       const shared = REWARD_POOL.filter(k => CARDS[k].rarity===rarity && !chosen.includes(k));
-      const pool = (excl.length && (Math.random() < 0.5 || !shared.length)) ? excl : shared;
+      const pool = (excl.length && (Math.random() < 0.65 || !shared.length)) ? excl : shared;
       if(pool.length) chosen.push(pick(pool));
       else { const any = REWARD_POOL.filter(k=>!chosen.includes(k)); chosen.push(pick(any)); }
     }
@@ -2789,7 +2879,7 @@ function makeEnemy(ek, idx, n, scale, act){
   const atkBonus = n===1 ? Math.ceil(atkBonusRaw/2) : atkBonusRaw; // 1人時は幕攻撃ボーナス半減
   const e = {
     uid:`e${idx}_${ek}`, key:ek, name:def.name, emoji:def.emoji,
-    hp, maxHp:hp, block:0, str:(n-1)+atkBonus, vuln:0, weak:0, burn:0, poison:0, phase:1, // 人数+幕で攻撃力加算
+    hp, maxHp:hp, block:0, str:(n-1)+atkBonus, vuln:0, weak:0, burn:0, poison:0, phase:1, armor:def.armor||0, thorns:def.thorns||0, // 人数+幕で攻撃力加算
     intents:def.intents, intentIdx:idx % def.intents.length, intent:null
   };
   pickEnemyIntent(e);
@@ -2869,11 +2959,15 @@ function dealDamageToEnemy(e, rawDmg, attacker, pierce){
   if(attacker && attacker.weak > 0) dmg = Math.floor(dmg * 0.75);
   if(e.vuln > 0) dmg = Math.floor(dmg * 1.5);
   dmg = Math.max(0, dmg);
+  // 装甲: 1ヒットごとに軽減（貫通は無視）。小さい多段より大きい一撃・弱体が効く
+  if(e.armor && dmg > 0 && !pierce) dmg = Math.max(1, dmg - e.armor);
   const blocked = pierce ? 0 : Math.min(e.block, dmg);
   e.block -= blocked;
   const real = dmg - blocked;
   e.hp = Math.max(0, e.hp - real);
   checkFinalBossPhase(e);
+  // とげ: 攻撃が通るたびに反撃（ブロックで防げる）。連打・多段への牽制
+  if(e.thorns && attacker && real > 0 && e.hp > 0) dealDamageToPlayer(attacker, e.thorns, null);
   return real;
 }
 
@@ -4132,7 +4226,7 @@ function render(){
         <div class="fighter-info">
           <div class="fighter-name">${esc(e.name)}</div>
           <div class="hp-bar"><div class="hp-fill enemy" style="width:${pct}%"></div></div>
-          <div class="fighter-stats"><span>HP ${shownHp}/${e.maxHp}</span>${e.block?`<span class="badge b-blk">🛡️${e.block}</span>`:''}${e.str?`<span class="badge b-str">💪${e.str}</span>`:''}${e.vuln?`<span class="badge b-vuln">弱体${e.vuln}</span>`:''}${e.weak?`<span class="badge b-weak">脱力${e.weak}</span>`:''}${e.burn?`<span class="badge" style="background:#ffe3e3;color:#c92a2a">🔥燃焼${e.burn}</span>`:''}${e.poison?`<span class="badge" style="background:#e6fcf5;color:#087f5b">☠️毒${e.poison}</span>`:''}${e.phase===2?`<span class="badge" style="background:#5f3dc4;color:#fff">真形態</span>`:''}</div>
+          <div class="fighter-stats"><span>HP ${shownHp}/${e.maxHp}</span>${e.block?`<span class="badge b-blk">🛡️${e.block}</span>`:''}${e.str?`<span class="badge b-str">💪${e.str}</span>`:''}${e.vuln?`<span class="badge b-vuln">弱体${e.vuln}</span>`:''}${e.weak?`<span class="badge b-weak">脱力${e.weak}</span>`:''}${e.burn?`<span class="badge" style="background:#ffe3e3;color:#c92a2a">🔥燃焼${e.burn}</span>`:''}${e.poison?`<span class="badge" style="background:#e6fcf5;color:#087f5b">☠️毒${e.poison}</span>`:''}${e.armor?`<span class="badge" style="background:#e7f5ff;color:#1864ab">装甲${e.armor}</span>`:''}${e.thorns?`<span class="badge" style="background:#fff4e6;color:#d9480f">とげ${e.thorns}</span>`:''}${e.phase===2?`<span class="badge" style="background:#5f3dc4;color:#fff">真形態</span>`:''}</div>
         </div>
       </div>`;
     }).join('');
