@@ -455,6 +455,39 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
 .home-form{padding:14px 20px 16px}
 .home-form h2{margin:0 0 2px;font-size:16px;color:#4c6ef5}
 #createBtn{font-size:17px;padding:13px;border-radius:14px}
+/* ===== キャラ選択（スタート画面＆ロビー） ===== */
+.char-pick-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.char-pick-label b{color:#e64980}
+#homeCharRow{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:2px}
+.home-char{padding:3px 1px 2px;background:#f8faff;border:2px solid #dbe4f3;border-radius:10px;box-shadow:none;display:flex;justify-content:center}
+.home-char .sprite{height:52px}
+.home-char.sel{border-color:#e64980;background:#fff0f6;box-shadow:0 0 0 2px rgba(230,73,128,.25)}
+#charGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0 2px}
+.char-card{position:relative;padding:6px 4px 5px;background:#f8faff;border:2.5px solid #dbe4f3;border-radius:14px;box-shadow:none;color:#2b3348;display:flex;flex-direction:column;align-items:center;gap:1px}
+.char-card .sprite{height:76px}
+.char-card .char-name{font-size:11.5px;font-weight:800;line-height:1.25}
+.char-card .char-state{font-size:10px;font-weight:700;color:#0ca678;line-height:1.25;min-height:13px}
+.char-card.sel{border-color:#e64980;background:#fff0f6;box-shadow:0 0 0 3px rgba(230,73,128,.22)}
+.char-card.sel .char-state{color:#e64980}
+.char-card.taken{opacity:.48;cursor:not-allowed}
+.char-card.taken .char-state{color:#868e96}
+.p-chip .p-sprite{height:46px;flex:none;display:flex;align-items:flex-end}
+.p-chip .p-sprite .sprite{height:46px}
+@media(max-width:600px){
+  #homeCharRow{gap:3px}
+  .home-char .sprite{height:42px}
+  #charGrid{gap:5px}
+  .char-card{padding:4px 2px 3px;border-radius:11px}
+  .char-card .sprite{height:54px}
+  .char-card .char-name{font-size:9.5px}
+  .char-card .char-state{font-size:8.5px;min-height:11px}
+  .player-grid{grid-template-columns:repeat(2,1fr);gap:5px;margin:6px 0}
+  .p-chip{padding:5px 7px;gap:5px}
+  .p-chip .p-sprite,.p-chip .p-sprite .sprite{height:36px}
+  body[data-phase="lobby"] #chatLog{height:52px}
+  body[data-phase="lobby"] #tipsPanel{display:none}
+  body[data-phase="lobby"] #sideCol .panel{padding:6px 8px}
+}
 @media(max-width:600px){
   #home{margin-top:8px}
   .home-hero{height:204px}
@@ -479,7 +512,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
       <div class="stage-bg-img bgimg-forest"></div>
       <div class="hero-title">星屑の塔のぼり</div>
       <div class="hero-sub"><span>1〜4人オンライン協力ローグライク・デッキ構築</span></div>
-      <div class="hero-spr spr-ally_idle hero-wiz1"></div>
+      <div class="hero-spr spr-ally_idle hero-wiz1" id="heroWiz1"></div>
       <div class="hero-spr spr-ally_idle hero-wiz2" style="filter:hue-rotate(140deg) brightness(1.12) saturate(1.15) drop-shadow(0 6px 5px rgba(0,0,0,.45))"></div>
       <div class="hero-vs">VS</div>
       <div class="hero-spr spr-mon_mushroom_idle hero-mon1 flip"></div>
@@ -489,6 +522,8 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
     <h2>塔に入る</h2>
     <label>あなたの名前（部屋の中で重複しない名前）</label>
     <input id="nameIn" maxlength="12" placeholder="例: あかり" autocomplete="off">
+    <label class="char-pick-label"><span>使いたいキャラ</span><b id="homeCharName"></b></label>
+    <div id="homeCharRow"></div>
     <button id="createBtn" class="primary">部屋を作る</button>
     <label>部屋コードで参加</label>
     <div class="row">
@@ -524,6 +559,8 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
           <h2 style="margin:0 0 6px;font-size:16px;color:#4c6ef5">参加者ロビー（1〜4人）</h2>
           <p class="note" style="margin:0">全員そろったらホストが「ゲーム開始」を押してください。マップの進行先は相談してホストが選びます。</p>
           <div id="lobbyPlayers" class="player-grid"></div>
+          <div style="font-size:13px;font-weight:800;color:#e64980;margin-top:8px">🎭 自分のキャラを選ぼう<span class="note" style="font-weight:700">（同じキャラは2人で選べません）</span></div>
+          <div id="charGrid"></div>
           <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
             <button id="startBtn" class="primary hidden" style="padding:12px 26px;font-size:15px">ゲーム開始</button>
           </div>
@@ -971,9 +1008,28 @@ const ENEMY_SPRITE = {
   twilight_owl:{base:'mon_flying-eye',hue:255}, crystal_bear:{base:'mon_skeleton',hue:95},
   comet_dragon:{base:'boss',hue:0}
 };
-const ALLY_HUES=[0,140,215,295];
-function allySpriteHtml(idx){
-  return `<div class="sprite spr-ally_idle" data-sprbase="ally" data-hue="${ALLY_HUES[idx%4]}" style="filter:hue-rotate(${ALLY_HUES[idx%4]}deg) brightness(1.12) saturate(1.15) drop-shadow(0 5px 4px rgba(20,20,50,.4))"></div>`;
+// 選択できるキャラ（LuizMelo CC0 の魔法使い2種 × 色替え4種 = 8種）
+const CHARACTERS = [
+  {id:'wiz_red',    name:'紅の魔法使い',   base:'ally', hue:0,   color:'#e03131'},
+  {id:'wiz_green',  name:'翠の魔法使い',   base:'ally', hue:140, color:'#0ca678'},
+  {id:'wiz_blue',   name:'蒼の魔法使い',   base:'ally', hue:215, color:'#1971c2'},
+  {id:'wiz_pink',   name:'桜の魔法使い',   base:'ally', hue:295, color:'#e64980'},
+  {id:'dark_purple',name:'紫闇の魔導士',   base:'boss', hue:0,   color:'#7048e8'},
+  {id:'dark_teal',  name:'深緑の魔導士',   base:'boss', hue:140, color:'#087f5b'},
+  {id:'dark_amber', name:'翡翠の魔導士',   base:'boss', hue:215, color:'#2b8a3e'},
+  {id:'dark_rose',  name:'群青の魔導士',   base:'boss', hue:295, color:'#364fc7'}
+];
+const charById = id => CHARACTERS.find(c=>c.id===id) || CHARACTERS[0];
+const freeCharId = players => (CHARACTERS.find(c=>!players.some(p=>p.charId===c.id)) || CHARACTERS[0]).id;
+function charSpriteHtml(charId){
+  const c = charById(charId);
+  const bright = c.base==='boss' ? 'brightness(1.38) saturate(1.25)' : 'brightness(1.12) saturate(1.15)';
+  return `<div class="sprite spr-${c.base}_idle" data-sprbase="${c.base}" data-hue="${c.hue}" data-charid="${c.id}" style="filter:hue-rotate(${c.hue}deg) ${bright} drop-shadow(0 5px 4px rgba(20,20,50,.4))"></div>`;
+}
+function allySpriteHtml(p){
+  // p はプレイヤーオブジェクト（旧データ・数値指定にも対応）
+  if(p && typeof p==='object') return charSpriteHtml(p.charId);
+  return charSpriteHtml(CHARACTERS[((Number(p)||0)%4+4)%4].id);
 }
 function enemySpriteHtml(key){
   const d=ENEMY_SPRITE[key]||{base:'mon_goblin',hue:0};
@@ -1286,7 +1342,7 @@ function publicState(){
     players:s.players.map(p=>{
       const pr = s.privData[p.id] || {hand:[],draw:[],disc:[],deck:[]};
       return {
-        id:p.id, name:p.name, color:p.color,
+        id:p.id, name:p.name, color:p.color, charId:p.charId || CHARACTERS[0].id,
         hp:p.hp, maxHp:p.maxHp, block:p.block,
         energy:p.energy, maxEnergy:p.maxEnergy, str:p.str,
         ended:p.ended, down:p.down, gold:p.gold,
@@ -1663,9 +1719,10 @@ function applyAct(a){
       ex.pub = a.pub || ex.pub;
       logMsg(`${name}さんが復帰しました`);
     }else if(state.phase === 'lobby' && state.players.length < 4){
-      const idx = state.players.length;
+      const want = CHARACTERS.some(c=>c.id===a.charId) && !state.players.some(p=>p.charId===a.charId)
+        ? a.charId : freeCharId(state.players);
       state.players.push({
-        id:a.from, name, pub:a.pub||null, color:PLAYER_COLORS[idx%4],
+        id:a.from, name, pub:a.pub||null, charId:want, color:charById(want).color,
         hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
         ended:false, down:false, gold:60, restDone:false, rewardDone:false
       });
@@ -1677,6 +1734,16 @@ function applyAct(a){
 
   const me = state.players.find(p=>p.id === a.from);
   if(!me) return;
+
+  if(a.type === 'pickChar'){
+    if(state.phase !== 'lobby') return;
+    const c = CHARACTERS.find(x=>x.id===a.charId);
+    if(!c || me.charId === c.id) return;
+    if(state.players.some(p=>p.id!==me.id && p.charId===c.id)) return; // 重複選択は不可
+    me.charId = c.id; me.color = c.color;
+    logMsg(`${me.name}さんは「${c.name}」を選びました`);
+    pubState(); return;
+  }
 
   if(a.type === 'chat'){
     const text = String(a.text||'').slice(0,160).trim();
@@ -1976,11 +2043,11 @@ async function connect(){
     c.subscribe(base()+'priv', {qos:1});
     if(isHost){ pubState(); }
     else{
-      act({type:'join', pub:myPubJwk});
+      act({type:'join', pub:myPubJwk, charId:myCharPref});
       clearInterval(joinTimer);
       joinTimer = setInterval(()=>{
         if(state && state.players.some(p=>p.id===uid)){ clearInterval(joinTimer); return; }
-        act({type:'join', pub:myPubJwk});
+        act({type:'join', pub:myPubJwk, charId:myCharPref});
       }, 4000);
     }
   });
@@ -2070,7 +2137,7 @@ function renderMapSvg(s){
 function renderAllyCardHtml(p, isMe, targetable){
   const pct = Math.max(0, Math.min(100, (p.hp/Math.max(1,p.maxHp))*100));
   return `<div class="ally-card ${isMe?'me':''} ${p.down?'down':''} ${targetable&&!p.down?'targetable':''}" data-pid="${p.id}" style="border-color:${targetable&&!p.down?'#20c997':p.color}">
-    <div class="ally-top"><span class="ally-dot" style="background:${p.color}"></span>${esc(p.name)}${isMe?'(自)':''} ${p.ended&&!p.down?'<span class="badge b-done">済</span>':''}</div>
+    <div class="ally-top"><span class="ally-dot" style="background:${p.color}"></span>${esc(p.name)}${isMe?'(自)':''} <span style="font-size:10px;color:#868e96">${esc(charById(p.charId).name)}</span> ${p.ended&&!p.down?'<span class="badge b-done">済</span>':''}</div>
     <div class="hp-bar"><div class="hp-fill" style="width:${pct}%"></div></div>
     <div class="ally-stats">
       <span>HP ${p.hp}/${p.maxHp}</span>
@@ -2344,9 +2411,22 @@ function render(){
     showOnly('viewLobby');
     $('lobbyPlayers').innerHTML = s.players.map(p=>
       `<div class="p-chip" style="border-color:${p.color}">
-        <div class="p-avatar" style="background:${p.color}">${esc(p.name[0]||'?')}</div>
-        <div><div style="font-weight:800">${esc(p.name)}${p.id===s.hostId?' 👑':''}</div><div style="font-size:11px;color:#6c757d">準備完了</div></div>
+        <div class="p-sprite">${charSpriteHtml(p.charId)}</div>
+        <div><div style="font-weight:800">${esc(p.name)}${p.id===s.hostId?' 👑':''}${p.id===uid?'（自）':''}</div><div style="font-size:11px;color:#6c757d">${esc(charById(p.charId).name)}</div></div>
       </div>`).join('');
+    $('charGrid').innerHTML = CHARACTERS.map(c=>{
+      const owner = s.players.find(p=>p.charId===c.id);
+      const mine = owner && owner.id===uid;
+      const taken = owner && !mine;
+      return `<button class="char-card ${mine?'sel':''} ${taken?'taken':''}" data-charid="${c.id}" ${taken?'disabled':''} style="${mine?`border-color:${c.color}`:''}">
+        ${charSpriteHtml(c.id)}
+        <span class="char-name">${esc(c.name)}</span>
+        <span class="char-state">${mine?'✓ あなたが選択中':taken?esc(owner.name)+'さんが選択中':'選べます'}</span>
+      </button>`;
+    }).join('');
+    $('charGrid').querySelectorAll('.char-card:not(.taken)').forEach(el=>{
+      el.onclick = ()=>{ saveCharPref(el.dataset.charid); act({type:'pickChar', charId:el.dataset.charid}); };
+    });
     $('startBtn').classList.toggle('hidden', !isHost);
     $('startBtn').textContent = `ゲーム開始（${s.players.length}人）`;
     $('lobbyWait').textContent = isHost ? '1人からでも動作確認として開始できます。' : 'ホストがゲームを開始するのを待っています…';
@@ -2389,10 +2469,9 @@ function render(){
     const allyTgt = selCs && selCs.target==='ally';
     $('alliesRow').innerHTML = s.players.map(p=>{
       const pct = Math.max(0, Math.min(100, (p.hp/Math.max(1,p.maxHp))*100));
-      const avatarIdx = Math.max(0, PLAYER_COLORS.indexOf(p.color));
       const tgt = allyTgt && !p.down;
       return `<div class="fighter ally-card ${p.id===uid?'me':''} ${p.down?'down':''} ${tgt?'targetable':''}" data-pid="${p.id}">
-        <div class="fighter-avatar">${allySpriteHtml(avatarIdx)}</div>
+        <div class="fighter-avatar">${allySpriteHtml(p)}</div>
         <div class="fighter-info" style="border-color:${p.color}">
           <div class="fighter-name"><span class="ally-dot" style="background:${p.color};display:inline-block"></span> ${esc(p.name)}${p.id===uid?'(自)':''} ${p.ended&&!p.down?'<span class="badge b-done">済</span>':''}</div>
           <div class="hp-bar"><div class="hp-fill" style="width:${pct}%"></div></div>
@@ -2572,6 +2651,25 @@ function render(){
 // =========================================================
 // 9. UIイベント登録 & セッション管理
 // =========================================================
+// 使いたいキャラの希望（スタート画面で選択→部屋参加時に希望として送る。ロビーで選び直し可）
+let myCharPref = (()=>{ const v = LS.get('spirecoop_char'); return CHARACTERS.some(c=>c.id===v) ? v : CHARACTERS[0].id; })();
+function saveCharPref(id){ if(CHARACTERS.some(c=>c.id===id)){ myCharPref = id; LS.set('spirecoop_char', id); } }
+function renderHomeChars(){
+  const c = charById(myCharPref);
+  $('homeCharName').textContent = c.name;
+  $('homeCharRow').innerHTML = CHARACTERS.map(x=>
+    `<button class="home-char ${x.id===myCharPref?'sel':''}" data-charid="${x.id}" title="${esc(x.name)}" aria-label="${esc(x.name)}">${charSpriteHtml(x.id)}</button>`).join('');
+  $('homeCharRow').querySelectorAll('.home-char').forEach(el=>{
+    el.onclick = ()=>{ saveCharPref(el.dataset.charid); renderHomeChars(); };
+  });
+  const hero = $('heroWiz1');
+  if(hero){
+    hero.className = `hero-spr spr-${c.base}_idle hero-wiz1`;
+    const bright = c.base==='boss' ? 'brightness(1.38) saturate(1.25)' : 'brightness(1.12) saturate(1.15)';
+    hero.style.filter = `hue-rotate(${c.hue}deg) ${bright} drop-shadow(0 6px 5px rgba(0,0,0,.45))`;
+  }
+}
+renderHomeChars();
 function genCode(){
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let s=''; for(let i=0;i<6;i++) s+=chars[Math.floor(Math.random()*chars.length)];
@@ -2592,7 +2690,7 @@ $('createBtn').onclick = ()=>{
   code = genCode(); isHost = true; sessionLeft = false;
   state = newState();
   state.players.push({
-    id:uid, name:myName, pub:null, color:PLAYER_COLORS[0],
+    id:uid, name:myName, pub:null, charId:myCharPref, color:charById(myCharPref).color,
     hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
     ended:false, down:false, gold:60, restDone:false, rewardDone:false
   });
@@ -2713,6 +2811,7 @@ window.__gameTest = {
     pubState(); return true;
   },
   // --- 以下、検証用フック（?test=1 の時だけ動作） ---
+  characters: ()=>CHARACTERS.map(c=>({id:c.id,name:c.name})),
   counts: ()=>({
     cards:Object.keys(CARDS).length,
     rewardCards:REWARD_POOL.length,
@@ -2770,7 +2869,8 @@ window.__gameTest = {
     const names = ['あかり','そら','ゆき','はな'];
     while(state.players.length < Math.min(4,total)){
       const i = state.players.length, id = 'fake' + i;
-      state.players.push({id, name:names[i]||('仲間'+i), pub:null, color:PLAYER_COLORS[i],
+      const fc = freeCharId(state.players);
+      state.players.push({id, name:names[i]||('仲間'+i), pub:null, charId:fc, color:charById(fc).color,
         hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0, ended:false, down:false,
         gold:60, restDone:false, rewardDone:false});
       state.privData[id] = {deck:STARTER_DECK.map(cid=>makeCardInstance(cid,false)),draw:[],hand:[],disc:[],rewardChoices:[]};
@@ -2820,7 +2920,7 @@ window.__gameTest = {
     try{ localStorage.setItem('spirecoop_go', __go); }catch(e){}
     isHost = true; state = newState();
     state.players.push({
-      id:uid, name:myName, pub:null, color:PLAYER_COLORS[0],
+      id:uid, name:myName, pub:null, charId:myCharPref, color:charById(myCharPref).color,
       hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
       ended:false, down:false, gold:60, restDone:false, rewardDone:false
     });
@@ -2842,7 +2942,7 @@ window.__gameTest = {
     }else{
       isHost = true; state = newState();
       state.players.push({
-        id:uid, name:myName, pub:null, color:PLAYER_COLORS[0],
+        id:uid, name:myName, pub:null, charId:myCharPref, color:charById(myCharPref).color,
         hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
         ended:false, down:false, gold:60, restDone:false, rewardDone:false
       });
