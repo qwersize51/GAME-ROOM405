@@ -114,11 +114,16 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
 
 
 /* ===== 横長バトルステージ（味方=左 / 敵=右で向かい合う） ===== */
-#battleStage{position:relative;height:300px;border-radius:16px;overflow:hidden;border:1.5px solid #b8d4f0;
-  background:linear-gradient(180deg,#a8d8ff 0%,#dff1ff 42%,#fff3d6 74%,#f2cf96 100%)}
-#battleStage::before{content:"☁️　　☁️　　　　☁️";position:absolute;top:8px;left:0;right:0;text-align:center;font-size:20px;opacity:.55;letter-spacing:60px;pointer-events:none}
-#battleStage::after{content:"";position:absolute;left:-5%;right:-5%;bottom:-46px;height:96px;border-radius:50%;
-  background:radial-gradient(ellipse at center,rgba(140,200,120,.75),rgba(140,200,120,0) 70%);pointer-events:none}
+#battleStage{position:relative;height:300px;border-radius:16px;overflow:hidden;border:1.5px solid #b8d4f0;background:#2c1b4a}
+#stageBg{position:absolute;inset:0;z-index:0;pointer-events:none}
+.stage-bg-svg{width:100%;height:100%;display:block}
+.art-svg{display:block;overflow:visible}
+.art-pulse{animation:artPulse 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes artPulse{from{opacity:.45;transform:scale(.92)}to{opacity:1;transform:scale(1.08)}}
+.art-spin{animation:artSpin 7s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes artSpin{to{transform:rotate(360deg)}}
+.art-flame{animation:artFlame .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes artFlame{from{transform:scale(1,1) rotate(-2deg)}to{transform:scale(1.08,1.16) rotate(2.5deg)}}
 .stage-side{position:absolute;top:0;bottom:0;width:44%;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:8px 10px;z-index:2}
 .allies-side{left:0;align-items:flex-start}
 .enemies-side{right:0;align-items:flex-end}
@@ -127,14 +132,24 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
 .fighter{flex:0 1 auto;min-height:0;display:flex;align-items:center;gap:7px;max-width:100%}
 .fighter.enemy-card{flex-direction:row-reverse;text-align:right;background:none;border:none;box-shadow:none;padding:0;min-width:0}
 .fighter.ally-card{background:none;border:none;padding:0;min-width:0}
-.fighter-avatar{font-size:46px;line-height:1;flex:none;filter:drop-shadow(0 5px 4px rgba(60,50,20,.35))}
-.enemy-avatar{transform:scaleX(-1)}
+.fighter-avatar{flex:none;line-height:1;filter:drop-shadow(0 5px 4px rgba(20,20,50,.35))}
+.ally-card .fighter-avatar{width:100px;height:112px}
+.enemy-card .fighter-avatar{width:112px;height:112px}
+.enemy-card .fighter-avatar:has(.enemy-big){width:138px;height:138px}
+.fighter-avatar .art-svg{width:100%;height:100%}
+#battleStage[data-allies="3"] .ally-card .fighter-avatar{width:72px;height:81px}
+#battleStage[data-allies="4"] .ally-card .fighter-avatar{width:54px;height:61px}
+#battleStage[data-enemies="2"] .enemy-card .fighter-avatar{width:96px;height:96px}
+#battleStage[data-enemies="3"] .enemy-card .fighter-avatar{width:76px;height:76px}
+.enemy-avatar{transform:none}
+.fighter .fighter-avatar{animation:fighterIdle 2.2s ease-in-out infinite alternate}
+@keyframes fighterIdle{from{transform:translateY(0)}to{transform:translateY(-3.5px)}}
 .fighter.targetable{cursor:pointer}
 .fighter.targetable .fighter-avatar{animation:fighterBounce .55s ease-in-out infinite alternate}
 .fighter.targetable .fighter-info{box-shadow:0 0 0 3px rgba(255,107,107,.55)}
 .ally-card.targetable .fighter-info{box-shadow:0 0 0 3px rgba(32,201,151,.6)}
 @keyframes fighterBounce{from{transform:translateY(0)}to{transform:translateY(-6px)}}
-.enemy-card.targetable .fighter-avatar{animation-name:fighterBounceFlip}
+.enemy-card.targetable .fighter-avatar{animation-name:fighterBounce}
 @keyframes fighterBounceFlip{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(-6px)}}
 .fighter-info{background:rgba(255,255,255,.92);border:2px solid #dbe4f3;border-radius:11px;padding:3px 8px;min-width:104px;max-width:170px;font-size:11px}
 .fighter-name{font-weight:800;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -248,7 +263,13 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
   #battleStage{height:218px;border-radius:13px}
   .stage-side{width:47%;padding:5px 6px;gap:2px}
   .fighter{gap:4px}
-  .fighter-avatar{font-size:31px}
+  .ally-card .fighter-avatar{width:52px;height:58px}
+  .enemy-card .fighter-avatar{width:60px;height:60px}
+  .enemy-card .fighter-avatar:has(.enemy-big){width:74px;height:74px}
+  #battleStage[data-allies="3"] .ally-card .fighter-avatar{width:44px;height:50px}
+  #battleStage[data-allies="4"] .ally-card .fighter-avatar{width:38px;height:43px}
+  #battleStage[data-enemies="2"] .enemy-card .fighter-avatar{width:54px;height:54px}
+  #battleStage[data-enemies="3"] .enemy-card .fighter-avatar{width:46px;height:46px}
   .fighter-info{min-width:74px;max-width:118px;padding:2px 5px;font-size:9.5px;border-radius:9px}
   .fighter-name{font-size:10px}
   .fighter-stats{font-size:9px;gap:2px}
@@ -260,6 +281,9 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
   .fx-img.large{width:104px;height:104px}
   .fx-shield{width:62px;height:62px}
   #fxBanner{font-size:12px;top:6px}
+  #battleStage[data-allies="4"] .fighter-info,#battleStage[data-enemies="3"] .fighter-info{padding:1px 4px}
+  #battleStage[data-allies="4"] .fighter-stats .badge,#battleStage[data-enemies="3"] .fighter-stats .badge{display:none}
+  #battleStage[data-allies="4"] .fighter-name{font-size:9px}
   #debugBox{max-width:190px;font-size:9.5px}
   #debugBox pre{max-height:64px}
   #backLink{font-size:10.5px;padding:4px 9px;left:6px;bottom:6px}
@@ -340,6 +364,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
               <span id="turnBadge" class="pill">ターン 1</span>
             </div>
             <div id="battleStage">
+              <div id="stageBg"></div>
               <div class="stage-side allies-side" id="alliesRow"></div>
               <div class="stage-vs">VS</div>
               <div class="stage-side enemies-side" id="enemiesRow"></div>
@@ -458,7 +483,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
 </main>
 
 <a id="backLink" href="index.html">← ゲームROOM405</a>
-<div style="position:fixed;right:8px;bottom:6px;z-index:40;font-size:9px;color:#8a94a6;pointer-events:none">魔法エフェクト素材: Kenney Particle Pack (CC0)</div>
+<div style="position:fixed;right:8px;bottom:6px;z-index:40;font-size:9px;color:#8a94a6;pointer-events:none">キャラ・敵・背景は自作SVG／魔法エフェクト素材: Kenney Particle Pack (CC0)</div>
 
 <!-- ?test=1 の時だけ表示されるデバッグボックス -->
 <div id="debugBox" class="hidden">
@@ -549,6 +574,308 @@ const NORMAL_GROUPS = [
   ['pebble_go']
 ];
 const ELITE_GROUPS = [['twilight_owl'],['crystal_bear']];
+
+
+// =========================================================
+// 1.5 キャラ・敵・背景アート（自作SVG描画。外部素材なし）
+// =========================================================
+const WIZARD_PALETTES = [
+  {robe:'#4c6ef5',dark:'#364fc7',hat:'#3b5bdb',gem:'#ffd43b',hair:'#6b4226',skin:'#ffd9b3',accent:'#a5d8ff'},
+  {robe:'#f06595',dark:'#c2255c',hat:'#d6336c',gem:'#66d9e8',hair:'#3b2f2f',skin:'#ffe0cc',accent:'#ffc2d4'},
+  {robe:'#12b886',dark:'#087f5b',hat:'#0ca678',gem:'#ffe066',hair:'#264653',skin:'#f1c27d',accent:'#96f2d7'},
+  {robe:'#f59f00',dark:'#e67700',hat:'#f08c00',gem:'#b197fc',hair:'#5c3d11',skin:'#ffdbac',accent:'#ffe8cc'}
+];
+const sparklePath=(x,y,s,c,op=1)=>`<path d="M${x} ${y-s} Q${x+s*.18} ${y-s*.18} ${x+s} ${y} Q${x+s*.18} ${y+s*.18} ${x} ${y+s} Q${x-s*.18} ${y+s*.18} ${x-s} ${y} Q${x-s*.18} ${y-s*.18} ${x} ${y-s}Z" fill="${c}" opacity="${op}"/>`;
+
+// 魔法使い（右向き＝敵の方を向く）。idxでローブ・帽子・杖の色が変わる
+function wizardSvg(idx){
+  const p = WIZARD_PALETTES[((idx%4)+4)%4];
+  return `<svg class="art-svg wizard-art" viewBox="0 0 100 112" aria-hidden="true">
+  <ellipse cx="50" cy="106" rx="30" ry="5" fill="rgba(30,30,60,.25)"/>
+  <line x1="80" y1="24" x2="71" y2="104" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>
+  <line x1="80" y1="24" x2="71" y2="104" stroke="#b07a3f" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="81" cy="16" r="13" fill="${p.gem}" opacity=".28" class="art-pulse"/>
+  <circle cx="81" cy="16" r="8.5" fill="${p.gem}" stroke="#fff3bf" stroke-width="2"/>
+  <circle cx="78" cy="13" r="2.6" fill="#fff" opacity=".9"/>
+  ${sparklePath(93,6,5,'#fff3bf')}${sparklePath(68,4,4,p.accent,.9)}
+  <path d="M50 40 C37 46 31 66 27 101 Q50 109 73 101 C69 66 63 46 50 40Z" fill="${p.robe}"/>
+  <path d="M50 44 C43 52 40 74 39 101 Q50 105 61 101 C60 74 57 52 50 44Z" fill="${p.dark}" opacity=".55"/>
+  <path d="M27 101 Q50 109 73 101 L71 93 Q50 100 29 93Z" fill="${p.accent}"/>
+  ${sparklePath(38,84,4,'#fff',.85)}${sparklePath(62,90,3.4,'#fff',.7)}<circle cx="58" cy="64" r="2" fill="#fff" opacity=".8"/><circle cx="40" cy="58" r="1.7" fill="#fff" opacity=".7"/>
+  <path d="M34 70 Q50 76 66 70 L67 79 Q50 85 33 79Z" fill="#5c3d11"/>
+  <rect x="45" y="71" width="10" height="9" rx="2" fill="#ffd43b" stroke="#e67700" stroke-width="1.4"/>
+  <path d="M38 50 Q24 58 22 74 Q30 78 37 70 Q40 60 42 54Z" fill="${p.dark}"/>
+  <circle cx="24" cy="76" r="5" fill="${p.skin}"/>
+  <path d="M62 50 Q76 52 78 62 Q70 68 62 62 Q58 56 58 52Z" fill="${p.dark}"/>
+  <circle cx="76" cy="61" r="5" fill="${p.skin}"/>
+  <path d="M36 44 Q50 54 64 44 L60 36 Q50 42 40 36Z" fill="${p.accent}"/>
+  <circle cx="50" cy="31" r="15" fill="${p.skin}"/>
+  <path d="M35 30 Q34 46 40 50 Q38 38 42 30Z" fill="${p.hair}"/>
+  <path d="M65 30 Q66 46 60 50 Q62 38 58 30Z" fill="${p.hair}"/>
+  <ellipse cx="45" cy="32" rx="2" ry="3" fill="#2b2b3a"/><ellipse cx="57" cy="32" rx="2" ry="3" fill="#2b2b3a"/>
+  <circle cx="45.8" cy="30.8" r=".8" fill="#fff"/><circle cx="57.8" cy="30.8" r=".8" fill="#fff"/>
+  <path d="M47 39 Q51 42 55 39" stroke="#b35c44" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <ellipse cx="39" cy="37" rx="3.4" ry="2" fill="#ffa8a8" opacity=".75"/><ellipse cx="63" cy="37" rx="3.4" ry="2" fill="#ffa8a8" opacity=".75"/>
+  <path d="M27 22 C32 7 43 0 61 1 C54 6 56 12 65 17 C70 20 74 21 75 22 Q50 28 27 22Z" fill="${p.hat}"/>
+  <path d="M31 19 Q50 25 71 19 L72 24 Q50 30 29 24Z" fill="${p.dark}"/>
+  <ellipse cx="50" cy="23" rx="27" ry="6" fill="${p.hat}"/>
+  <ellipse cx="50" cy="22" rx="27" ry="5" fill="${p.dark}" opacity=".35"/>
+  ${sparklePath(48,11,5,'#ffe066')}<circle cx="60" cy="16" r="1.8" fill="#fff" opacity=".9"/>
+  <ellipse cx="40" cy="104" rx="7" ry="3.4" fill="#5c3d11"/><ellipse cx="61" cy="104" rx="7" ry="3.4" fill="#5c3d11"/>
+  </svg>`;
+}
+
+// 敵モンスター（左向き＝味方の方を向く）。種類ごとに描き分け
+function enemySvg(key){
+  const shadow = '<ellipse cx="55" cy="104" rx="34" ry="5.5" fill="rgba(30,30,60,.28)"/>';
+  const arts = {
+  slime_star:`${shadow}
+    <path d="M18 96 Q14 52 38 34 Q55 22 74 34 Q96 50 92 96 Q55 106 18 96Z" fill="#74c0fc" opacity=".88"/>
+    <path d="M26 90 Q24 58 40 42 Q34 66 38 92Z" fill="#d0ebff" opacity=".8"/>
+    <ellipse cx="42" cy="52" rx="10" ry="6" fill="#fff" opacity=".65" transform="rotate(-24 42 52)"/>
+    ${sparklePath(66,58,6,'#ffe066')}${sparklePath(34,76,4.4,'#fff3bf')}${sparklePath(78,82,4,'#fff',.9)}
+    <line x1="55" y1="28" x2="55" y2="16" stroke="#4dabf7" stroke-width="4" stroke-linecap="round"/>
+    ${sparklePath(55,11,8,'#ffd43b')}
+    <ellipse cx="43" cy="68" rx="3.4" ry="5" fill="#1c3d5a"/><ellipse cx="67" cy="68" rx="3.4" ry="5" fill="#1c3d5a"/>
+    <circle cx="44.2" cy="66" r="1.2" fill="#fff"/><circle cx="68.2" cy="66" r="1.2" fill="#fff"/>
+    <path d="M48 80 Q55 86 62 80" stroke="#1c3d5a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="34" cy="78" rx="5" ry="3" fill="#ffa8c5" opacity=".8"/><ellipse cx="76" cy="78" rx="5" ry="3" fill="#ffa8c5" opacity=".8"/>`,
+  cloud_imp:`${shadow}
+    <path d="M34 34 Q30 18 44 22 Q40 30 44 36Z" fill="#9775fa"/><path d="M72 32 Q76 16 86 24 Q78 28 78 36Z" fill="#9775fa"/>
+    <g fill="#b8c4e8"><circle cx="34" cy="66" r="20"/><circle cx="55" cy="50" r="25"/><circle cx="78" cy="64" r="20"/><circle cx="55" cy="74" r="24"/></g>
+    <g fill="#dbe4ff"><circle cx="46" cy="44" r="14"/><circle cx="70" cy="52" r="12"/></g>
+    <path d="M30 82 Q55 94 82 82 L80 94 Q55 102 32 94Z" fill="#8ea3d8" opacity=".8"/>
+    <path d="M34 56 L47 61 M78 56 L65 61" stroke="#3b3b5c" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="43" cy="66" rx="3.6" ry="5" fill="#2b2b4a"/><ellipse cx="68" cy="66" rx="3.6" ry="5" fill="#2b2b4a"/>
+    <path d="M44 82 Q55 76 67 82 L63 90 L58 83 L52 90 L48 83Z" fill="#3b3b5c"/>
+    <path d="M50 82 L53 89 L56 82Z" fill="#fff"/><path d="M60 82 L63 88 L65 81Z" fill="#fff"/>
+    <path d="M18 74 Q8 80 12 90" stroke="#8ea3d8" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M92 72 Q102 78 98 88" stroke="#8ea3d8" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M96 44 L86 62 L94 62 L84 80 L104 58 L95 58 L104 44Z" fill="#ffd43b" stroke="#f08c00" stroke-width="1.6"/>`,
+  moth_glow:`${shadow}
+    <path d="M52 48 Q14 18 8 44 Q6 70 44 66Z" fill="#f3d9fa"/><path d="M58 48 Q96 18 102 44 Q104 70 66 66Z" fill="#f3d9fa"/>
+    <path d="M48 66 Q18 66 16 86 Q30 98 50 82Z" fill="#e5dbff"/><path d="M62 66 Q92 66 94 86 Q80 98 60 82Z" fill="#e5dbff"/>
+    <circle cx="30" cy="46" r="9" fill="#9775fa"/><circle cx="30" cy="46" r="4.5" fill="#3b2f63"/>
+    <circle cx="80" cy="46" r="9" fill="#9775fa"/><circle cx="80" cy="46" r="4.5" fill="#3b2f63"/>
+    <circle cx="32" cy="78" r="4" fill="#fab005"/><circle cx="78" cy="78" r="4" fill="#fab005"/>
+    <ellipse cx="55" cy="66" rx="15" ry="30" fill="#fff3bf"/>
+    <path d="M42 54 Q55 60 68 54 M41 68 Q55 74 69 68 M43 82 Q55 88 67 82" stroke="#f0c75e" stroke-width="3" fill="none"/>
+    <circle cx="55" cy="36" r="14" fill="#ffe8a3"/>
+    <path d="M46 26 Q34 10 24 12 M64 26 Q76 10 86 12" stroke="#8a6d3b" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="23" cy="12" r="6" fill="#ffe066" class="art-pulse"/><circle cx="87" cy="12" r="6" fill="#ffe066" class="art-pulse"/>
+    <ellipse cx="49" cy="36" rx="3" ry="4.4" fill="#3b2f2f"/><ellipse cx="61" cy="36" rx="3" ry="4.4" fill="#3b2f2f"/>
+    <path d="M51 44 Q55 47 59 44" stroke="#8a6d3b" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="55" cy="66" rx="7" ry="12" fill="#fff9db" class="art-pulse"/>`,
+  gear_fox:`${shadow}
+    <path d="M78 78 Q104 72 100 46 Q92 66 76 62Z" fill="#e8590c"/>
+    <path d="M96 52 Q104 62 98 72 Q90 64 90 54Z" fill="#fff4e6"/>
+    <ellipse cx="56" cy="76" rx="30" ry="24" fill="#fd7e14"/>
+    <ellipse cx="46" cy="84" rx="18" ry="14" fill="#ffe8cc"/>
+    <rect x="34" y="94" width="9" height="12" rx="4" fill="#d9480f"/><rect x="66" y="94" width="9" height="12" rx="4" fill="#d9480f"/>
+    <path d="M28 34 L22 8 L44 24Z" fill="#e8590c"/><path d="M30 28 L27 16 L39 24Z" fill="#ffd8a8"/>
+    <path d="M62 26 L70 4 L80 28Z" fill="#e8590c"/><path d="M66 22 L70 12 L75 24Z" fill="#ffd8a8"/>
+    <circle cx="52" cy="44" r="27" fill="#fd7e14"/>
+    <path d="M28 52 Q40 74 58 68 Q44 58 42 46 Q34 44 28 52Z" fill="#fff4e6"/>
+    <path d="M76 52 Q68 70 54 68 Q66 58 66 46 Q73 44 76 52Z" fill="#fff4e6"/>
+    <ellipse cx="34" cy="56" rx="6" ry="4.6" fill="#343a40"/>
+    <path d="M40 64 Q46 68 52 64" stroke="#7a3b12" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M44 66 L46 72 L50 66Z" fill="#fff"/>
+    <ellipse cx="50" cy="42" rx="3.4" ry="5" fill="#2b2b3a"/><ellipse cx="68" cy="42" rx="3.4" ry="5" fill="#2b2b3a"/>
+    <circle cx="51.2" cy="40" r="1.2" fill="#fff"/><circle cx="69.2" cy="40" r="1.2" fill="#fff"/>
+    <g class="art-spin"><g fill="#fab005" stroke="#e67700" stroke-width="1.4">
+      ${[0,45,90,135,180,225,270,315].map(a=>`<rect x="79" y="58" width="7" height="12" rx="2" transform="rotate(${a} 82.5 76)"/>`).join('')}
+      <circle cx="82.5" cy="76" r="13"/><circle cx="82.5" cy="76" r="5.5" fill="#fff3bf"/></g></g>
+    <path d="M88 30 h14 M95 22 v16" stroke="#868e96" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="95" cy="30" r="4" fill="#ced4da"/>`,
+  bell_ghost:`${shadow}
+    <path d="M28 100 L28 52 Q28 22 55 22 Q82 22 82 52 L82 100 L70 90 L60 100 L50 90 L40 100Z" fill="#f1f3f5"/>
+    <path d="M28 100 L28 52 Q28 22 55 22 Q66 22 73 30 Q52 30 42 48 Q34 70 38 96 L40 100Z" fill="#fff"/>
+    <path d="M30 66 Q14 62 12 48 Q24 48 32 56Z" fill="#e9ecef"/>
+    <path d="M80 66 Q96 62 98 48 Q86 48 78 56Z" fill="#e9ecef"/>
+    <ellipse cx="44" cy="52" rx="5" ry="8" fill="#343a40"/><ellipse cx="66" cy="52" rx="5" ry="8" fill="#343a40"/>
+    <ellipse cx="55" cy="70" rx="6" ry="8" fill="#343a40"/>
+    <ellipse cx="36" cy="64" rx="5" ry="3.2" fill="#ffc2d4" opacity=".85"/><ellipse cx="74" cy="64" rx="5" ry="3.2" fill="#ffc2d4" opacity=".85"/>
+    <path d="M40 24 Q55 8 70 24 L74 30 Q55 36 36 30Z" fill="#ffd43b" stroke="#f08c00" stroke-width="2"/>
+    <circle cx="55" cy="12" r="5" fill="#fab005"/>
+    <circle cx="55" cy="33" r="4" fill="#e67700"/>
+    ${sparklePath(20,26,5,'#ffe066',.9)}${sparklePath(92,34,4,'#d0bfff',.9)}`,
+  pebble_go:`${shadow}
+    <path d="M14 62 Q4 84 16 98 L34 98 Q36 76 30 62Z" fill="#868e96"/>
+    <path d="M96 62 Q106 84 94 98 L76 98 Q74 76 80 62Z" fill="#868e96"/>
+    <circle cx="20" cy="98" r="10" fill="#6c757d"/><circle cx="90" cy="98" r="10" fill="#6c757d"/>
+    <path d="M30 98 L34 52 Q36 34 55 32 Q74 34 76 52 L80 98 Q55 106 30 98Z" fill="#9aa5b1"/>
+    <path d="M34 52 Q36 34 55 32 Q62 32 67 36 Q48 38 42 54 Q38 76 42 100 L30 98Z" fill="#c1c9d1"/>
+    <path d="M28 40 L40 22 L55 30 L70 20 L82 40 Q70 48 55 46 Q40 48 28 40Z" fill="#7d8791"/>
+    <path d="M36 30 Q42 18 52 24 Q44 30 36 30Z" fill="#69db7c"/><path d="M64 26 Q74 16 80 26 Q72 30 64 26Z" fill="#51cf66"/>
+    <path d="M38 52 L50 57 M72 52 L60 57" stroke="#343a40" stroke-width="4.4" stroke-linecap="round"/>
+    <circle cx="46" cy="61" r="3.6" fill="#ffe066"/><circle cx="64" cy="61" r="3.6" fill="#ffe066"/>
+    <path d="M44 76 L50 71 L55 76 L60 71 L66 76" stroke="#495057" stroke-width="3.4" fill="none" stroke-linejoin="round"/>
+    <path d="M55 82 L64 92 L55 103 L46 92Z" fill="#66d9e8" stroke="#e3fafc" stroke-width="2"/>
+    <circle cx="55" cy="92" r="9" fill="#66d9e8" opacity=".3" class="art-pulse"/>
+    <path d="M38 66 l6 6 l-4 6 M72 66 l-6 6 l4 6" stroke="#6c757d" stroke-width="2.2" fill="none"/>
+    <circle cx="34" cy="44" r="3" fill="#69db7c"/><circle cx="76" cy="44" r="2.6" fill="#69db7c"/>`,
+  twilight_owl:`${shadow}
+    <path d="M34 30 L26 8 L46 22Z" fill="#5f3dc4"/><path d="M76 30 L84 8 L64 22Z" fill="#5f3dc4"/>
+    <path d="M26 52 Q4 58 10 86 Q24 82 32 68Z" fill="#7048e8"/>
+    <path d="M84 52 Q106 58 100 86 Q86 82 78 68Z" fill="#7048e8"/>
+    <path d="M18 66 Q26 70 30 62 M92 66 Q84 70 80 62" stroke="#9775fa" stroke-width="3" fill="none"/>
+    <ellipse cx="55" cy="62" rx="32" ry="40" fill="#845ef7"/>
+    <ellipse cx="55" cy="74" rx="20" ry="26" fill="#e5dbff"/>
+    <path d="M42 66 q4 5 8 0 q4 5 8 0 q4 5 8 0 M44 80 q4 5 8 0 q4 5 8 0" stroke="#b197fc" stroke-width="2.6" fill="none"/>
+    <circle cx="55" cy="38" r="24" fill="#9775fa"/>
+    <circle cx="44" cy="38" r="11" fill="#fff"/><circle cx="66" cy="38" r="11" fill="#fff"/>
+    <circle cx="44" cy="38" r="5.6" fill="#2b2b4a"/><circle cx="66" cy="38" r="5.6" fill="#2b2b4a"/>
+    <circle cx="46" cy="35.6" r="1.8" fill="#fff"/><circle cx="68" cy="35.6" r="1.8" fill="#fff"/>
+    <path d="M50 48 L60 48 L55 56Z" fill="#fab005"/>
+    <path d="M55 16 a7 7 0 1 0 6 12 a8.6 8.6 0 1 1 -6 -12Z" fill="#ffe066"/>
+    <path d="M40 102 q-4 5 -9 4 M40 102 q0 6 -5 7 M70 102 q4 5 9 4 M70 102 q0 6 5 7" stroke="#fab005" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+  crystal_bear:`${shadow}
+    <path d="M62 34 L74 8 L82 36Z" fill="#a5d8ff"/><path d="M78 42 L96 22 L96 52Z" fill="#74c0fc"/>
+    <path d="M48 30 L54 10 L64 32Z" fill="#d0ebff"/>
+    <ellipse cx="58" cy="72" rx="34" ry="30" fill="#e7f5ff"/>
+    <ellipse cx="50" cy="80" rx="20" ry="18" fill="#fff"/>
+    <path d="M28 66 Q12 72 16 90 Q28 92 34 80Z" fill="#d0ebff"/>
+    <path d="M88 66 Q104 72 100 90 Q88 92 82 80Z" fill="#d0ebff"/>
+    <path d="M16 90 l-4 8 M22 92 l-1 8 M100 90 l4 8 M94 92 l1 8" stroke="#a5d8ff" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="34" cy="34" r="10" fill="#e7f5ff"/><circle cx="34" cy="34" r="5" fill="#ffc2d4"/>
+    <circle cx="72" cy="30" r="10" fill="#e7f5ff"/><circle cx="72" cy="30" r="5" fill="#ffc2d4"/>
+    <circle cx="52" cy="48" r="27" fill="#f1f9ff"/>
+    <ellipse cx="40" cy="58" rx="14" ry="10" fill="#fff"/>
+    <ellipse cx="31" cy="54" rx="5.4" ry="4" fill="#343a40"/>
+    <path d="M31 59 Q38 66 47 62" stroke="#5c677d" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M38 63 L40 70 L45 64Z" fill="#fff" stroke="#ced4da"/>
+    <ellipse cx="52" cy="44" rx="3.4" ry="5" fill="#2b2b4a"/><ellipse cx="68" cy="44" rx="3.4" ry="5" fill="#2b2b4a"/>
+    <path d="M46 34 L56 38 M74 34 L64 38" stroke="#74c0fc" stroke-width="3.4" stroke-linecap="round"/>
+    ${sparklePath(84,66,5,'#a5d8ff')}${sparklePath(24,44,4,'#d0ebff')}`,
+  comet_dragon:`${shadow}
+    <path d="M74 70 Q102 66 106 38 Q92 56 76 54Z" fill="#9775fa"/>
+    ${sparklePath(104,34,8,'#ffe066')}
+    <path d="M58 44 Q78 6 104 10 Q92 34 96 52 Q76 44 64 56Z" fill="#b197fc"/>
+    <path d="M64 48 Q80 22 96 20 Q86 38 88 50" stroke="#845ef7" stroke-width="3" fill="none"/>
+    <ellipse cx="58" cy="74" rx="34" ry="26" fill="#7048e8"/>
+    <path d="M34 66 Q52 58 76 66 L72 92 Q52 100 38 90Z" fill="#e5dbff"/>
+    <path d="M42 72 Q56 78 70 72 M42 84 Q56 90 68 84" stroke="#b197fc" stroke-width="3" fill="none"/>
+    <rect x="34" y="92" width="11" height="13" rx="5" fill="#5f3dc4"/><rect x="68" y="92" width="11" height="13" rx="5" fill="#5f3dc4"/>
+    <path d="M34 104 l-5 4 M40 105 l-2 5 M68 104 l-5 4 M74 105 l-2 5" stroke="#ffe066" stroke-width="3" stroke-linecap="round"/>
+    <path d="M40 52 Q24 44 16 30 Q34 30 44 40Z" fill="#845ef7"/>
+    <circle cx="34" cy="42" r="20" fill="#845ef7"/>
+    <path d="M18 48 Q8 52 12 60 Q22 64 32 58Z" fill="#9775fa"/>
+    <circle cx="16" cy="54" r="2" fill="#3b2f63"/>
+    <path d="M20 60 Q28 66 38 62" stroke="#3b2f63" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M24 62 L26 69 L31 63Z" fill="#fff"/><path d="M34 63 L36 69 L40 62Z" fill="#fff"/>
+    <path d="M42 26 Q52 10 64 12 Q54 20 52 30Z" fill="#ffe066"/>
+    <path d="M30 24 Q34 8 46 6 Q40 16 42 26Z" fill="#ffd43b"/>
+    <ellipse cx="36" cy="40" rx="3.6" ry="5.4" fill="#2b2b4a"/>
+    <circle cx="37.2" cy="38" r="1.3" fill="#fff"/>
+    <path d="M28 32 L42 36" stroke="#3b2f63" stroke-width="3.6" stroke-linecap="round"/>
+    ${sparklePath(58,30,5,'#ffe066')}${sparklePath(88,74,4.4,'#d0bfff')}`
+  };
+  const big = (key==='comet_dragon' || key==='pebble_go' || key==='crystal_bear') ? ' enemy-big' : '';
+  return `<svg class="art-svg enemy-art${big}" viewBox="0 0 110 110" aria-hidden="true">${arts[key] || arts.slime_star}</svg>`;
+}
+
+// 戦闘背景（敵・フロアで切り替え）
+const BATTLE_SCENES = {
+  forest:{label:'🌲 森の中', byEnemy:['slime_star','cloud_imp','moth_glow']},
+  cave:{label:'🕳️ 洞窟ダンジョン', byEnemy:['bell_ghost','pebble_go']},
+  tower:{label:'🗼 塔の内部', byEnemy:['gear_fox']},
+  twilight:{label:'🌇 黄昏の森', byEnemy:['twilight_owl']},
+  crystal:{label:'💎 水晶洞窟', byEnemy:['crystal_bear']},
+  boss:{label:'👑 彗星の玉座', byEnemy:['comet_dragon']}
+};
+function sceneForBattle(kind, group, floor){
+  if(kind==='boss') return 'boss';
+  const key = group && group[0];
+  for(const [scene,def] of Object.entries(BATTLE_SCENES)) if(def.byEnemy.includes(key)) return scene;
+  if(floor>=11) return 'crystal';
+  if(floor>=6) return 'tower';
+  return 'forest';
+}
+function bgStars(n,seed=7){ let s=''; let v=seed; const rnd=()=>{v=(v*9301+49297)%233280;return v/233280};
+  for(let i=0;i<n;i++) s+=`<circle cx="${(rnd()*800).toFixed(0)}" cy="${(rnd()*150).toFixed(0)}" r="${(rnd()*1.8+.7).toFixed(1)}" fill="#fff" opacity="${(rnd()*.6+.3).toFixed(2)}"/>`;
+  return s; }
+function pineTree(x,y,s,c){ return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-4" y="-26" width="8" height="28" fill="#5c3d11"/><path d="M0 -118 L30 -62 L14 -62 L36 -22 L-36 -22 L-14 -62 L-30 -62Z" fill="${c}"/></g>`; }
+function crystalCluster(x,y,s,c1,c2){ return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 L12 -58 L24 0Z" fill="${c1}"/><path d="M18 0 L34 -38 L44 0Z" fill="${c2}"/><path d="M-22 0 L-10 -34 L2 0Z" fill="${c2}"/><path d="M12 -58 L16 -20 L20 0 L8 0Z" fill="#fff" opacity=".35"/></g>`; }
+function torch(x,y){ return `<g transform="translate(${x} ${y})"><rect x="-3" y="0" width="6" height="34" rx="3" fill="#7a4a21"/><path class="art-flame" d="M0 -26 Q12 -8 6 4 Q0 10 -6 4 Q-12 -8 0 -26Z" fill="#ff922b"/><path class="art-flame" d="M0 -16 Q7 -5 3 3 Q0 6 -3 3 Q-7 -5 0 -16Z" fill="#ffe066"/></g>`; }
+
+function battleBgSvg(scene){
+  const ground = (c1,c2)=>`<path d="M0 238 Q200 218 400 234 Q600 250 800 232 L800 300 L0 300Z" fill="${c1}"/><ellipse cx="190" cy="262" rx="150" ry="17" fill="${c2}" opacity=".55"/><ellipse cx="610" cy="262" rx="150" ry="17" fill="${c2}" opacity=".55"/>`;
+  let inner='';
+  if(scene==='forest'){
+    inner=`<defs><linearGradient id="bgSkyF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5d8ff"/><stop offset=".6" stop-color="#e7f5ff"/><stop offset="1" stop-color="#fff3bf"/></linearGradient></defs>
+    <rect width="800" height="300" fill="url(#bgSkyF)"/>
+    <circle cx="660" cy="52" r="30" fill="#ffe066"/><circle cx="660" cy="52" r="44" fill="#ffe066" opacity=".25"/>
+    <path d="M0 190 L150 96 L280 190 L420 110 L560 190 L680 120 L800 190 L800 300 L0 300Z" fill="#94c9a8" opacity=".65"/>
+    ${pineTree(40,248,1.15,'#2f9e6e')}${pineTree(120,252,.85,'#37b24d')}${pineTree(700,250,1.2,'#2f9e6e')}${pineTree(765,254,.9,'#37b24d')}${pineTree(255,244,.6,'#40c057')}${pineTree(560,244,.62,'#40c057')}
+    ${ground('#69b96f','#4c9a58')}
+    ${[90,210,340,470,620,730].map((x,i)=>`<circle cx="${x}" cy="${262+(i%3)*10}" r="3.4" fill="${['#ff8fab','#ffe066','#fff'][i%3]}"/>`).join('')}
+    ${sparklePath(180,70,6,'#fff',.8)}${sparklePath(480,44,5,'#fff3bf',.9)}`;
+  }else if(scene==='cave'){
+    inner=`<defs><radialGradient id="bgCave" cx=".5" cy=".42" r=".85"><stop offset="0" stop-color="#5b5470"/><stop offset=".55" stop-color="#37324a"/><stop offset="1" stop-color="#1e1b2e"/></radialGradient></defs>
+    <rect width="800" height="300" fill="url(#bgCave)"/>
+    <ellipse cx="400" cy="150" rx="330" ry="130" fill="#6d6390" opacity=".28"/>
+    ${[0,90,190,300,420,540,650,740].map((x,i)=>`<path d="M${x} 0 L${x+34} 0 L${x+17} ${58+(i%3)*26}Z" fill="#2a263d"/>`).join('')}
+    <path d="M0 300 L0 120 Q60 170 44 300Z" fill="#2a263d"/><path d="M800 300 L800 110 Q740 170 756 300Z" fill="#2a263d"/>
+    ${crystalCluster(96,252,.9,'#66d9e8','#3bc9db')}${crystalCluster(688,254,1,'#b197fc','#9775fa')}${crystalCluster(300,246,.5,'#63e6be','#38d9a9')}
+    ${torch(150,196)}${torch(650,196)}
+    ${ground('#4a4364','#37324a')}
+    ${[140,260,520,660].map(x=>`<g transform="translate(${x} 258)"><rect x="-2.4" y="-8" width="4.8" height="9" fill="#e9ecef"/><path d="M-11 -8 Q0 -20 11 -8Z" fill="#ff8787"/><circle cx="-4" cy="-12" r="1.8" fill="#fff"/></g>`).join('')}
+    ${bgStars(16,13)}`;
+  }else if(scene==='tower'){
+    inner=`<rect width="800" height="300" fill="#8d7fb8"/>
+    ${Array.from({length:6},(_,r)=>Array.from({length:10},(_,c)=>`<rect x="${c*82+((r%2)*41)-20}" y="${r*40}" width="78" height="36" rx="4" fill="${(r+c)%2?'#9a8ac4':'#8474b0'}"/>`).join('')).join('')}
+    ${[170,400,630].map(x=>`<g><path d="M${x-42} 168 L${x-42} 74 Q${x} 34 ${x+42} 74 L${x+42} 168Z" fill="#2b2b5c"/><path d="M${x-42} 168 L${x-42} 74 Q${x} 34 ${x+42} 74 L${x+42} 168" fill="none" stroke="#d8c9a3" stroke-width="7"/><line x1="${x}" y1="48" x2="${x}" y2="168" stroke="#d8c9a3" stroke-width="4"/><circle cx="${x+16}" cy="82" r="11" fill="#fff3bf"/><circle cx="${x-18}" cy="112" r="2.2" fill="#fff"/><circle cx="${x+24}" cy="128" r="1.8" fill="#fff"/></g>`).join('')}
+    <path d="M52 30 h54 v96 l-27 -18 l-27 18Z" fill="#e64980"/><path d="M694 30 h54 v96 l-27 -18 l-27 18Z" fill="#4c6ef5"/>
+    ${sparklePath(79,66,11,'#ffe066')}${sparklePath(721,66,11,'#ffe066')}
+    ${torch(96,206)}${torch(704,206)}
+    <path d="M0 240 L800 240 L800 300 L0 300Z" fill="#6d6390"/>
+    ${Array.from({length:10},(_,c)=>`<path d="M${c*82} 300 L${c*82+60} 240 L${c*82+110} 240 L${c*82+70} 300Z" fill="${c%2?'#7d739e':'#655c88'}"/>`).join('')}
+    <path d="M310 300 L372 242 L428 242 L490 300Z" fill="#c2255c" opacity=".85"/>`;
+  }else if(scene==='twilight'){
+    inner=`<defs><linearGradient id="bgTw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2f63"/><stop offset=".55" stop-color="#9775fa"/><stop offset=".82" stop-color="#ffa8a8"/><stop offset="1" stop-color="#ffd8a8"/></linearGradient></defs>
+    <rect width="800" height="300" fill="url(#bgTw)"/>${bgStars(42,29)}
+    <circle cx="628" cy="70" r="38" fill="#fff3bf"/><circle cx="612" cy="60" r="34" fill="#9775fa" opacity=".55"/>
+    <path d="M0 214 Q180 168 360 204 Q560 240 800 196 L800 300 L0 300Z" fill="#4a3a75"/>
+    ${pineTree(60,258,1.25,'#2e2452')}${pineTree(150,262,.9,'#3b2f63')}${pineTree(716,260,1.3,'#2e2452')}${pineTree(640,264,.85,'#3b2f63')}
+    <g stroke="#2e2452" stroke-width="7" stroke-linecap="round" fill="none"><path d="M262 252 Q258 196 244 168 M254 196 Q228 182 210 186 M256 182 Q282 164 300 168"/></g>
+    ${ground('#3b2f63','#2e2452')}
+    ${[120,300,500,690].map((x,i)=>`<circle cx="${x}" cy="${150+i*22}" r="3" fill="#ffe066" class="art-pulse"/>`).join('')}`;
+  }else if(scene==='crystal'){
+    inner=`<defs><radialGradient id="bgCr" cx=".5" cy=".4" r=".9"><stop offset="0" stop-color="#3a6ea8"/><stop offset=".6" stop-color="#22406e"/><stop offset="1" stop-color="#14264a"/></radialGradient></defs>
+    <rect width="800" height="300" fill="url(#bgCr)"/>${bgStars(26,41)}
+    ${[30,150,300,470,620,730].map((x,i)=>`<path d="M${x} 0 L${x+30} 0 L${x+15} ${46+(i%3)*22}Z" fill="#1b3358"/>`).join('')}
+    ${crystalCluster(70,258,1.5,'#a5d8ff','#74c0fc')}${crystalCluster(716,260,1.6,'#ffc2d4','#f783ac')}
+    ${crystalCluster(238,250,.8,'#99e9f2','#3bc9db')}${crystalCluster(560,250,.85,'#d0bfff','#9775fa')}
+    ${ground('#2c4a7c','#1e3a66')}
+    <ellipse cx="400" cy="266" rx="300" ry="20" fill="#a5d8ff" opacity=".14"/>
+    ${sparklePath(200,80,7,'#e7f5ff')}${sparklePath(600,60,6,'#ffc2d4')}${sparklePath(400,110,5,'#fff',.85)}`;
+  }else{ // boss
+    inner=`<defs><radialGradient id="bgBoss" cx=".5" cy=".36" r=".95"><stop offset="0" stop-color="#4a2a6e"/><stop offset=".55" stop-color="#2c1b4a"/><stop offset="1" stop-color="#170f2e"/></radialGradient></defs>
+    <rect width="800" height="300" fill="url(#bgBoss)"/>${bgStars(70,53)}
+    <path d="M268 236 L268 92 Q400 -6 532 92 L532 236Z" fill="#1d1440"/>
+    <path d="M268 236 L268 92 Q400 -6 532 92 L532 236" fill="none" stroke="#d8c9a3" stroke-width="9"/>
+    <circle cx="452" cy="74" r="24" fill="#fff3bf"/>
+    <path d="M452 74 Q380 40 300 66 Q378 58 446 88Z" fill="#ffe066" opacity=".75"/>
+    ${sparklePath(340,120,9,'#fff')}${sparklePath(478,150,6,'#d0bfff')}
+    ${[86,714].map(x=>`<g><rect x="${x-24}" y="66" width="48" height="176" rx="8" fill="#4a3a75"/><rect x="${x-32}" y="52" width="64" height="20" rx="6" fill="#d8c9a3"/><rect x="${x-32}" y="234" width="64" height="18" rx="6" fill="#d8c9a3"/><path d="M${x} 92 v128" stroke="#5f4a94" stroke-width="7"/></g>`).join('')}
+    <path d="M150 26 h52 v104 l-26 -18 l-26 18Z" fill="#862e9c"/><path d="M598 26 h52 v104 l-26 -18 l-26 18Z" fill="#862e9c"/>
+    ${sparklePath(176,66,11,'#ffe066')}${sparklePath(624,66,11,'#ffe066')}
+    ${torch(196,208)}${torch(604,208)}
+    <path d="M0 242 L800 242 L800 300 L0 300Z" fill="#241743"/>
+    <path d="M292 300 L366 244 L434 244 L508 300Z" fill="#a4133c"/>
+    <path d="M292 300 L366 244 M508 300 L434 244" stroke="#ffd43b" stroke-width="4"/>`;
+  }
+  return `<svg class="stage-bg-svg" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg>`;
+}
+let lastBgScene = null;
+function setBattleBg(scene){
+  if(scene === lastBgScene) return;
+  lastBgScene = scene;
+  const el = document.getElementById('stageBg');
+  if(el) el.innerHTML = battleBgSvg(scene);
+  const st = document.getElementById('battleStage');
+  if(st) st.dataset.scene = scene;
+}
 
 // レリック（10種類・パーティ共有）
 const RELICS = {
@@ -934,7 +1261,9 @@ function startBattle(kind){
     pickEnemyIntent(e);
     return e;
   });
-  state.battle = {kind, turn:1, enemies};
+  const curNode = state.map && state.map.curId ? findNode(state.map.curId) : null;
+  const scene = sceneForBattle(kind, group, curNode ? curNode.f + 1 : 1);
+  state.battle = {kind, turn:1, enemies, scene};
 
   // 各プレイヤー初期化
   state.players.forEach(p=>{
@@ -1827,7 +2156,11 @@ function render(){
   }
   else if(s.phase === 'battle' && s.battle){
     showOnly('viewBattle');
-    $('battleTitle').textContent = s.battle.kind==='boss'?'👑 ボス戦':s.battle.kind==='elite'?'🔥 強敵戦':'⚔️ 通常戦闘';
+    const scene = s.battle.scene || sceneForBattle(s.battle.kind, s.battle.enemies.map(e=>e.key), curF || 1);
+    setBattleBg(scene);
+    $('battleStage').dataset.allies = String(s.players.length);
+    $('battleStage').dataset.enemies = String(s.battle.enemies.length);
+    $('battleTitle').textContent = (s.battle.kind==='boss'?'👑 ボス戦':s.battle.kind==='elite'?'🔥 強敵戦':'⚔️ 通常戦闘') + ' ・ ' + (BATTLE_SCENES[scene]?.label || '');
     $('turnBadge').textContent = `ターン ${s.battle.turn}`;
     if(selectedCardIdx!==null && selectedCardIdx>=myPriv.hand.length) selectedCardIdx=null;
     const selCi = selectedCardIdx!==null ? myPriv.hand[selectedCardIdx] : null;
@@ -1839,7 +2172,7 @@ function render(){
       const it = intentText(e);
       const tgt = selCs && selCs.target==='enemy' && e.hp>0;
       return `<div class="fighter enemy-card ${e.hp<=0?'dead':''} ${tgt?'targetable':''}" data-eid="${e.uid}">
-        <div class="fighter-avatar enemy-avatar">${e.emoji}</div>
+        <div class="fighter-avatar enemy-avatar">${enemySvg(e.key)}</div>
         <div class="fighter-info">
           ${e.hp>0?`<div class="enemy-intent ${it.cls}">${it.txt}</div>`:'<div class="enemy-intent">撃破</div>'}
           <div class="fighter-name">${esc(e.name)}</div>
@@ -1853,10 +2186,10 @@ function render(){
     const allyTgt = selCs && selCs.target==='ally';
     $('alliesRow').innerHTML = s.players.map(p=>{
       const pct = Math.max(0, Math.min(100, (p.hp/Math.max(1,p.maxHp))*100));
-      const avatar = PLAYER_AVATARS[Math.max(0, PLAYER_COLORS.indexOf(p.color))] || '🧙';
+      const avatarIdx = Math.max(0, PLAYER_COLORS.indexOf(p.color));
       const tgt = allyTgt && !p.down;
       return `<div class="fighter ally-card ${p.id===uid?'me':''} ${p.down?'down':''} ${tgt?'targetable':''}" data-pid="${p.id}">
-        <div class="fighter-avatar">${p.down?'💫':avatar}</div>
+        <div class="fighter-avatar">${wizardSvg(avatarIdx)}</div>
         <div class="fighter-info" style="border-color:${p.color}">
           <div class="fighter-name"><span class="ally-dot" style="background:${p.color};display:inline-block"></span> ${esc(p.name)}${p.id===uid?'(自)':''} ${p.ended&&!p.down?'<span class="badge b-done">済</span>':''}</div>
           <div class="hp-bar"><div class="hp-fill" style="width:${pct}%"></div></div>
@@ -2211,6 +2544,35 @@ window.__gameTest = {
   setEnemyHp: (hp)=>{
     if(!isTestMode || !isHost || !state || !state.battle) return false;
     state.battle.enemies.forEach(e=>{ if(e.hp>0){ e.hp = hp; e.maxHp = Math.max(e.maxHp, hp); e.block = 0; } });
+    pubState(); return true;
+  },
+  setScene: (scene)=>{
+    if(!isTestMode || !isHost || !state || !state.battle || !BATTLE_SCENES[scene]) return false;
+    state.battle.scene = scene; pubState(); return true;
+  },
+  spawnEnemies: (keys, scene)=>{
+    if(!isTestMode || !isHost || !state || !state.battle) return false;
+    const n = state.players.length, scale = 0.65 + 0.35 * n;
+    state.battle.enemies = keys.filter(k=>ENEMIES[k]).map((ek,idx)=>{
+      const def = ENEMIES[ek], hp = Math.round(def.hp * scale);
+      const e = {uid:`e${idx}_${ek}`, key:ek, name:def.name, emoji:def.emoji, hp, maxHp:hp,
+        block:0, str:0, vuln:0, weak:0, intents:def.intents, intentIdx:idx % def.intents.length, intent:null};
+      pickEnemyIntent(e); return e;
+    });
+    if(scene && BATTLE_SCENES[scene]) state.battle.scene = scene;
+    pubState(); return true;
+  },
+  addFakePlayers: (total)=>{
+    if(!isTestMode || !isHost || !state) return false;
+    const names = ['あかり','そら','ゆき','はな'];
+    while(state.players.length < Math.min(4,total)){
+      const i = state.players.length, id = 'fake' + i;
+      state.players.push({id, name:names[i]||('仲間'+i), pub:null, color:PLAYER_COLORS[i],
+        hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0, ended:false, down:false,
+        gold:60, restDone:false, rewardDone:false});
+      state.privData[id] = {deck:STARTER_DECK.map(cid=>makeCardInstance(cid,false)),draw:[],hand:[],disc:[],rewardChoices:[]};
+      if(state.phase==='battle' && state.privData[id]) drawCards(state.players[i], 5);
+    }
     pubState(); return true;
   },
   forcePhase: (type, idx)=>{
