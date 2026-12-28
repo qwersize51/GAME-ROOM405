@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>星屑の塔のぼり</title>
+<style>
+/* ===== 基本・スマホズーム抑止 ===== */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;touch-action:manipulation;overscroll-behavior:none;min-height:100%;overflow-x:hidden}
+button,input,select,textarea{font-family:inherit;touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none;cursor:pointer;border:none;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:700;background:#5c7cfa;color:#fff;box-shadow:0 2px 0 rgba(40,56,120,.22);transition:transform .08s,opacity .15s}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+button.primary{background:linear-gradient(135deg,#ff7eb3,#ff9a62)}
+button.mint{background:#20c997}
+button.amber{background:#f59f00;color:#fff}
+button.sky{background:#339af0}
+button.danger{background:#fa5252}
+button.ghost{background:#fff;color:#4a5568;border:1.5px solid #dbe4f3;box-shadow:none}
+input{font-size:15px;padding:9px 12px;border:1.5px solid #dbe4f3;border-radius:12px;background:#fff;color:#2d3748}
+.hidden{display:none!important}
+
+/* ===== 明るく可愛い星屑テーマ ===== */
+body{
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+  color:#2b3348;
+  background:linear-gradient(160deg,#eef4ff 0%,#fff4f8 48%,#eefbf7 100%);
+  background-attachment:fixed;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(circle at 12% 14%,rgba(255,182,193,.28) 0 80px,transparent 82px),
+    radial-gradient(circle at 86% 18%,rgba(130,177,255,.26) 0 110px,transparent 112px),
+    radial-gradient(circle at 75% 88%,rgba(128,237,204,.24) 0 95px,transparent 97px),
+    radial-gradient(circle at 22% 84%,rgba(255,224,130,.24) 0 70px,transparent 72px);
+}
+header{position:relative;z-index:2;display:flex;align-items:center;gap:8px;padding:8px 12px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;background:linear-gradient(90deg,#4c6ef5,#e64980);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.02em}
+header .sub{font-size:11px;color:#6c757d}
+#conn{margin-left:auto;font-size:11px;font-weight:700;background:#fff;border:1.5px solid #dbe4f3;border-radius:999px;padding:3px 10px;color:#4a5568}
+#conn.ok{border-color:#63e6be;color:#0ca678;background:#e6fcf5}
+#conn.err{border-color:#ffa8a8;color:#c92a2a;background:#fff5f5}
+
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 64px}
+.panel{background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border:1.5px solid #e6ecf8;border-radius:18px;padding:12px;box-shadow:0 6px 22px rgba(92,124,250,.08)}
+
+/* ===== ホーム ===== */
+#home{max-width:460px;margin:18px auto}
+#home label{display:block;font-size:12.5px;font-weight:700;margin:12px 0 5px;color:#4a5568}
+#home input{width:100%}
+#home .row{display:flex;gap:8px;margin-top:8px}
+#home .row input{flex:1;text-transform:uppercase;letter-spacing:.12em}
+#createBtn{width:100%;margin-top:14px;padding:12px;font-size:16px}
+#homeStatus{font-size:12.5px;color:#e03131;min-height:18px;margin-top:8px;font-weight:700}
+.note{font-size:11.5px;color:#6c757d;line-height:1.55}
+
+/* ===== ルーム上部バー ===== */
+#roomBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:#5c677d}
+#roomCodeDisp{font-size:16px;font-weight:800;letter-spacing:.16em;color:#e64980;background:#fff0f6;border:1.5px solid #fcc2d7;border-radius:10px;padding:2px 9px}
+#roomBar button{padding:5px 9px;font-size:11.5px}
+.pill{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1.5px solid #e6ecf8;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700}
+.pill.gold{background:#fff9db;border-color:#ffe066;color:#d9480f}
+.pill.floor{background:#edf2ff;border-color:#bac8ff;color:#3b5bdb}
+
+/* ===== レイアウト ===== */
+#layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:10px;align-items:start}
+#layout>*{min-width:0}
+@media(max-width:920px){#layout{grid-template-columns:1fr}}
+
+/* ===== ロビー ===== */
+.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.p-chip{border-radius:14px;padding:10px;background:#f8faff;border:2px solid #dbe4f3;display:flex;align-items:center;gap:8px}
+.p-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;flex:none}
+
+/* ===== マップ ===== */
+#mapWrap{overflow-x:auto;overflow-y:auto;max-height:68vh;background:linear-gradient(180deg,#f0f4ff 0%,#fff6fb 100%);border:1.5px solid #dbe4f3;border-radius:16px;padding:10px}
+#mapSvg{display:block;margin:0 auto;max-width:100%;height:auto}
+.map-node{cursor:pointer;transition:transform .12s}
+.map-node:hover{filter:brightness(1.06)}
+.map-legend{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:#5c677d;margin-top:6px}
+
+/* ===== バトル画面 ===== */
+#battleField{display:flex;flex-direction:column;gap:8px}
+.allies-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.ally-card{flex:1 1 120px;min-width:112px;background:#f8faff;border:2px solid #dbe4f3;border-radius:13px;padding:6px 8px;font-size:11.5px;position:relative;transition:transform .1s,box-shadow .1s}
+.ally-card.targetable{cursor:pointer;border-color:#20c997;box-shadow:0 0 0 3px rgba(32,201,151,.28);background:#e6fcf5}
+.ally-card.down{opacity:.55;filter:grayscale(.6)}
+.ally-card.me{border-width:2.5px}
+.ally-top{display:flex;align-items:center;gap:4px;font-weight:800;margin-bottom:3px}
+.ally-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.hp-bar{height:8px;background:#e9ecef;border-radius:999px;overflow:hidden;margin:2px 0}
+.hp-fill{height:100%;background:linear-gradient(90deg,#ff6b6b,#ff8787);transition:width .25s}
+.hp-fill.enemy{background:linear-gradient(90deg,#fa5252,#f76707)}
+.ally-stats{display:flex;gap:5px;flex-wrap:wrap;font-size:10.5px;color:#4a5568;font-weight:700}
+.badge{display:inline-block;border-radius:6px;padding:1px 5px;font-size:10px;font-weight:800}
+.b-blk{background:#d0ebff;color:#1864ab}
+.b-eng{background:#fff3bf;color:#e67700}
+.b-str{background:#ffe3e3;color:#c92a2a}
+.b-vuln{background:#f3d9fa;color:#862e9c}
+.b-weak{background:#e5dbff;color:#5f3dc4}
+.b-done{background:#d3f9d8;color:#2b8a3e}
+
+.enemies-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:112px;padding:8px 6px;border-radius:16px;background:linear-gradient(180deg,#fff0f6 0%,#f3f6ff 100%);border:1.5px solid #f2dce8}
+.enemy-card{flex:1 1 130px;max-width:210px;min-width:118px;background:#fff;border:2px solid #e6ecf8;border-radius:15px;padding:7px 8px;text-align:center;box-shadow:0 4px 12px rgba(80,60,120,.08);transition:transform .1s,box-shadow .1s}
+.enemy-card.targetable{cursor:pointer;border-color:#ff6b6b;box-shadow:0 0 0 3px rgba(255,107,107,.32);transform:translateY(-2px)}
+.enemy-card.dead{opacity:.3;filter:grayscale(1)}
+.enemy-intent{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;display:inline-block;margin-bottom:3px;background:#fff4e6;color:#d9480f;border:1px solid #ffd8a8}
+.enemy-intent.def{background:#e7f5ff;color:#1971c2;border-color:#a5d8ff}
+.enemy-intent.buf{background:#f8f0fc;color:#9c36b5;border-color:#e599f7}
+.enemy-emoji{font-size:34px;line-height:1.1;margin:2px 0}
+.enemy-name{font-size:12px;font-weight:800;color:#2b3348}
+
+/* ===== 自分ステータス & 手札 ===== */
+#actionBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;background:#f8faff;border:1.5px solid #dbe4f3;border-radius:14px}
+.eng-orb{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ffd43b,#ff922b);color:#fff;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(245,159,0,.35);flex:none}
+#targetHint{font-size:12px;font-weight:700;color:#e64980;min-height:16px;text-align:center}
+
+#handRow{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;align-items:stretch}
+.gcard{flex:0 0 104px;min-height:126px;border-radius:13px;padding:6px 6px 7px;background:#fff;border:2.5px solid #dbe4f3;display:flex;flex-direction:column;justify-content:space-between;text-align:left;box-shadow:0 4px 10px rgba(60,70,110,.10);position:relative;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.gcard.t-attack{background:linear-gradient(165deg,#fff5f5,#ffe8e8);border-color:#ffa8a8}
+.gcard.t-defense{background:linear-gradient(165deg,#f0f7ff,#dbeeff);border-color:#74c0fc}
+.gcard.t-skill{background:linear-gradient(165deg,#f8f0fc,#f1e1fa);border-color:#d0bfff}
+.gcard.t-support{background:linear-gradient(165deg,#e6fcf5,#d3f9d8);border-color:#63e6be}
+.gcard.selected{transform:translateY(-8px) scale(1.03);box-shadow:0 10px 18px rgba(76,110,245,.28);border-color:#4c6ef5!important;z-index:3}
+.gcard.unplayable{opacity:.52;cursor:not-allowed}
+.gcard-cost{position:absolute;top:-6px;left:-6px;width:24px;height:24px;border-radius:50%;background:#f59f00;color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.18)}
+.gcard.unplayable .gcard-cost{background:#868e96}
+.gcard-type{font-size:9px;font-weight:800;text-align:right;color:#5c677d;text-transform:uppercase}
+.gcard-name{font-size:11.5px;font-weight:800;color:#212529;line-height:1.2;margin-top:2px}
+.gcard-rarity{font-size:9px;font-weight:700;color:#868e96}
+.gcard-desc{font-size:10px;line-height:1.3;color:#343a40;background:rgba(255,255,255,.72);border-radius:7px;padding:3px 4px;margin-top:3px}
+.gcard-reason{font-size:9px;color:#c92a2a;font-weight:800;margin-top:2px}
+
+/* ===== 報酬・ショップ・休憩・イベント ===== */
+.choice-grid{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+#upgradeList,#removeList{max-height:48vh;overflow-y:auto;padding-top:8px}
+.relic-bar{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.relic-chip{font-size:11px;background:#fff9db;border:1.5px solid #ffd43b;border-radius:999px;padding:2px 8px;color:#8a4f00;font-weight:700;cursor:help}
+.event-box{text-align:center;padding:10px 6px}
+.event-box .ev-emoji{font-size:44px;margin:4px 0}
+.event-choices{display:flex;flex-direction:column;gap:8px;max-width:460px;margin:10px auto}
+
+/* ===== チャット・ログ ===== */
+#sideCol{display:flex;flex-direction:column;gap:10px}
+#chatLog{height:200px;overflow-y:auto;background:#fbfcff;border:1.5px solid #e6ecf8;border-radius:12px;padding:7px;font-size:12px;line-height:1.5}
+#chatLog .sys{color:#6c757d;font-size:11px}
+#chatRow{display:flex;gap:6px;margin-top:6px}
+#chatRow input{flex:1;min-width:0;padding:7px 9px;font-size:13px}
+
+/* ===== 戻るリンク & デバッグ ===== */
+#backLink{position:fixed;left:10px;bottom:10px;z-index:50;background:#fff;color:#4c6ef5;border:1.5px solid #bac8ff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(76,110,245,.18)}
+#debugBox{position:fixed;right:8px;bottom:8px;z-index:60;background:rgba(255,255,255,.95);border:2px solid #4c6ef5;border-radius:12px;padding:8px;font-size:11px;max-width:260px;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+#debugBox pre{margin:4px 0;max-height:120px;overflow:auto;font-size:10px;background:#f8f9fa;padding:4px;border-radius:6px}
+#debugBox .d-btns{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+#debugBox button{padding:3px 6px;font-size:10px}
+
+/* ===== スマホ縦: スクロールなしで戦えるコンパクト化 ===== */
+@media(max-width:600px){
+  header{padding:5px 10px 2px}
+  header h1{font-size:17px}
+  header .sub{display:none}
+  main{padding:0 6px 40px}
+  .panel{padding:8px;border-radius:14px}
+  #layout{gap:6px}
+  #roomBar{margin-bottom:5px;gap:4px;font-size:11px}
+  #roomBar button{padding:4px 7px;font-size:10.5px}
+  #roomCodeDisp{font-size:13px;padding:1px 6px}
+  /* 戦闘中はコピーボタンを隠して上部バーを1行に収める */
+  body[data-phase="battle"] #copyCodeBtn,body[data-phase="battle"] #copyInviteBtn{display:none}
+  #battleField{gap:5px}
+  .allies-row{gap:4px;overflow-x:visible}
+  .ally-card{flex:1 1 0;min-width:0;padding:4px 5px;font-size:10px}
+  .ally-stats{font-size:9.5px;gap:3px}
+  .enemies-row{min-height:0;padding:5px 4px;gap:5px;flex-wrap:nowrap}
+  .enemy-card{flex:1 1 0;min-width:0;max-width:none;padding:4px 5px}
+  .enemy-emoji{font-size:24px}
+  .enemy-intent{font-size:10px;padding:1px 5px}
+  .enemy-name{font-size:11px}
+  #targetHint{min-height:14px;font-size:11px}
+  #actionBar{padding:4px 6px;flex-wrap:nowrap}
+  .eng-orb{width:32px;height:32px;font-size:14px}
+  #endTurnBtn{padding:8px 12px!important;white-space:nowrap}
+  /* 手札5枚が横スクロールなしで収まるよう等分する（6枚以上は横スクロール） */
+  #handRow{gap:4px;padding:7px 1px 2px}
+  .gcard{flex:1 1 58px;min-width:58px;min-height:104px;padding:5px 4px}
+  .gcard-name{font-size:10px}
+  .gcard-desc{font-size:8.8px;line-height:1.25;padding:2px 3px}
+  .gcard-type{font-size:8px}
+  .gcard-rarity{font-size:8px}
+  #chatLog{height:110px}
+  /* 戦闘中はチャットを小さくし、操作のコツは隠して1画面に収める */
+  body[data-phase="battle"] #chatLog{height:52px}
+  body[data-phase="battle"] #tipsPanel{display:none}
+  body[data-phase="battle"] #sideCol .panel{padding:6px 8px}
+  #sideCol h3{font-size:12.5px}
+  #chatRow input{font-size:16px} /* iOSの入力時自動ズーム防止 */
+  #mapWrap{max-height:52vh}
+  #debugBox{max-width:190px;font-size:9.5px}
+  #debugBox pre{max-height:64px}
+  #backLink{font-size:10.5px;padding:4px 9px;left:6px;bottom:6px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>⭐ 星屑の塔のぼり</h1>
+  <span class="sub">No.405-91（検証中） ・ 1〜4人オンライン協力ローグライク・デッキ構築</span>
+  <span id="conn">未接続</span>
+</header>
+
+<main>
+  <!-- トップ画面 -->
+  <section id="home" class="panel">
+    <h2 style="margin:0 0 8px;font-size:17px;color:#4c6ef5">塔に入る</h2>
+    <label>あなたの名前（部屋の中で重複しない名前）</label>
+    <input id="nameIn" maxlength="12" placeholder="例: あかり" autocomplete="off">
+    <button id="createBtn" class="primary">部屋を作る</button>
+    <label>部屋コードで参加</label>
+    <div class="row">
+      <input id="codeIn" maxlength="6" placeholder="6文字コード" autocomplete="off">
+      <button id="joinBtn" class="sky">参加する</button>
+    </div>
+    <div class="row hidden" id="returnBox" style="margin-top:10px">
+      <button id="returnBtn" class="amber" style="flex:1"></button>
+      <button id="forgetBtn" class="ghost">消す</button>
+    </div>
+    <div id="homeStatus"></div>
+    <p class="note">ログイン不要。手札の中身は暗号化されて本人にだけ届きます。2〜4人推奨（動作確認のため1人でも開始できます）。</p>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="room" class="hidden">
+    <div id="roomBar">
+      <span>部屋</span><span id="roomCodeDisp"></span>
+      <button id="copyCodeBtn" class="ghost">コードコピー</button>
+      <button id="copyInviteBtn" class="ghost">招待文コピー</button>
+      <span class="pill floor" id="floorPill">ロビー</span>
+      <span class="pill gold hidden" id="goldPill">💰 0</span>
+      <button id="leaveBtn" class="ghost" style="margin-left:auto">退出</button>
+    </div>
+    <div id="relicBar" class="relic-bar" style="margin-bottom:6px"></div>
+
+    <div id="layout">
+      <!-- 左メインエリア -->
+      <div class="panel" id="mainCol">
+        <!-- ロビー -->
+        <div id="viewLobby" class="hidden">
+          <h2 style="margin:0 0 6px;font-size:16px;color:#4c6ef5">参加者ロビー（1〜4人）</h2>
+          <p class="note" style="margin:0">全員そろったらホストが「ゲーム開始」を押してください。マップの進行先は相談してホストが選びます。</p>
+          <div id="lobbyPlayers" class="player-grid"></div>
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+            <button id="startBtn" class="primary hidden" style="padding:12px 26px;font-size:15px">ゲーム開始</button>
+          </div>
+          <p id="lobbyWait" class="note" style="text-align:center"></p>
+        </div>
+
+        <!-- マップ -->
+        <div id="viewMap" class="hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <h2 style="margin:0;font-size:16px;color:#4c6ef5">星屑の塔マップ（1幕・全15階層）</h2>
+            <span class="note" id="mapGuide"></span>
+          </div>
+          <div id="mapWrap"><svg id="mapSvg" width="520" height="620"></svg></div>
+          <div class="map-legend">
+            <span>⚔️通常戦闘</span><span>🔥強敵</span><span>🏕️休憩</span><span>🛍️ショップ</span><span>❓イベント</span><span>👑ボス</span>
+          </div>
+          <div id="mapParty" class="allies-row" style="margin-top:8px"></div>
+        </div>
+
+        <!-- バトル -->
+        <div id="viewBattle" class="hidden">
+          <div id="battleField">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#4c6ef5">
+              <span id="battleTitle">⚔️ 戦闘中</span>
+              <span id="turnBadge" class="pill">ターン 1</span>
+            </div>
+            <div class="enemies-row" id="enemiesRow"></div>
+            <div class="allies-row" id="alliesRow"></div>
+            <div id="targetHint"></div>
+            <div id="actionBar">
+              <div style="display:flex;align-items:center;gap:8px">
+                <div class="eng-orb" id="myEngOrb">3</div>
+                <div style="font-size:11.5px;line-height:1.3">
+                  <div><b id="myHpTxt">HP -/-</b> <span class="badge b-blk" id="myBlkTxt">🛡️ 0</span></div>
+                  <div style="color:#6c757d">山札 <b id="myDrawCnt">0</b> / 捨札 <b id="myDiscCnt">0</b></div>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <button id="cancelSelBtn" class="ghost hidden" style="padding:6px 10px;font-size:12px">選択解除</button>
+                <button id="endTurnBtn" class="mint" style="padding:9px 16px">ターン終了</button>
+              </div>
+            </div>
+            <div id="handRow"></div>
+          </div>
+        </div>
+
+        <!-- 戦闘報酬 -->
+        <div id="viewReward" class="hidden">
+          <h2 style="margin:0 0 6px;font-size:16px;color:#0ca678">🎉 戦闘勝利！報酬を受け取ろう</h2>
+          <p class="note" id="rewardSummary" style="margin:0 0 8px"></p>
+          <div id="rewardCardArea">
+            <div style="font-size:13px;font-weight:800;text-align:center">カード1枚を選んでデッキに追加（選ばなくてもOK）</div>
+            <div class="choice-grid" id="rewardCards"></div>
+            <div style="text-align:center">
+              <button id="skipRewardBtn" class="ghost">カードを選ばない</button>
+            </div>
+          </div>
+          <div id="rewardDoneMsg" class="note hidden" style="text-align:center;font-weight:700;color:#0ca678;margin:10px 0"></div>
+          <div style="text-align:center;margin-top:10px">
+            <button id="toMapFromRewardBtn" class="primary hidden">マップへ進む</button>
+          </div>
+        </div>
+
+        <!-- 休憩 -->
+        <div id="viewRest" class="hidden">
+          <div class="event-box">
+            <div class="ev-emoji">🏕️</div>
+            <h2 style="margin:0 0 6px;font-size:16px;color:#d9480f">星灯りの休憩所</h2>
+            <p class="note" style="margin:0 0 10px">HPを回復するか、カードを1枚強化（+化）できます。</p>
+            <div id="restChoices" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+              <button id="restHealBtn" class="mint">💖 HP回復 (+35%)</button>
+              <button id="restUpgradeBtn" class="amber">✨ カード1枚強化</button>
+            </div>
+            <div id="upgradeList" class="choice-grid hidden"></div>
+            <div id="restDoneMsg" class="note hidden" style="color:#0ca678;font-weight:700;margin:8px 0"></div>
+            <button id="toMapFromRestBtn" class="primary hidden" style="margin-top:8px">マップへ進む</button>
+          </div>
+        </div>
+
+        <!-- ショップ -->
+        <div id="viewShop" class="hidden">
+          <h2 style="margin:0 0 6px;font-size:16px;color:#e67700">🛍️ 流星ショップ</h2>
+          <p class="note" style="margin:0 0 6px">あなたの所持ゴールド: <b id="shopGold">0</b>G</p>
+          <div class="choice-grid" id="shopCards"></div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0">
+            <button id="shopHealBtn" class="mint">💖 HP+20（45G）</button>
+            <button id="shopRemoveBtn" class="danger">🗑️ カード削除（50G）</button>
+            <button id="shopRelicBtn" class="amber hidden"></button>
+          </div>
+          <div id="removeList" class="choice-grid hidden"></div>
+          <div style="text-align:center;margin-top:8px">
+            <button id="toMapFromShopBtn" class="primary hidden">マップへ進む（ホスト）</button>
+          </div>
+        </div>
+
+        <!-- イベント -->
+        <div id="viewEvent" class="hidden">
+          <div class="event-box">
+            <div class="ev-emoji" id="evEmoji">❓</div>
+            <h2 style="margin:0 0 6px;font-size:16px;color:#4c6ef5" id="evTitle">イベント</h2>
+            <p id="evText" style="font-size:13.5px;line-height:1.6;max-width:520px;margin:0 auto 10px"></p>
+            <div id="evChoices" class="event-choices"></div>
+            <p id="evResult" style="font-size:13px;font-weight:700;color:#0ca678"></p>
+            <button id="toMapFromEventBtn" class="primary hidden" style="margin-top:8px">マップへ進む</button>
+          </div>
+        </div>
+
+        <!-- 勝利 / 敗北 -->
+        <div id="viewEnd" class="hidden">
+          <div class="event-box">
+            <div class="ev-emoji" id="endEmoji">🏆</div>
+            <h2 id="endTitle" style="font-size:20px;color:#4c6ef5;margin:4px 0"></h2>
+            <p id="endText" class="note" style="font-size:13.5px"></p>
+            <button id="restartBtn" class="primary hidden" style="margin-top:10px;padding:12px 24px">もう一度挑戦する</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右サイドカラム（チャット・ログ） -->
+      <div id="sideCol">
+        <div class="panel">
+          <h3 style="margin:0 0 6px;font-size:14px;color:#4c6ef5">💬 相談チャット＆ログ</h3>
+          <div id="chatLog"></div>
+          <div id="chatRow">
+            <input id="chatIn" maxlength="160" placeholder="作戦を相談しよう" autocomplete="off">
+            <button id="chatBtn" class="sky" style="padding:7px 12px;font-size:12.5px">送信</button>
+          </div>
+        </div>
+        <div class="panel" id="tipsPanel" style="font-size:11.5px;color:#5c677d;line-height:1.55">
+          <b style="color:#4c6ef5">操作のコツ</b><br>
+          ・カードをタップして選択→対象（敵/味方）をタップで使用。<br>
+          ・全体攻撃や防御など対象不要のカードは、もう一度タップですぐ使用。<br>
+          ・味方の手札の中身だけ非公開です。HP・ブロック・残りエネは全員に見えます。
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<a id="backLink" href="index.html">← ゲームROOM405</a>
+
+<!-- ?test=1 の時だけ表示されるデバッグボックス -->
+<div id="debugBox" class="hidden">
+  <b>DEBUG (?test=1)</b>
+  <pre id="debugPre"></pre>
+  <div class="d-btns">
+    <button onclick="window.__gameTest.winBattle()" class="mint">即勝利</button>
+    <button onclick="window.__gameTest.advanceFloor()" class="sky">次階層</button>
+    <button onclick="window.__gameTest.giveGold(100)" class="amber">+100G</button>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// 1. 定数・オリジナルデータ定義（カード / 敵 / レリック / イベント）
+//    ここを編集するだけで簡単に追加・バランス調整できます
+// =========================================================
+const PLAYER_COLORS = ['#4c6ef5','#f06595','#20c997','#f59f00'];
+const RARITY_LABEL = {starter:'初期',common:'コモン',uncommon:'アンコモン',rare:'レア'};
+const TYPE_LABEL = {attack:'攻撃',defense:'防御',skill:'スキル',support:'味方支援'};
+
+// カード効果パラメータ（汎用形式）
+// target: 'enemy' | 'allEnemies' | 'self' | 'ally' | 'allAllies'
+// dmg, hits, block, heal, draw, energy, vuln, weak, str, allyStr, allBlock, upgradeBoost
+const CARDS = {
+  // --- 初期デッキ ---
+  star_strike: {name:'星打撃',cost:1,type:'attack',rarity:'starter',target:'enemy',dmg:6,desc:'敵1体に{dmg}ダメージ。'},
+  star_shield: {name:'星盾',cost:1,type:'defense',rarity:'starter',target:'self',block:5,desc:'ブロック+{block}。'},
+  meteor_slash:{name:'流星斬り',cost:2,type:'attack',rarity:'starter',target:'enemy',dmg:11,vuln:1,desc:'敵1体に{dmg}ダメージ。弱体{vuln}。'},
+  kind_glow:   {name:'ほしのかけら',cost:1,type:'support',rarity:'starter',target:'ally',block:6,desc:'味方1人にブロック+{block}。'},
+
+  // --- 報酬カード 24種類（攻撃 / 防御 / スキル / 味方支援）---
+  comet_punch:  {name:'彗星ナックル',cost:1,type:'attack',rarity:'common',target:'enemy',dmg:8,desc:'敵1体に{dmg}ダメージ。'},
+  twin_spark:   {name:'ふたごの火花',cost:1,type:'attack',rarity:'common',target:'enemy',dmg:4,hits:2,desc:'敵1体に{dmg}×{hits}ダメージ。'},
+  dust_sweep:   {name:'星屑払い',cost:1,type:'attack',rarity:'common',target:'allEnemies',dmg:5,desc:'敵全体に{dmg}ダメージ。'},
+  weak_ray:     {name:'くらみ光線',cost:1,type:'attack',rarity:'common',target:'enemy',dmg:5,weak:2,desc:'敵1体に{dmg}ダメージ。脱力{weak}。'},
+  heavy_orbit:  {name:'重軌道落とし',cost:2,type:'attack',rarity:'uncommon',target:'enemy',dmg:16,desc:'敵1体に{dmg}ダメージ。'},
+  aurora_wave:  {name:'オーロラ波',cost:2,type:'attack',rarity:'uncommon',target:'allEnemies',dmg:10,vuln:1,desc:'敵全体に{dmg}ダメージ。弱体{vuln}。'},
+  rapid_stars:  {name:'星雨連射',cost:1,type:'attack',rarity:'uncommon',target:'enemy',dmg:4,hits:3,desc:'敵1体に{dmg}×{hits}ダメージ。'},
+  nova_burst:   {name:'新星バースト',cost:3,type:'attack',rarity:'rare',target:'allEnemies',dmg:20,desc:'敵全体に{dmg}ダメージ。'},
+
+  cloud_wall:   {name:'雲の防壁',cost:1,type:'defense',rarity:'common',target:'self',block:8,desc:'ブロック+{block}。'},
+  prism_guard:  {name:'プリズム護衛',cost:1,type:'defense',rarity:'common',target:'self',block:5,draw:1,desc:'ブロック+{block}。1枚引く。'},
+  iron_luna:    {name:'銀月の鎧',cost:2,type:'defense',rarity:'uncommon',target:'self',block:14,desc:'ブロック+{block}。'},
+  mirror_veil:  {name:'鏡のベール',cost:1,type:'defense',rarity:'uncommon',target:'self',block:7,weak:1,desc:'ブロック+{block}。ランダム敵に脱力{weak}。'},
+
+  star_draw:    {name:'星読み',cost:1,type:'skill',rarity:'common',target:'self',draw:2,desc:'カードを{draw}枚引く。'},
+  focus_breath: {name:'深呼吸',cost:0,type:'skill',rarity:'common',target:'self',energy:1,desc:'エネルギー+{energy}。'},
+  nebula_mist:  {name:'星雲の霧',cost:1,type:'skill',rarity:'uncommon',target:'allEnemies',weak:2,desc:'敵全体に脱力{weak}。'},
+  mark_comet:   {name:'標的の印',cost:1,type:'skill',rarity:'uncommon',target:'enemy',vuln:2,draw:1,desc:'敵1体に弱体{vuln}。{draw}枚引く。'},
+  brave_chant:  {name:'勇気の詩',cost:1,type:'skill',rarity:'uncommon',target:'self',str:2,desc:'自分の攻撃力+{str}。'},
+  astral_surge: {name:'星界の奔流',cost:0,type:'skill',rarity:'rare',target:'self',energy:2,draw:1,desc:'エネルギー+{energy}。{draw}枚引く。'},
+
+  warm_tea:     {name:'星灯りティー',cost:1,type:'support',rarity:'common',target:'ally',heal:6,desc:'味方1人のHPを{heal}回復。'},
+  group_barrier:{name:'みんなの結界',cost:1,type:'support',rarity:'common',target:'allAllies',block:5,desc:'味方全員にブロック+{block}。'},
+  cheer_spark:  {name:'エール火花',cost:1,type:'support',rarity:'uncommon',target:'ally',allyStr:2,draw:1,desc:'味方1人の攻撃力+{allyStr}。{draw}枚引く。'},
+  moon_blessing:{name:'月の祝福',cost:2,type:'support',rarity:'uncommon',target:'allAllies',block:8,heal:3,desc:'味方全員にブロック+{block}・HP+{heal}。'},
+  star_gift:    {name:'星のおすそ分け',cost:0,type:'support',rarity:'rare',target:'ally',energy:1,block:4,desc:'味方1人にエネ+{energy}・ブロック+{block}。'},
+  aurora_heal:  {name:'虹色の癒やし',cost:2,type:'support',rarity:'rare',target:'allAllies',heal:8,desc:'味方全員のHPを{heal}回復。'}
+};
+
+const STARTER_DECK = ['star_strike','star_strike','star_strike','star_strike','star_shield','star_shield','star_shield','star_shield','meteor_slash','kind_glow'];
+const REWARD_POOL = Object.keys(CARDS).filter(k => CARDS[k].rarity !== 'starter');
+
+// 敵データ（通常6種・エリート2種・ボス1種）
+const ENEMIES = {
+  // 通常敵
+  slime_star:  {name:'ほしぷに',emoji:'🫧',hp:28,intents:[{t:'atk',v:6},{t:'def',v:6},{t:'atk',v:8}]},
+  cloud_imp:   {name:'くもコゾウ',emoji:'☁️',hp:32,intents:[{t:'atk',v:7},{t:'buf',v:2},{t:'atk',v:6}]},
+  moth_glow:   {name:'あかりガ',emoji:'🦋',hp:26,intents:[{t:'atk',v:5,hits:2},{t:'weak',v:1},{t:'def',v:7}]},
+  gear_fox:    {name:'からくりキツネ',emoji:'🦊',hp:36,intents:[{t:'atk',v:9},{t:'def',v:8},{t:'atk',v:6,hits:2}]},
+  bell_ghost:  {name:'すずオバケ',emoji:'👻',hp:34,intents:[{t:'atkAll',v:5},{t:'buf',v:2},{t:'atk',v:10}]},
+  pebble_go:   {name:'いしころゴーレム',emoji:'🪨',hp:44,intents:[{t:'def',v:10},{t:'atk',v:11},{t:'def',v:8}]},
+  // エリート
+  twilight_owl:{name:'黄昏フクロウ',emoji:'🦉',hp:68,intents:[{t:'atk',v:12},{t:'atkAll',v:7},{t:'buf',v:2},{t:'atk',v:8,hits:2}]},
+  crystal_bear:{name:'水晶クマ',emoji:'🐻‍❄️',hp:78,intents:[{t:'def',v:12},{t:'atk',v:14},{t:'atkAll',v:8},{t:'buf',v:2}]},
+  // ボス
+  comet_dragon:{name:'彗星竜アステラ',emoji:'🐉',hp:145,intents:[{t:'atkAll',v:8},{t:'atk',v:15},{t:'def',v:14,buf:2},{t:'atk',v:9,hits:2}]}
+};
+
+const NORMAL_GROUPS = [
+  ['slime_star'],
+  ['slime_star','cloud_imp'],
+  ['moth_glow','cloud_imp'],
+  ['gear_fox'],
+  ['bell_ghost','slime_star'],
+  ['pebble_go']
+];
+const ELITE_GROUPS = [['twilight_owl'],['crystal_bear']];
+
+// レリック（10種類・パーティ共有）
+const RELICS = {
+  star_anchor:  {name:'星の錨',icon:'⚓',desc:'戦闘開始時、全員ブロック+4。'},
+  warm_scarf:   {name:'ぬくもりマフラー',icon:'🧣',desc:'戦闘終了後、全員HP+5。'},
+  ruby_pin:     {name:'ルビーの留め金',icon:'📍',desc:'戦闘開始時、全員の攻撃力+1。'},
+  golden_bell:  {name:'黄金の鈴',icon:'🔔',desc:'戦闘報酬ゴールド+15。'},
+  support_charm:{name:'絆のお守り',icon:'🎀',desc:'味方支援カードのブロック・回復量+2。'},
+  energy_lens:  {name:'星光レンズ',icon:'🔭',desc:'最大エネルギー+1。'},
+  heart_seed:   {name:'いのちの種',icon:'🌱',desc:'入手時、全員の最大HP+8・回復+8。'},
+  draw_feather: {name:'風読みの羽根',icon:'🪶',desc:'戦闘開始時のドロー+1枚。'},
+  thorn_brooch: {name:'とげブローチ',icon:'🌵',desc:'戦闘開始時、敵全体に5ダメージ。'},
+  luck_dice:    {name:'星屑ダイス',icon:'🎲',desc:'戦闘開始時、ランダムな敵に弱体1。'}
+};
+const RELIC_POOL = Object.keys(RELICS);
+
+// イベント（4種類）
+const EVENTS = [
+  {
+    id:'fountain',emoji:'⛲',title:'きらめく星の泉',
+    text:'澄んだ泉が夜空を映している。全員で少し休むか、力を試して宝を得るか選べる。',
+    choices:[
+      {label:'泉の水を飲む（全員HP+15）',effect:'healAll',v:15},
+      {label:'奥の星屑をすくう（+40G・全員HP-6）',effect:'goldRisk',gold:40,hp:-6},
+      {label:'そっと通り過ぎる',effect:'none'}
+    ]
+  },
+  {
+    id:'merchant',emoji:'🧙',title:'旅の星うらない師',
+    text:'「おや、良い目をしておるな。ひとつ授けて進ぜよう」と微笑んでいる。',
+    choices:[
+      {label:'レリックを受け取る（-30G）',effect:'buyRelic',cost:30},
+      {label:'お礼だけして進む（+20G）',effect:'goldAll',gold:20}
+    ]
+  },
+  {
+    id:'anvil',emoji:'🔨',title:'浮かぶ星の鍛冶場',
+    text:'温かい光が宿った金床が浮かんでいる。みんなに小さな加護を与えてくれそうだ。',
+    choices:[
+      {label:'防具を磨く（ランダムレリック入手）',effect:'freeRelic'},
+      {label:'みんなでお弁当（全員HP+10）',effect:'healAll',v:10}
+    ]
+  },
+  {
+    id:'comet_box',emoji:'🎁',title:'落ちてきた流れ星の箱',
+    text:'リボンがかかった小さな箱が落ちている。開けると何が出るだろう？',
+    choices:[
+      {label:'開けてみる（+50G と HP-5）',effect:'goldRisk',gold:50,hp:-5},
+      {label:'お守りにする（全員最大HP+5）',effect:'maxHpAll',v:5}
+    ]
+  }
+];
+
+// =========================================================
+// 2. ユーティリティ & 暗号化通信（参考HTMLと同じMQTT方式）
+// =========================================================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={
+  get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+const BROKERS = window.__MQTT_BROKER__ ? [window.__MQTT_BROKER__]
+  : ['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+
+let uid = Math.random().toString(36).slice(2,10);
+let client = null, brokerIdx = 0, connectedOnce = false;
+let code = null, isHost = false, myName = '', state = null, stateSeq = 0;
+let myPriv = {hand:[],drawCount:0,discCount:0,rewardChoices:[],deck:[]};
+let myKeyPair = null, myPubJwk = null, joinTimer = null, sessionLeft = false;
+let processedIds = new Set(); // 操作二重適用防止
+
+// UI選択状態
+let selectedCardIdx = null;
+let showUpgradePicker = false;
+let showRemovePicker = false;
+const isTestMode = new URLSearchParams(location.search).get('test') === '1';
+
+const base = () => 'spirecoop/v1/' + code.toLowerCase() + '-k7x3q9w2z8/';
+
+function loadMqttLib(){
+  if(window.mqtt) return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
+      'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'
+    ];
+    let i=0;
+    const tryNext=()=>{
+      if(window.mqtt) return resolve();
+      if(i>=urls.length) return reject(new Error('mqtt load failed'));
+      const sc=document.createElement('script');
+      sc.src=urls[i++];
+      sc.onload=()=>window.mqtt?resolve():tryNext();
+      sc.onerror=tryNext;
+      document.head.appendChild(sc);
+    };
+    tryNext();
+  });
+}
+
+async function makeKeys(){
+  if(myKeyPair) return;
+  myKeyPair = await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  myPubJwk = await crypto.subtle.exportKey('jwk',myKeyPair.publicKey);
+}
+async function encryptFor(pubJwk,obj){
+  const pub = await crypto.subtle.importKey('jwk',pubJwk,{name:'ECDH',namedCurve:'P-256'},true,[]);
+  const eph = await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  const aes = await crypto.subtle.deriveKey({name:'ECDH',public:pub},eph.privateKey,{name:'AES-GCM',length:256},false,['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,new TextEncoder().encode(JSON.stringify(obj)));
+  return {epk:await crypto.subtle.exportKey('jwk',eph.publicKey),iv:b64(iv),data:b64(data)};
+}
+async function decryptMine(m){
+  const epk = await crypto.subtle.importKey('jwk',m.epk,{name:'ECDH',namedCurve:'P-256'},true,[]);
+  const aes = await crypto.subtle.deriveKey({name:'ECDH',public:epk},myKeyPair.privateKey,{name:'AES-GCM',length:256},false,['decrypt']);
+  const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},aes,unb64(m.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function publish(topic,obj,retain){
+  if(client && client.connected) client.publish(base()+topic,JSON.stringify(obj),{qos:1,retain:!!retain});
+}
+
+// =========================================================
+// 3. ゲーム状態・公開状態・暗号化プライベート配信
+// =========================================================
+function cardStats(cid, upgraded){
+  const c = CARDS[cid];
+  const u = upgraded ? 1 : 0;
+  return {
+    ...c,
+    id: cid,
+    upgraded: !!upgraded,
+    name: c.name + (upgraded ? '+' : ''),
+    cost: Math.max(0, c.cost),
+    dmg: c.dmg ? c.dmg + u * (c.hits ? 1 : 3) : 0,
+    block: c.block ? c.block + u * 3 : 0,
+    heal: c.heal ? c.heal + u * 2 : 0,
+    draw: c.draw ? c.draw + (u && !c.dmg && !c.block && !c.energy ? 1 : 0) : 0,
+    energy: c.energy ? c.energy + (u && c.energy < 2 ? 1 : 0) : 0,
+    vuln: c.vuln ? c.vuln + u : 0,
+    weak: c.weak ? c.weak + u : 0,
+    str: c.str ? c.str + u : 0,
+    allyStr: c.allyStr ? c.allyStr + u : 0,
+    hits: c.hits || 1
+  };
+}
+function formatCardDesc(cs, hasSupportBonus){
+  const bonus = (cs.type === 'support' && hasSupportBonus) ? 2 : 0;
+  let d = cs.desc;
+  d = d.replace('{dmg}', cs.dmg)
+       .replace('{hits}', cs.hits)
+       .replace('{block}', cs.block + bonus)
+       .replace('{heal}', cs.heal + bonus)
+       .replace('{draw}', cs.draw)
+       .replace('{energy}', cs.energy)
+       .replace('{vuln}', cs.vuln)
+       .replace('{weak}', cs.weak)
+       .replace('{str}', cs.str)
+       .replace('{allyStr}', cs.allyStr);
+  if(bonus && (cs.block || cs.heal)) d += ' (絆+2)';
+  return d;
+}
+
+function newState(){
+  return {
+    code, phase:'lobby', hostId:uid, seq:0,
+    players:[], // {id,name,pub,color,hp,maxHp,block,energy,maxEnergy,str,ended,down,gold,restDone,rewardDone}
+    privData:{}, // ホストのみ保持: { [pid]: {deck:[{uid,id,up}], draw:[], hand:[], disc:[], rewardChoices:[]} }
+    relics:[],
+    map:null, // {rows:[[node]], curId, visited:[]}
+    battle:null, // {kind,turn,enemies:[]}
+    shop:null,
+    event:null,
+    chat:[], log:[]
+  };
+}
+
+function publicState(){
+  const s = state;
+  return {
+    code:s.code, phase:s.phase, hostId:s.hostId, seq:s.seq,
+    relics:s.relics, map:s.map, battle:s.battle,
+    shop:s.shop, event:s.event, chat:s.chat, log:s.log,
+    players:s.players.map(p=>{
+      const pr = s.privData[p.id] || {hand:[],draw:[],disc:[],deck:[]};
+      return {
+        id:p.id, name:p.name, color:p.color,
+        hp:p.hp, maxHp:p.maxHp, block:p.block,
+        energy:p.energy, maxEnergy:p.maxEnergy, str:p.str,
+        ended:p.ended, down:p.down, gold:p.gold,
+        restDone:p.restDone, rewardDone:p.rewardDone,
+        handCount:pr.hand.length, drawCount:pr.draw.length,
+        discCount:pr.disc.length, deckCount:pr.deck.length
+      };
+    })
+  };
+}
+
+function saveSession(){
+  if(code){
+    LS.set('spirecoop_session',{
+      code, name:myName, isHost, left:sessionLeft,
+      snapshot:isHost && state ? state : null,
+      seq:stateSeq
+    });
+  }
+}
+
+async function sendPrivates(){
+  if(!isHost || !state) return;
+  for(const p of state.players){
+    const pr = state.privData[p.id] || {hand:[],draw:[],disc:[],deck:[],rewardChoices:[]};
+    const payload = {
+      hand: pr.hand,
+      drawCount: pr.draw.length,
+      discCount: pr.disc.length,
+      rewardChoices: pr.rewardChoices || [],
+      deck: pr.deck
+    };
+    if(p.id === uid){ myPriv = payload; continue; }
+    if(!p.pub) continue;
+    try{
+      const enc = await encryptFor(p.pub, payload);
+      publish('priv', {t:'priv', to:p.id, ...enc});
+    }catch(e){}
+  }
+}
+
+function pubState(){
+  if(!isHost || !state) return;
+  state.seq = ++stateSeq;
+  publish('state', {t:'s', state:publicState()}, true);
+  saveSession();
+  sendPrivates();
+  render();
+}
+
+function logMsg(text){
+  state.log.push(text);
+  state.log = state.log.slice(-50);
+}
+
+// =========================================================
+// 4. マップ生成（15階層・分岐ルート・最後ボス）
+// =========================================================
+function generateMap(){
+  const rows = [];
+  const totalFloors = 15; // 0〜13 + 14(ボス)
+  for(let f=0; f<totalFloors; f++){
+    if(f === totalFloors-1){
+      rows.push([{id:`f${f}_0`, f, c:1, type:'boss', next:[]}]);
+      continue;
+    }
+    const cols = f===0 ? 3 : (f===13 ? 2 : (Math.random()<0.5 ? 2 : 3));
+    const arr = [];
+    for(let c=0; c<cols; c++){
+      let type = 'battle';
+      if(f === 0) type = 'battle';
+      else if(f === 13) type = 'rest';
+      else if(f === 6 || f === 10) type = (c===0 ? 'elite' : pick(['rest','shop','battle','event']));
+      else {
+        const r = Math.random();
+        if(r < 0.44) type = 'battle';
+        else if(r < 0.62) type = 'event';
+        else if(r < 0.78) type = 'rest';
+        else if(r < 0.90) type = 'shop';
+        else type = f>=3 ? 'elite' : 'battle';
+      }
+      arr.push({id:`f${f}_${c}`, f, c, type, next:[]});
+    }
+    rows.push(arr);
+  }
+  // 接続生成（全ノードが次層と繋がるように）
+  for(let f=0; f<totalFloors-1; f++){
+    const cur = rows[f], nxt = rows[f+1];
+    cur.forEach((node,i)=>{
+      const main = Math.min(nxt.length-1, Math.round(i*(nxt.length-1)/Math.max(1,cur.length-1)));
+      node.next.push(nxt[main].id);
+      if(nxt.length>1 && Math.random()<0.55){
+        const alt = main>0 && (main===nxt.length-1 || Math.random()<0.5) ? main-1 : main+1;
+        if(nxt[alt] && !node.next.includes(nxt[alt].id)) node.next.push(nxt[alt].id);
+      }
+    });
+    // 誰からも繋がっていない次層ノードを救済
+    nxt.forEach((n,j)=>{
+      if(!cur.some(c=>c.next.includes(n.id))){
+        const src = cur[Math.min(cur.length-1, j)];
+        src.next.push(n.id);
+      }
+    });
+  }
+  return {rows, curId:null, visited:[]};
+}
+
+function findNode(id){
+  if(!state.map || !id) return null;
+  for(const row of state.map.rows){
+    for(const n of row) if(n.id === id) return n;
+  }
+  return null;
+}
+
+// =========================================================
+// 5. 戦闘ロジック（ホスト権威）
+// =========================================================
+function makeCardInstance(id, up=false){
+  return {uid:Math.random().toString(36).slice(2,9), id, up};
+}
+function hasRelic(rid){ return state.relics.includes(rid); }
+function grantRelic(rid){
+  if(!rid || state.relics.includes(rid)) return null;
+  state.relics.push(rid);
+  if(rid === 'heart_seed'){
+    state.players.forEach(p=>{ p.maxHp += 8; p.hp += 8; });
+  }else if(rid === 'energy_lens'){
+    state.players.forEach(p=>{ p.maxEnergy += 1; });
+  }
+  logMsg(`✨ レリック入手: ${RELICS[rid].icon} ${RELICS[rid].name}（${RELICS[rid].desc}）`);
+  return rid;
+}
+
+function drawCards(p, count){
+  const pr = state.privData[p.id];
+  for(let i=0; i<count; i++){
+    if(pr.hand.length >= 10) break;
+    if(pr.draw.length === 0){
+      if(pr.disc.length === 0) break;
+      pr.draw = shuffle(pr.disc);
+      pr.disc = [];
+    }
+    pr.hand.push(pr.draw.pop());
+  }
+}
+
+function pickEnemyIntent(e){
+  const idx = (e.intentIdx || 0) % e.intents.length;
+  e.intentIdx = idx + 1;
+  const raw = e.intents[idx];
+  const alive = state.players.filter(p=>!p.down);
+  const target = raw.t === 'atk' && alive.length ? pick(alive).id : null;
+  e.intent = {...raw, targetId:target};
+}
+
+function startBattle(kind){
+  state.phase = 'battle';
+  const n = state.players.length;
+  const scale = 0.65 + 0.35 * n; // 1人=1.0, 2人=1.35, 3人=1.70, 4人=2.05
+  const group = kind==='boss' ? ['comet_dragon'] : kind==='elite' ? pick(ELITE_GROUPS) : pick(NORMAL_GROUPS);
+  const enemies = group.map((ek, idx)=>{
+    const def = ENEMIES[ek];
+    const hp = Math.round(def.hp * scale);
+    const e = {
+      uid:`e${idx}_${ek}`, key:ek, name:def.name, emoji:def.emoji,
+      hp, maxHp:hp, block:0, str:0, vuln:0, weak:0,
+      intents:def.intents, intentIdx:idx % def.intents.length, intent:null
+    };
+    pickEnemyIntent(e);
+    return e;
+  });
+  state.battle = {kind, turn:1, enemies};
+
+  // 各プレイヤー初期化
+  state.players.forEach(p=>{
+    const pr = state.privData[p.id];
+    pr.draw = shuffle(pr.deck.map(c=>({...c})));
+    pr.hand = [];
+    pr.disc = [];
+    p.block = hasRelic('star_anchor') ? 4 : 0;
+    p.str = hasRelic('ruby_pin') ? 1 : 0;
+    p.energy = p.maxEnergy;
+    p.ended = p.down;
+    if(!p.down){
+      drawCards(p, 5 + (hasRelic('draw_feather') ? 1 : 0));
+    }
+  });
+
+  if(hasRelic('thorn_brooch')){
+    enemies.forEach(e=>{ e.hp = Math.max(0, e.hp - 5); });
+    logMsg('🌵 とげブローチが敵全体に5ダメージ！');
+  }
+  if(hasRelic('luck_dice') && enemies.length){
+    const e = pick(enemies);
+    e.weak += 1;
+    logMsg(`🎲 星屑ダイスで${e.name}に脱力1！`);
+  }
+  logMsg((kind==='boss'?'👑 ボス戦':kind==='elite'?'🔥 強敵戦':'⚔️ 戦闘') + '開始！');
+}
+
+function dealDamageToEnemy(e, rawDmg, attacker){
+  let dmg = rawDmg + (attacker ? attacker.str : 0);
+  if(e.vuln > 0) dmg = Math.floor(dmg * 1.5);
+  dmg = Math.max(0, dmg);
+  const blocked = Math.min(e.block, dmg);
+  e.block -= blocked;
+  const real = dmg - blocked;
+  e.hp = Math.max(0, e.hp - real);
+  return real;
+}
+
+function dealDamageToPlayer(p, rawDmg, enemy){
+  if(p.down) return 0;
+  let dmg = rawDmg + (enemy ? enemy.str : 0);
+  if(enemy && enemy.weak > 0) dmg = Math.floor(dmg * 0.75);
+  dmg = Math.max(0, dmg);
+  const blocked = Math.min(p.block, dmg);
+  p.block -= blocked;
+  const real = dmg - blocked;
+  p.hp = Math.max(0, p.hp - real);
+  if(p.hp <= 0 && !p.down){
+    p.down = true;
+    p.ended = true;
+    const pr = state.privData[p.id];
+    if(pr){ while(pr.hand.length) pr.disc.push(pr.hand.pop()); }
+    logMsg(`💫 ${p.name}が倒れてしまった…（戦闘後に少し回復して復活）`);
+  }
+  return real;
+}
+
+function checkBattleEnd(){
+  if(!state.battle) return false;
+  const allDead = state.battle.enemies.every(e=>e.hp <= 0);
+  if(allDead){
+    const isBoss = state.battle.kind === 'boss';
+    const isElite = state.battle.kind === 'elite';
+    // 戦闘終了後の復活とレリック
+    state.players.forEach(p=>{
+      if(p.down){
+        p.down = false;
+        p.hp = Math.max(10, Math.round(p.maxHp * 0.3));
+        logMsg(`🌟 ${p.name}がHP${p.hp}で復活した！`);
+      }
+      if(hasRelic('warm_scarf')) p.hp = Math.min(p.maxHp, p.hp + 5);
+      p.block = 0; p.str = 0; p.ended = false;
+      p.rewardDone = false;
+    });
+    if(isBoss){
+      state.phase = 'won';
+      state.battle = null;
+      logMsg('🏆 彗星竜アステラを撃破！星屑の塔・1幕クリアおめでとう！');
+      return true;
+    }
+    const baseGold = (isElite ? 45 : 25) + (hasRelic('golden_bell') ? 15 : 0);
+    state.players.forEach(p=>{
+      p.gold += baseGold;
+      const choices = shuffle(REWARD_POOL).slice(0,3);
+      state.privData[p.id].rewardChoices = choices;
+    });
+    if(isElite){
+      const avail = RELIC_POOL.filter(r=>!state.relics.includes(r));
+      if(avail.length) grantRelic(pick(avail));
+    }
+    state.phase = 'reward';
+    state.battle = null;
+    logMsg(`🎉 勝利！全員に+${baseGold}G。報酬カードを選んでください。`);
+    return true;
+  }
+  if(state.players.every(p=>p.down)){
+    state.phase = 'lost';
+    logMsg('💀 全員が倒れてしまった…。ゲームオーバー。');
+    return true;
+  }
+  return false;
+}
+
+function resolveEnemyTurn(){
+  const aliveEnemies = state.battle.enemies.filter(e=>e.hp > 0);
+  for(const e of aliveEnemies){
+    const it = e.intent;
+    if(!it) continue;
+    e.block = 0;
+    if(it.t === 'atk'){
+      let t = state.players.find(p=>p.id===it.targetId && !p.down);
+      if(!t){ const al = state.players.filter(p=>!p.down); t = al.length ? pick(al) : null; }
+      if(t){
+        const hits = it.hits || 1;
+        let tot = 0;
+        for(let h=0; h<hits; h++) tot += dealDamageToPlayer(t, it.v, e);
+        logMsg(`${e.emoji}${e.name} → ${t.name}に${tot}ダメージ`);
+      }
+    }else if(it.t === 'atkAll'){
+      state.players.filter(p=>!p.down).forEach(p=>dealDamageToPlayer(p, it.v, e));
+      logMsg(`${e.emoji}${e.name}が全体に${it.v}ダメージ攻撃！`);
+    }else if(it.t === 'def'){
+      e.block += it.v;
+      if(it.buf) e.str += it.buf;
+      logMsg(`${e.emoji}${e.name}がブロック+${it.v}` + (it.buf ? `・攻撃力+${it.buf}` : ''));
+    }else if(it.t === 'buf'){
+      e.str += it.v;
+      logMsg(`${e.emoji}${e.name}が強化（攻撃力+${it.v}）！`);
+    }else if(it.t === 'weak'){
+      e.block += 4;
+      logMsg(`${e.emoji}${e.name}がゆらめいた（ブロック+4）`);
+    }
+    if(e.vuln > 0) e.vuln--;
+    if(e.weak > 0) e.weak--;
+  }
+  if(checkBattleEnd()) return;
+  // 次のプレイヤーターン
+  state.battle.turn++;
+  state.battle.enemies.forEach(e=>{ if(e.hp > 0) pickEnemyIntent(e); });
+  state.players.forEach(p=>{
+    if(p.down) return;
+    p.block = 0; // 自分のターン開始時に消える
+    p.energy = p.maxEnergy;
+    p.ended = false;
+    drawCards(p, 5);
+  });
+}
+
+// =========================================================
+// 6. アクション処理（ホスト権威・二重適用防止）
+// =========================================================
+function applyAct(a){
+  if(!isHost || !state) return;
+  if(a.aid){
+    if(processedIds.has(a.aid)) return;
+    processedIds.add(a.aid);
+    if(processedIds.size > 400){
+      const first = processedIds.values().next().value;
+      processedIds.delete(first);
+    }
+  }
+  if(a.type === 'join'){
+    const name = String(a.name||'').slice(0,12).trim();
+    if(!name) return;
+    const ex = state.players.find(p=>p.name === name);
+    if(ex){
+      if(ex.id !== a.from){
+        state.privData[a.from] = state.privData[ex.id] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+        delete state.privData[ex.id];
+        ex.id = a.from;
+      }
+      ex.pub = a.pub || ex.pub;
+      logMsg(`${name}さんが復帰しました`);
+    }else if(state.phase === 'lobby' && state.players.length < 4){
+      const idx = state.players.length;
+      state.players.push({
+        id:a.from, name, pub:a.pub||null, color:PLAYER_COLORS[idx%4],
+        hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
+        ended:false, down:false, gold:60, restDone:false, rewardDone:false
+      });
+      state.privData[a.from] = {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+      logMsg(`${name}さんが参加しました`);
+    }else return;
+    pubState(); return;
+  }
+
+  const me = state.players.find(p=>p.id === a.from);
+  if(!me) return;
+
+  if(a.type === 'chat'){
+    const text = String(a.text||'').slice(0,160).trim();
+    if(text){ state.chat.push({name:me.name, color:me.color, text}); state.chat = state.chat.slice(-60); pubState(); }
+    return;
+  }
+
+  if(a.type === 'start' || a.type === 'restart'){
+    if(a.from !== state.hostId) return;
+    if(a.type === 'start' && state.phase !== 'lobby') return;
+    state.relics = [];
+    state.players.forEach(p=>{
+      p.hp = 70; p.maxHp = 70; p.block = 0; p.energy = 3; p.maxEnergy = 3;
+      p.str = 0; p.ended = false; p.down = false; p.gold = 60;
+      p.restDone = false; p.rewardDone = false;
+      state.privData[p.id] = {
+        deck: STARTER_DECK.map(id=>makeCardInstance(id,false)),
+        draw:[], hand:[], disc:[], rewardChoices:[]
+      };
+    });
+    state.map = generateMap();
+    state.phase = 'map';
+    state.battle = null; state.shop = null; state.event = null;
+    logMsg(`🚀 冒険スタート！（${state.players.length}人）最初のマスを選んでください。`);
+    pubState(); return;
+  }
+
+  if(a.type === 'pickNode'){
+    if(a.from !== state.hostId || state.phase !== 'map') return;
+    const node = findNode(a.nodeId);
+    if(!node) return;
+    const allowed = !state.map.curId ? node.f === 0 : (findNode(state.map.curId)?.next || []).includes(node.id);
+    if(!allowed) return;
+    state.map.curId = node.id;
+    state.map.visited.push(node.id);
+    if(node.type === 'battle' || node.type === 'elite' || node.type === 'boss'){
+      startBattle(node.type);
+    }else if(node.type === 'rest'){
+      state.players.forEach(p=>p.restDone=false);
+      state.phase = 'rest';
+      logMsg('🏕️ 星灯りの休憩所に到着。回復かカード強化を選んでください。');
+    }else if(node.type === 'shop'){
+      const shopCards = shuffle(REWARD_POOL).slice(0,3).map(id=>({
+        id, price: CARDS[id].rarity==='rare'?75:CARDS[id].rarity==='uncommon'?55:40, soldBy:[]
+      }));
+      const availRelic = RELIC_POOL.filter(r=>!state.relics.includes(r));
+      state.shop = {cards:shopCards, relic:availRelic.length?{id:pick(availRelic),price:90,sold:false}:null};
+      state.phase = 'shop';
+      logMsg('🛍️ 流星ショップに到着。');
+    }else if(node.type === 'event'){
+      const ev = pick(EVENTS);
+      state.event = {data:ev, resolved:false, resultText:''};
+      state.phase = 'event';
+      logMsg(`❓ イベント「${ev.title}」が発生！`);
+    }
+    pubState(); return;
+  }
+
+  if(a.type === 'playCard' && state.phase === 'battle'){
+    if(me.down || me.ended) return;
+    const pr = state.privData[me.id];
+    const ci = pr.hand[a.cardIdx];
+    if(!ci) return;
+    const cs = cardStats(ci.id, ci.up);
+    if(me.energy < cs.cost) return;
+    const supBonus = (cs.type === 'support' && hasRelic('support_charm')) ? 2 : 0;
+
+    me.energy -= cs.cost;
+    pr.hand.splice(a.cardIdx, 1);
+    pr.disc.push(ci);
+
+    if(cs.target === 'enemy'){
+      const e = state.battle.enemies.find(x=>x.uid===a.targetId && x.hp>0) || state.battle.enemies.find(x=>x.hp>0);
+      if(e){
+        if(cs.dmg){
+          let tot = 0;
+          for(let h=0; h<cs.hits; h++) tot += dealDamageToEnemy(e, cs.dmg, me);
+          logMsg(`${me.name}「${cs.name}」→ ${e.name}に${tot}ダメージ`);
+        }
+        if(cs.vuln){ e.vuln += cs.vuln; logMsg(`${e.name}に弱体+${cs.vuln}`); }
+        if(cs.weak){ e.weak += cs.weak; }
+      }
+    }else if(cs.target === 'allEnemies'){
+      state.battle.enemies.filter(e=>e.hp>0).forEach(e=>{
+        if(cs.dmg) dealDamageToEnemy(e, cs.dmg, me);
+        if(cs.vuln) e.vuln += cs.vuln;
+        if(cs.weak) e.weak += cs.weak;
+      });
+      logMsg(`${me.name}「${cs.name}」→ 敵全体に効果！`);
+    }else if(cs.target === 'ally'){
+      const ally = state.players.find(p=>p.id===a.targetId && !p.down) || me;
+      if(cs.block) ally.block += cs.block + supBonus;
+      if(cs.heal) ally.hp = Math.min(ally.maxHp, ally.hp + cs.heal + supBonus);
+      if(cs.allyStr) ally.str += cs.allyStr;
+      if(cs.energy) ally.energy += cs.energy;
+      logMsg(`${me.name}「${cs.name}」→ ${ally.name}を支援！`);
+    }else if(cs.target === 'allAllies'){
+      state.players.filter(p=>!p.down).forEach(p=>{
+        if(cs.block) p.block += cs.block + supBonus;
+        if(cs.heal) p.hp = Math.min(p.maxHp, p.hp + cs.heal + supBonus);
+      });
+      logMsg(`${me.name}「${cs.name}」→ 味方全員を支援！`);
+    }
+    if(cs.target === 'self'){
+      if(cs.block) me.block += cs.block;
+      if(cs.str) me.str += cs.str;
+      if(cs.energy) me.energy += cs.energy;
+      if(cs.weak){
+        const al = state.battle.enemies.filter(e=>e.hp>0);
+        if(al.length) pick(al).weak += cs.weak;
+      }
+      logMsg(`${me.name}「${cs.name}」`);
+    }
+    if(cs.draw) drawCards(me, cs.draw);
+    checkBattleEnd();
+    pubState(); return;
+  }
+
+  if(a.type === 'endTurn' && state.phase === 'battle'){
+    if(me.down || me.ended) return;
+    me.ended = true;
+    const pr = state.privData[me.id];
+    while(pr.hand.length) pr.disc.push(pr.hand.pop());
+    logMsg(`${me.name}がターン終了`);
+    if(state.players.every(p=>p.down || p.ended)){
+      resolveEnemyTurn();
+    }
+    pubState(); return;
+  }
+
+  if(a.type === 'pickReward' && state.phase === 'reward'){
+    if(me.rewardDone) return;
+    const pr = state.privData[me.id];
+    if(a.cardId && pr.rewardChoices.includes(a.cardId)){
+      pr.deck.push(makeCardInstance(a.cardId, false));
+      logMsg(`${me.name}が「${CARDS[a.cardId].name}」をデッキに追加`);
+    }
+    me.rewardDone = true;
+    pr.rewardChoices = [];
+    pubState(); return;
+  }
+
+  if(a.type === 'restHeal' && state.phase === 'rest'){
+    if(me.restDone) return;
+    const amt = Math.round(me.maxHp * 0.35);
+    me.hp = Math.min(me.maxHp, me.hp + amt);
+    me.restDone = true;
+    logMsg(`${me.name}が休憩でHP+${amt}`);
+    pubState(); return;
+  }
+  if(a.type === 'restUpgrade' && state.phase === 'rest'){
+    if(me.restDone) return;
+    const card = state.privData[me.id].deck.find(c=>c.uid===a.cardUid && !c.up);
+    if(!card) return;
+    card.up = true;
+    me.restDone = true;
+    logMsg(`${me.name}が「${CARDS[card.id].name}+」に強化！`);
+    pubState(); return;
+  }
+
+  if(a.type === 'shopBuyCard' && state.phase === 'shop'){
+    const sc = state.shop.cards[a.idx];
+    if(!sc || sc.soldBy.includes(me.id) || me.gold < sc.price) return;
+    me.gold -= sc.price;
+    sc.soldBy.push(me.id);
+    state.privData[me.id].deck.push(makeCardInstance(sc.id, false));
+    logMsg(`${me.name}が「${CARDS[sc.id].name}」を購入`);
+    pubState(); return;
+  }
+  if(a.type === 'shopHeal' && state.phase === 'shop'){
+    if(me.gold < 45) return;
+    me.gold -= 45;
+    me.hp = Math.min(me.maxHp, me.hp + 20);
+    logMsg(`${me.name}がHP+20を購入`);
+    pubState(); return;
+  }
+  if(a.type === 'shopRemove' && state.phase === 'shop'){
+    const pr = state.privData[me.id];
+    if(me.gold < 50 || pr.deck.length <= 5) return;
+    const i = pr.deck.findIndex(c=>c.uid===a.cardUid);
+    if(i < 0) return;
+    const [rem] = pr.deck.splice(i,1);
+    me.gold -= 50;
+    logMsg(`${me.name}が「${CARDS[rem.id].name}」を削除`);
+    pubState(); return;
+  }
+  if(a.type === 'shopBuyRelic' && state.phase === 'shop'){
+    const r = state.shop.relic;
+    if(!r || r.sold || me.gold < r.price) return;
+    me.gold -= r.price;
+    r.sold = true;
+    grantRelic(r.id);
+    pubState(); return;
+  }
+
+  if(a.type === 'eventChoice' && state.phase === 'event'){
+    if(a.from !== state.hostId || state.event.resolved) return;
+    const ch = state.event.data.choices[a.idx];
+    if(!ch) return;
+    let res = '';
+    if(ch.effect === 'healAll'){
+      state.players.forEach(p=>p.hp=Math.min(p.maxHp, p.hp+ch.v));
+      res = `全員のHPが${ch.v}回復しました！`;
+    }else if(ch.effect === 'goldRisk'){
+      state.players.forEach(p=>{ p.gold+=ch.gold; p.hp=Math.max(1, p.hp+ch.hp); });
+      res = `全員が+${ch.gold}G、HP${ch.hp}。`;
+    }else if(ch.effect === 'goldAll'){
+      state.players.forEach(p=>p.gold+=ch.gold);
+      res = `全員が+${ch.gold}G獲得！`;
+    }else if(ch.effect === 'maxHpAll'){
+      state.players.forEach(p=>{ p.maxHp+=ch.v; p.hp+=ch.v; });
+      res = `全員の最大HPが+${ch.v}！`;
+    }else if(ch.effect === 'buyRelic'){
+      const avail = RELIC_POOL.filter(r=>!state.relics.includes(r));
+      if(avail.length && me.gold >= ch.cost){
+        me.gold -= ch.cost;
+        const got = grantRelic(pick(avail));
+        res = `レリック「${RELICS[got].name}」を獲得！`;
+      }else res = 'ゴールド不足か、もうレリックがありません。';
+    }else if(ch.effect === 'freeRelic'){
+      const avail = RELIC_POOL.filter(r=>!state.relics.includes(r));
+      if(avail.length){
+        const got = grantRelic(pick(avail));
+        res = `レリック「${RELICS[got].name}」を獲得！`;
+      }else{
+        state.players.forEach(p=>p.gold+=30);
+        res = '代わりに全員+30G獲得！';
+      }
+    }else res = '静かに通り過ぎた。';
+    state.event.resolved = true;
+    state.event.resultText = res;
+    logMsg(`イベント結果: ${res}`);
+    pubState(); return;
+  }
+
+  if(a.type === 'toMap'){
+    if(a.from !== state.hostId) return;
+    if(['reward','rest','shop','event'].includes(state.phase)){
+      state.phase = 'map';
+      state.shop = null; state.event = null;
+      selectedCardIdx = null; showUpgradePicker = false; showRemovePicker = false;
+      pubState();
+    }
+  }
+}
+
+function act(a){
+  a.from = uid;
+  a.name = myName;
+  a.aid = uid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,6);
+  if(isHost){ applyAct(a); return; }
+  publish('act', {t:'a', a});
+}
+
+// =========================================================
+// 7. MQTT接続（フォールバック付き）
+// =========================================================
+async function connect(){
+  await makeKeys();
+  await loadMqttLib();
+  const url = BROKERS[brokerIdx];
+  const c = mqtt.connect(url, {
+    clientId:'spirecoop-'+uid+'-'+Math.random().toString(36).slice(2,8),
+    reconnectPeriod:2000, connectTimeout:8000
+  });
+  client = c;
+  const failTimer = setTimeout(()=>{
+    if(!connectedOnce && brokerIdx < BROKERS.length-1){
+      brokerIdx++;
+      try{ c.end(true); }catch(e){}
+      connect();
+    }
+  }, 9000);
+  c.on('connect', ()=>{
+    connectedOnce = true; clearTimeout(failTimer);
+    $('conn').textContent = '接続済み'; $('conn').className = 'ok';
+    c.subscribe(base()+'state', {qos:1});
+    c.subscribe(base()+'act', {qos:1});
+    c.subscribe(base()+'priv', {qos:1});
+    if(isHost){ pubState(); }
+    else{
+      act({type:'join', pub:myPubJwk});
+      clearInterval(joinTimer);
+      joinTimer = setInterval(()=>{
+        if(state && state.players.some(p=>p.id===uid)){ clearInterval(joinTimer); return; }
+        act({type:'join', pub:myPubJwk});
+      }, 4000);
+    }
+  });
+  c.on('reconnect', ()=>{ $('conn').textContent='再接続中…'; $('conn').className=''; });
+  c.on('offline', ()=>{ $('conn').textContent='再接続中…'; $('conn').className='err'; });
+  c.on('error', ()=>{});
+  c.on('message', async(topic, payload)=>{
+    let msg; try{ msg = JSON.parse(payload.toString()); }catch(e){ return; }
+    const kind = topic.split('/').pop();
+    if(kind==='act' && msg.t==='a' && msg.a && isHost) applyAct(msg.a);
+    else if(kind==='state' && msg.t==='s' && !isHost){
+      if(state && msg.state.seq <= (state.seq||0) && msg.state.hostId === state.hostId) return;
+      state = msg.state; render();
+    }else if(kind==='priv' && msg.t==='priv' && msg.to===uid && !isHost){
+      try{ myPriv = await decryptMine(msg); render(); }catch(e){}
+    }
+  });
+}
+
+// =========================================================
+// 8. 描画（DOM更新）
+// =========================================================
+function getPublicView(){ return isHost ? (state ? publicState() : null) : state; }
+function showOnly(id){
+  ['viewLobby','viewMap','viewBattle','viewReward','viewRest','viewShop','viewEvent','viewEnd']
+    .forEach(v => $(v).classList.toggle('hidden', v !== id));
+}
+
+function renderMapSvg(s){
+  const svg = $('mapSvg');
+  const rows = s.map.rows;
+  const W = 480, rowH = 30, H = rows.length * rowH + 24;
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  const pos = {};
+  rows.forEach((row, f)=>{
+    const y = H - 22 - f * rowH;
+    row.forEach((n, i)=>{
+      const x = row.length===1 ? W/2 : (W/(row.length+1))*(i+1);
+      pos[n.id] = {x, y};
+    });
+  });
+
+  const cur = s.map.curId ? (()=> {
+    for(const r of rows) for(const n of r) if(n.id===s.map.curId) return n;
+    return null;
+  })() : null;
+  const selectable = new Set(cur ? cur.next : rows[0].map(n=>n.id));
+  const visited = new Set(s.map.visited);
+  const icons = {battle:'⚔️',elite:'🔥',rest:'🏕️',shop:'🛍️',event:'❓',boss:'👑'};
+  const colors = {battle:'#ffe3e3',elite:'#ffd8a8',rest:'#d3f9d8',shop:'#fff3bf',event:'#e5dbff',boss:'#fcc2d7'};
+
+  let out = '';
+  // 線
+  rows.forEach(row=>row.forEach(n=>{
+    const a = pos[n.id];
+    n.next.forEach(nid=>{
+      const b = pos[nid];
+      const active = visited.has(n.id) && visited.has(nid);
+      out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${active?'#4c6ef5':'#cbd5e1'}" stroke-width="${active?3.5:2}" stroke-dasharray="${active?'':'4 3'}"/>`;
+    });
+  }));
+  // ノード
+  rows.forEach(row=>row.forEach(n=>{
+    const p = pos[n.id];
+    const isCur = s.map.curId === n.id;
+    const isSel = selectable.has(n.id) && isHost;
+    const isVis = visited.has(n.id);
+    const stroke = isCur ? '#e64980' : isSel ? '#4c6ef5' : isVis ? '#20c997' : '#94a3b8';
+    const r = n.type==='boss' ? 17 : 12.5;
+    out += `<g class="map-node" data-nid="${n.id}" ${isSel?'style="cursor:pointer"':''}>`;
+    if(isSel) out += `<circle cx="${p.x}" cy="${p.y}" r="${r+5}" fill="none" stroke="#4c6ef5" stroke-width="2.5" opacity="0.55"/>`;
+    out += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${colors[n.type]}" stroke="${stroke}" stroke-width="${isCur||isSel?3:1.8}"/>`;
+    out += `<text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="${n.type==='boss'?16:12}">${icons[n.type]}</text>`;
+    out += `</g>`;
+  }));
+  svg.innerHTML = out;
+  if(isHost){
+    svg.querySelectorAll('.map-node').forEach(g=>{
+      const nid = g.dataset.nid;
+      if(selectable.has(nid)) g.onclick = () => act({type:'pickNode', nodeId:nid});
+    });
+  }
+}
+
+function renderAllyCardHtml(p, isMe, targetable){
+  const pct = Math.max(0, Math.min(100, (p.hp/Math.max(1,p.maxHp))*100));
+  return `<div class="ally-card ${isMe?'me':''} ${p.down?'down':''} ${targetable&&!p.down?'targetable':''}" data-pid="${p.id}" style="border-color:${targetable&&!p.down?'#20c997':p.color}">
+    <div class="ally-top"><span class="ally-dot" style="background:${p.color}"></span>${esc(p.name)}${isMe?'(自)':''} ${p.ended&&!p.down?'<span class="badge b-done">済</span>':''}</div>
+    <div class="hp-bar"><div class="hp-fill" style="width:${pct}%"></div></div>
+    <div class="ally-stats">
+      <span>HP ${p.hp}/${p.maxHp}</span>
+      <span class="badge b-blk">🛡️${p.block}</span>
+      <span class="badge b-eng">⚡${p.energy}</span>
+      ${p.str?`<span class="badge b-str">💪${p.str}</span>`:''}
+      <span>🃏${p.handCount}</span>
+      <span>📚${p.deckCount}</span>
+    </div>
+  </div>`;
+}
+
+function renderCardHtml(cs, opts={}){
+  const cls = ['gcard', 't-'+cs.type];
+  if(opts.selected) cls.push('selected');
+  if(opts.unplayable) cls.push('unplayable');
+  return `<div class="${cls.join(' ')}" ${opts.attr||''}>
+    <div class="gcard-cost">${cs.cost}</div>
+    <div>
+      <div class="gcard-type">${TYPE_LABEL[cs.type]}</div>
+      <div class="gcard-name">${esc(cs.name)}</div>
+      <div class="gcard-rarity">${RARITY_LABEL[cs.rarity]||''}</div>
+    </div>
+    <div>
+      <div class="gcard-desc">${esc(formatCardDesc(cs, opts.hasSup))}</div>
+      ${opts.reason?`<div class="gcard-reason">${esc(opts.reason)}</div>`:''}
+    </div>
+  </div>`;
+}
+
+function intentText(e){
+  const it = e.intent;
+  if(!it) return {txt:'...', cls:''};
+  const s = getPublicView();
+  if(it.t==='atk'){
+    const t = s.players.find(p=>p.id===it.targetId);
+    const dmg = Math.max(0, Math.floor((it.v + e.str) * (e.weak>0?0.75:1)));
+    return {txt:`⚔️ ${t?esc(t.name):'誰か'}に ${dmg}${it.hits?`×${it.hits}`:''}`, cls:''};
+  }
+  if(it.t==='atkAll'){
+    const dmg = Math.max(0, Math.floor((it.v + e.str) * (e.weak>0?0.75:1)));
+    return {txt:`⚔️ 全員に ${dmg}`, cls:''};
+  }
+  if(it.t==='def') return {txt:`🛡️ 防御 ${it.v}${it.buf?` & 強化`:''}`, cls:'def'};
+  if(it.t==='buf') return {txt:`💪 強化 +${it.v}`, cls:'buf'};
+  if(it.t==='weak') return {txt:'✨ ゆらめき（防御）', cls:'def'};
+  return {txt:'✨ 特殊', cls:'buf'};
+}
+
+function render(){
+  if(!code) return;
+  const s = getPublicView();
+  if(!s) return;
+  document.body.dataset.phase = s.phase;
+  const me = s.players.find(p=>p.id===uid);
+  const hasSup = s.relics.includes('support_charm');
+
+  // 上部バー
+  const curF = s.map && s.map.curId ? (()=>{
+    for(const r of s.map.rows) for(const n of r) if(n.id===s.map.curId) return n.f+1;
+    return 0;
+  })() : 0;
+  $('floorPill').textContent = s.phase==='lobby' ? 'ロビー' : curF ? `階層 ${curF}/15` : 'スタート前';
+  $('goldPill').classList.toggle('hidden', !me || s.phase==='lobby');
+  if(me) $('goldPill').textContent = `💰 ${me.gold}G`;
+
+  $('relicBar').innerHTML = s.relics.map(rid=>{
+    const r = RELICS[rid];
+    return `<span class="relic-chip" title="${esc(r.desc)}">${r.icon} ${esc(r.name)}</span>`;
+  }).join('');
+
+  // チャット・ログ
+  const cl = $('chatLog');
+  const nearBottom = cl.scrollHeight - cl.scrollTop - cl.clientHeight < 60;
+  cl.innerHTML =
+    s.log.map(t=>`<div class="sys">${esc(t)}</div>`).join('') +
+    s.chat.map(c=>`<div><b style="color:${c.color||'#4c6ef5'}">${esc(c.name)}</b>: ${esc(c.text)}</div>`).join('');
+  if(nearBottom) cl.scrollTop = cl.scrollHeight;
+
+  // 各ビュー
+  if(s.phase === 'lobby'){
+    showOnly('viewLobby');
+    $('lobbyPlayers').innerHTML = s.players.map(p=>
+      `<div class="p-chip" style="border-color:${p.color}">
+        <div class="p-avatar" style="background:${p.color}">${esc(p.name[0]||'?')}</div>
+        <div><div style="font-weight:800">${esc(p.name)}${p.id===s.hostId?' 👑':''}</div><div style="font-size:11px;color:#6c757d">準備完了</div></div>
+      </div>`).join('');
+    $('startBtn').classList.toggle('hidden', !isHost);
+    $('startBtn').textContent = `ゲーム開始（${s.players.length}人）`;
+    $('lobbyWait').textContent = isHost ? '1人からでも動作確認として開始できます。' : 'ホストがゲームを開始するのを待っています…';
+  }
+  else if(s.phase === 'map'){
+    showOnly('viewMap');
+    $('mapGuide').textContent = isHost ? 'あなたがホストです。光っているマスをタップして進みます。' : '相談チャットで相談しよう（ホストが進めます）';
+    renderMapSvg(s);
+    $('mapParty').innerHTML = s.players.map(p=>renderAllyCardHtml(p, p.id===uid, false)).join('');
+  }
+  else if(s.phase === 'battle' && s.battle){
+    showOnly('viewBattle');
+    $('battleTitle').textContent = s.battle.kind==='boss'?'👑 ボス戦':s.battle.kind==='elite'?'🔥 強敵戦':'⚔️ 通常戦闘';
+    $('turnBadge').textContent = `ターン ${s.battle.turn}`;
+    if(selectedCardIdx!==null && selectedCardIdx>=myPriv.hand.length) selectedCardIdx=null;
+    const selCi = selectedCardIdx!==null ? myPriv.hand[selectedCardIdx] : null;
+    const selCs = selCi ? cardStats(selCi.id, selCi.up) : null;
+
+    // 敵描画
+    $('enemiesRow').innerHTML = s.battle.enemies.map(e=>{
+      const pct = Math.max(0, Math.min(100, (e.hp/Math.max(1,e.maxHp))*100));
+      const it = intentText(e);
+      const tgt = selCs && selCs.target==='enemy' && e.hp>0;
+      return `<div class="enemy-card ${e.hp<=0?'dead':''} ${tgt?'targetable':''}" data-eid="${e.uid}">
+        ${e.hp>0?`<div class="enemy-intent ${it.cls}">${it.txt}</div>`:'<div class="enemy-intent">撃破</div>'}
+        <div class="enemy-emoji">${e.emoji}</div>
+        <div class="enemy-name">${esc(e.name)}</div>
+        <div class="hp-bar"><div class="hp-fill enemy" style="width:${pct}%"></div></div>
+        <div style="font-size:11px;font-weight:700">HP ${e.hp}/${e.maxHp} ${e.block?`<span class="badge b-blk">🛡️${e.block}</span>`:''} ${e.str?`<span class="badge b-str">💪${e.str}</span>`:''} ${e.vuln?`<span class="badge b-vuln">弱体${e.vuln}</span>`:''} ${e.weak?`<span class="badge b-weak">脱力${e.weak}</span>`:''}</div>
+      </div>`;
+    }).join('');
+
+    // 味方描画
+    const allyTgt = selCs && selCs.target==='ally';
+    $('alliesRow').innerHTML = s.players.map(p=>renderAllyCardHtml(p, p.id===uid, allyTgt)).join('');
+
+    // ターゲットヒント
+    if(selCs){
+      if(selCs.target==='enemy') $('targetHint').textContent = `「${selCs.name}」を使う敵をタップしてください`;
+      else if(selCs.target==='ally') $('targetHint').textContent = `「${selCs.name}」を使う味方をタップしてください`;
+      else $('targetHint').textContent = `「${selCs.name}」をもう一度タップで発動！`;
+    }else{
+      $('targetHint').textContent = me && me.down ? '倒れています（戦闘終了後に復活）' : me && me.ended ? '他のメンバーのターン終了を待っています…' : '';
+    }
+    $('cancelSelBtn').classList.toggle('hidden', !selCs);
+
+    // 自分ステータス
+    if(me){
+      $('myEngOrb').textContent = me.energy;
+      $('myHpTxt').textContent = `HP ${me.hp}/${me.maxHp}`;
+      $('myBlkTxt').textContent = `🛡️ ${me.block}`;
+      $('myDrawCnt').textContent = myPriv.drawCount;
+      $('myDiscCnt').textContent = myPriv.discCount;
+      $('endTurnBtn').disabled = me.down || me.ended;
+    }
+
+    // 手札
+    $('handRow').innerHTML = myPriv.hand.map((ci, idx)=>{
+      const cs = cardStats(ci.id, ci.up);
+      const unp = !me || me.down || me.ended || me.energy < cs.cost;
+      const reason = !me ? '' : me.down ? '戦闘不能' : me.ended ? '終了済' : me.energy < cs.cost ? 'エネ不足' : '';
+      return renderCardHtml(cs, {selected:idx===selectedCardIdx, unplayable:unp, reason, hasSup, attr:`data-hidx="${idx}"`});
+    }).join('');
+
+    // クリックイベント
+    $('handRow').querySelectorAll('.gcard').forEach(el=>{
+      const idx = Number(el.dataset.hidx);
+      el.onclick = ()=>{
+        if(!me || me.down || me.ended) return;
+        const ci = myPriv.hand[idx]; if(!ci) return;
+        const cs = cardStats(ci.id, ci.up);
+        if(me.energy < cs.cost) return;
+        if(selectedCardIdx === idx && !['enemy','ally'].includes(cs.target)){
+          act({type:'playCard', cardIdx:idx});
+          selectedCardIdx = null;
+          render();
+          return;
+        }
+        selectedCardIdx = idx;
+        render();
+      };
+    });
+    $('enemiesRow').querySelectorAll('.enemy-card.targetable').forEach(el=>{
+      el.onclick = ()=>{
+        if(selectedCardIdx===null) return;
+        act({type:'playCard', cardIdx:selectedCardIdx, targetId:el.dataset.eid});
+        selectedCardIdx = null; render();
+      };
+    });
+    $('alliesRow').querySelectorAll('.ally-card.targetable').forEach(el=>{
+      el.onclick = ()=>{
+        if(selectedCardIdx===null) return;
+        act({type:'playCard', cardIdx:selectedCardIdx, targetId:el.dataset.pid});
+        selectedCardIdx = null; render();
+      };
+    });
+  }
+  else if(s.phase === 'reward'){
+    showOnly('viewReward');
+    $('rewardSummary').textContent = '全員にゴールドが付与されました。デッキに加えるカードを1枚選べます。';
+    const done = me && me.rewardDone;
+    $('rewardCardArea').classList.toggle('hidden', done);
+    $('rewardDoneMsg').classList.toggle('hidden', !done);
+    $('rewardDoneMsg').textContent = 'あなたの報酬選択は完了しました。' + (isHost?'準備できたらマップへ進んでください。':'ホストがマップへ進めます。');
+    if(!done){
+      $('rewardCards').innerHTML = (myPriv.rewardChoices||[]).map(cid=>
+        renderCardHtml(cardStats(cid,false), {hasSup, attr:`data-rcid="${cid}"`})
+      ).join('');
+      $('rewardCards').querySelectorAll('.gcard').forEach(el=>{
+        el.onclick = ()=> act({type:'pickReward', cardId:el.dataset.rcid});
+      });
+    }
+    $('toMapFromRewardBtn').classList.toggle('hidden', !isHost);
+    $('toMapFromRewardBtn').textContent = s.players.every(p=>p.rewardDone) ? 'マップへ進む' : 'マップへ進む（未選択の人がいます）';
+  }
+  else if(s.phase === 'rest'){
+    showOnly('viewRest');
+    const done = me && me.restDone;
+    $('restChoices').classList.toggle('hidden', done);
+    $('upgradeList').classList.toggle('hidden', done || !showUpgradePicker);
+    $('restDoneMsg').classList.toggle('hidden', !done);
+    $('restDoneMsg').textContent = '休憩完了！' + (isHost?'マップへ進めます。':'ホストがマップへ進めます。');
+    if(!done && showUpgradePicker){
+      const ups = (myPriv.deck||[]).filter(c=>!c.up);
+      $('upgradeList').innerHTML = ups.map(c=>
+        renderCardHtml(cardStats(c.id,false), {hasSup, attr:`data-ucid="${c.uid}"`})
+      ).join('') || '<span class="note">強化できるカードがありません</span>';
+      $('upgradeList').querySelectorAll('.gcard').forEach(el=>{
+        el.onclick = ()=>{ showUpgradePicker=false; act({type:'restUpgrade', cardUid:el.dataset.ucid}); };
+      });
+    }
+    $('toMapFromRestBtn').classList.toggle('hidden', !isHost);
+    $('toMapFromRestBtn').textContent = s.players.every(p=>p.restDone) ? 'マップへ進む' : 'マップへ進む（休憩中の人がいます）';
+  }
+  else if(s.phase === 'shop' && s.shop){
+    showOnly('viewShop');
+    $('shopGold').textContent = me ? me.gold : 0;
+    $('shopCards').innerHTML = s.shop.cards.map((sc,i)=>{
+      const sold = me && sc.soldBy.includes(uid);
+      const can = me && !sold && me.gold >= sc.price;
+      return `<div style="text-align:center">
+        ${renderCardHtml(cardStats(sc.id,false), {unplayable:!can, reason:sold?'購入済':(!can?'G不足':''), hasSup, attr:`data-sidx="${i}"`})}
+        <div style="font-size:11px;font-weight:800;margin-top:3px;color:#e67700">${sc.price}G</div>
+      </div>`;
+    }).join('');
+    $('shopCards').querySelectorAll('.gcard:not(.unplayable)').forEach(el=>{
+      el.onclick = ()=> act({type:'shopBuyCard', idx:Number(el.dataset.sidx)});
+    });
+    const r = s.shop.relic;
+    $('shopRelicBtn').classList.toggle('hidden', !r || r.sold);
+    if(r && !r.sold){
+      $('shopRelicBtn').textContent = `${RELICS[r.id].icon} ${RELICS[r.id].name}（${r.price}G）`;
+      $('shopRelicBtn').disabled = !me || me.gold < r.price;
+    }
+    $('shopHealBtn').disabled = !me || me.gold < 45;
+    $('shopRemoveBtn').disabled = !me || me.gold < 50 || (myPriv.deck||[]).length <= 5;
+    $('removeList').classList.toggle('hidden', !showRemovePicker);
+    if(showRemovePicker){
+      $('removeList').innerHTML = (myPriv.deck||[]).map(c=>
+        renderCardHtml(cardStats(c.id,c.up), {hasSup, attr:`data-rmuid="${c.uid}"`})
+      ).join('');
+      $('removeList').querySelectorAll('.gcard').forEach(el=>{
+        el.onclick = ()=>{ showRemovePicker=false; act({type:'shopRemove', cardUid:el.dataset.rmuid}); };
+      });
+    }
+    $('toMapFromShopBtn').classList.toggle('hidden', !isHost);
+  }
+  else if(s.phase === 'event' && s.event){
+    showOnly('viewEvent');
+    const ev = s.event.data;
+    $('evEmoji').textContent = ev.emoji;
+    $('evTitle').textContent = ev.title;
+    $('evText').textContent = ev.text;
+    $('evChoices').innerHTML = s.event.resolved ? '' : ev.choices.map((ch,i)=>
+      `<button class="sky" ${isHost?'':'disabled'} data-eidx="${i}">${esc(ch.label)}</button>`
+    ).join('');
+    $('evChoices').querySelectorAll('button').forEach(b=>{
+      b.onclick = ()=> act({type:'eventChoice', idx:Number(b.dataset.eidx)});
+    });
+    $('evResult').textContent = s.event.resolved ? s.event.resultText : (isHost?'選択肢を選んでください':'ホストが選択します');
+    $('toMapFromEventBtn').classList.toggle('hidden', !(isHost && s.event.resolved));
+  }
+  else if(s.phase === 'won' || s.phase === 'lost'){
+    showOnly('viewEnd');
+    $('endEmoji').textContent = s.phase==='won' ? '🏆' : '💫';
+    $('endTitle').textContent = s.phase==='won' ? '1幕クリア！おめでとう！' : 'ゲームオーバー';
+    $('endText').textContent = s.phase==='won' ? '彗星竜アステラを打ち破り、星屑の塔を制覇しました！' : '全員が力尽きてしまいました。また挑戦しよう！';
+    $('restartBtn').classList.toggle('hidden', !isHost);
+  }
+
+  // デバッグ表示（?test=1 の時だけ）
+  if(isTestMode){
+    $('debugBox').classList.remove('hidden');
+    $('debugPre').textContent = JSON.stringify({
+      phase:s.phase, floor:curF, conn:$('conn').textContent, isHost,
+      players:s.players.map(p=>`${p.name}:${p.hp}/${p.maxHp}(手札${p.handCount})`),
+      enemies:s.battle?s.battle.enemies.map(e=>`${e.name}:${e.hp}(${e.intent?.t})`):[]
+    }, null, 2);
+  }
+}
+
+// =========================================================
+// 9. UIイベント登録 & セッション管理
+// =========================================================
+function genCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s=''; for(let i=0;i<6;i++) s+=chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+function enterRoom(){
+  $('home').classList.add('hidden');
+  $('room').classList.remove('hidden');
+  $('roomCodeDisp').textContent = code;
+  $('conn').textContent = '接続中…';
+  connect().catch(()=>{ $('conn').textContent='接続できません'; $('conn').className='err'; });
+  render();
+}
+
+$('createBtn').onclick = ()=>{
+  myName = $('nameIn').value.trim().slice(0,12);
+  if(!myName){ $('homeStatus').textContent='名前を入力してください'; return; }
+  code = genCode(); isHost = true; sessionLeft = false;
+  state = newState();
+  state.players.push({
+    id:uid, name:myName, pub:null, color:PLAYER_COLORS[0],
+    hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
+    ended:false, down:false, gold:60, restDone:false, rewardDone:false
+  });
+  state.privData[uid] = {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+  logMsg(`${myName}さんが部屋を作りました`);
+  saveSession(); enterRoom();
+};
+$('joinBtn').onclick = ()=>{
+  myName = $('nameIn').value.trim().slice(0,12);
+  code = $('codeIn').value.trim().toUpperCase();
+  if(!myName){ $('homeStatus').textContent='名前を入力してください'; return; }
+  if(code.length !== 6){ $('homeStatus').textContent='部屋コードは6文字です'; return; }
+  isHost = false; state = null; sessionLeft = false;
+  saveSession(); enterRoom();
+};
+$('leaveBtn').onclick = ()=>{
+  sessionLeft = true; saveSession();
+  if(client) try{ client.end(true); }catch(e){}
+  location.href = location.pathname;
+};
+$('copyCodeBtn').onclick = ()=>{
+  if(navigator.clipboard) navigator.clipboard.writeText(code);
+  $('copyCodeBtn').textContent = 'コピー済';
+  setTimeout(()=>$('copyCodeBtn').textContent='コードコピー', 1400);
+};
+$('copyInviteBtn').onclick = ()=>{
+  const text = `星屑の塔のぼりで一緒に遊ぼう！\n${location.origin+location.pathname}\n部屋コード: ${code}`;
+  if(navigator.clipboard) navigator.clipboard.writeText(text);
+  $('copyInviteBtn').textContent = 'コピー済';
+  setTimeout(()=>$('copyInviteBtn').textContent='招待文コピー', 1400);
+};
+
+$('startBtn').onclick = ()=> act({type:'start'});
+$('restartBtn').onclick = ()=> act({type:'restart'});
+$('endTurnBtn').onclick = ()=>{ selectedCardIdx=null; act({type:'endTurn'}); };
+$('cancelSelBtn').onclick = ()=>{ selectedCardIdx=null; render(); };
+$('skipRewardBtn').onclick = ()=> act({type:'pickReward', cardId:null});
+$('toMapFromRewardBtn').onclick = ()=> act({type:'toMap'});
+$('toMapFromRestBtn').onclick = ()=> act({type:'toMap'});
+$('toMapFromShopBtn').onclick = ()=> act({type:'toMap'});
+$('toMapFromEventBtn').onclick = ()=> act({type:'toMap'});
+$('restHealBtn').onclick = ()=> act({type:'restHeal'});
+$('restUpgradeBtn').onclick = ()=>{ showUpgradePicker = !showUpgradePicker; render(); };
+$('shopHealBtn').onclick = ()=> act({type:'shopHeal'});
+$('shopRelicBtn').onclick = ()=> act({type:'shopBuyRelic'});
+$('shopRemoveBtn').onclick = ()=>{ showRemovePicker = !showRemovePicker; render(); };
+
+function sendChat(){
+  const v = $('chatIn').value.trim();
+  if(!v) return;
+  $('chatIn').value = '';
+  act({type:'chat', text:v});
+}
+$('chatBtn').onclick = sendChat;
+$('chatIn').addEventListener('keydown', e=>{
+  if(e.key==='Enter' && !e.isComposing && e.keyCode!==229) sendChat();
+});
+
+// スマホのピンチズーム抑止
+document.addEventListener('gesturestart', e=>e.preventDefault(), {passive:false});
+
+// セッション自動復帰
+(function restore(){
+  if(new URLSearchParams(location.search).get('lobby')) return;
+  const s = LS.get('spirecoop_session');
+  if(!s) return;
+  $('nameIn').value = s.name || '';
+  $('codeIn').value = s.code || '';
+  const applyRestore = ()=>{
+    myName = s.name; code = s.code; sessionLeft = false;
+    if(s.isHost && s.snapshot){
+      isHost = true; state = s.snapshot; stateSeq = s.seq || state.seq || 0;
+      state.hostId = uid;
+      const me = state.players.find(p=>p.name===myName);
+      if(me && me.id !== uid){
+        state.privData[uid] = state.privData[me.id] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+        delete state.privData[me.id];
+        me.id = uid;
+      }
+      myPriv = state.privData[uid] || myPriv;
+    }else{ isHost = false; state = null; }
+    saveSession(); enterRoom();
+  };
+  if(s.left){
+    $('returnBtn').textContent = `前回の部屋に戻る（${s.code}）`;
+    $('returnBox').classList.remove('hidden');
+    $('returnBtn').onclick = applyRestore;
+    $('forgetBtn').onclick = ()=>{ LS.del('spirecoop_session'); $('returnBox').classList.add('hidden'); };
+    return;
+  }
+  applyRestore();
+})();
+
+// テスト用入口（状態確認＋?test=1時のみ操作可能）
+window.__gameTest = {
+  state: ()=> getPublicView(),
+  hand: ()=> [...(myPriv.hand||[])],
+  winBattle: ()=>{
+    if(!isTestMode || !isHost || !state || state.phase!=='battle') return false;
+    state.battle.enemies.forEach(e=>e.hp=0);
+    checkBattleEnd(); pubState(); return true;
+  },
+  advanceFloor: ()=>{
+    if(!isTestMode || !isHost || !state) return false;
+    if(['reward','rest','shop','event'].includes(state.phase)){ state.phase='map'; pubState(); return true; }
+    if(state.phase==='map'){
+      const cur = state.map.curId ? findNode(state.map.curId) : null;
+      const nid = cur ? cur.next[0] : state.map.rows[0][0].id;
+      applyAct({type:'pickNode', from:uid, nodeId:nid});
+      return true;
+    }
+    return false;
+  },
+  giveGold: (amt)=>{
+    if(!isTestMode || !isHost || !state) return false;
+    state.players.forEach(p=>p.gold+=Number(amt||100));
+    pubState(); return true;
+  },
+  // --- 以下、検証用フック（?test=1 の時だけ動作） ---
+  counts: ()=>({
+    cards:Object.keys(CARDS).length,
+    rewardCards:REWARD_POOL.length,
+    rewardByType:Object.fromEntries(['attack','defense','skill','support'].map(ty=>[ty,REWARD_POOL.filter(k=>CARDS[k].type===ty).length])),
+    starterDeck:STARTER_DECK.length,
+    enemies:Object.keys(ENEMIES),
+    normalGroups:NORMAL_GROUPS, eliteGroups:ELITE_GROUPS,
+    relics:Object.keys(RELICS).length,
+    events:EVENTS.length
+  }),
+  deck: ()=> [...(myPriv.deck||[])],
+  setHand: (ids, playerIdx=0)=>{
+    if(!isTestMode || !isHost || !state) return false;
+    const p = state.players[playerIdx]; if(!p) return false;
+    state.privData[p.id].hand = ids.map(id=>makeCardInstance(id,false));
+    pubState(); return true;
+  },
+  setHp: (playerIdx, hp)=>{
+    if(!isTestMode || !isHost || !state) return false;
+    const p = state.players[playerIdx]; if(!p) return false;
+    p.hp = hp; if(hp>0) p.down = false;
+    pubState(); return true;
+  },
+  downPlayer: (playerIdx)=>{
+    if(!isTestMode || !isHost || !state) return false;
+    const p = state.players[playerIdx]; if(!p) return false;
+    p.hp = 0; p.down = true; p.ended = true;
+    const pr = state.privData[p.id];
+    if(pr){ while(pr.hand.length) pr.disc.push(pr.hand.pop()); }
+    checkBattleEnd(); pubState(); return true;
+  },
+  setEnemyHp: (hp)=>{
+    if(!isTestMode || !isHost || !state || !state.battle) return false;
+    state.battle.enemies.forEach(e=>{ if(e.hp>0){ e.hp = hp; e.block = 0; } });
+    pubState(); return true;
+  },
+  forcePhase: (type, idx)=>{
+    if(!isTestMode || !isHost || !state) return false;
+    if(type==='battle' || type==='elite' || type==='boss'){ startBattle(type); }
+    else if(type==='rest'){ state.players.forEach(p=>p.restDone=false); state.phase='rest'; }
+    else if(type==='shop'){
+      const shopCards = shuffle(REWARD_POOL).slice(0,3).map(id=>({
+        id, price: CARDS[id].rarity==='rare'?75:CARDS[id].rarity==='uncommon'?55:40, soldBy:[]
+      }));
+      const availRelic = RELIC_POOL.filter(r=>!state.relics.includes(r));
+      state.shop = {cards:shopCards, relic:availRelic.length?{id:pick(availRelic),price:90,sold:false}:null};
+      state.phase = 'shop';
+    }
+    else if(type==='event'){
+      const ev = EVENTS[Number(idx||0) % EVENTS.length];
+      state.event = {data:ev, resolved:false, resultText:''};
+      state.phase = 'event';
+    }
+    else return false;
+    pubState(); return true;
+  }
+};
+</script>
+<script>
+// =========================================================
+// 10. 共通ロビー（ゲームROOM405）からの自動参加
+// =========================================================
+(function(){
+  const __p = new URLSearchParams(location.search);
+  if(!__p.get('lobby') || !__p.get('room') || !__p.get('name')) return;
+  const __code = __p.get('room').toUpperCase();
+  const __host = __p.get('host') === '1';
+  const __go = __p.get('go') || '';
+  myName = __p.get('name').slice(0,12);
+  try{ $('nameIn').value = myName; $('codeIn').value = __code; }catch(e){}
+  let __seen = '';
+  try{ __seen = localStorage.getItem('spirecoop_go') || ''; }catch(e){}
+  code = __code; sessionLeft = false;
+
+  if(__host && __go && __seen !== __go){
+    try{ localStorage.setItem('spirecoop_go', __go); }catch(e){}
+    isHost = true; state = newState();
+    state.players.push({
+      id:uid, name:myName, pub:null, color:PLAYER_COLORS[0],
+      hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
+      ended:false, down:false, gold:60, restDone:false, rewardDone:false
+    });
+    state.privData[uid] = {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+    logMsg(`${myName}さんが部屋を作りました`);
+    saveSession(); enterRoom();
+  }else if(__host){
+    const __s = LS.get('spirecoop_session');
+    if(__s && __s.isHost && __s.snapshot && __s.code === __code){
+      isHost = true; state = __s.snapshot; stateSeq = __s.seq || state.seq || 0; state.hostId = uid;
+      const me = state.players.find(p=>p.name===myName);
+      if(me && me.id !== uid){
+        state.privData[uid] = state.privData[me.id] || {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+        delete state.privData[me.id];
+        me.id = uid;
+      }
+      myPriv = state.privData[uid] || myPriv;
+      saveSession(); enterRoom();
+    }else{
+      isHost = true; state = newState();
+      state.players.push({
+        id:uid, name:myName, pub:null, color:PLAYER_COLORS[0],
+        hp:70, maxHp:70, block:0, energy:3, maxEnergy:3, str:0,
+        ended:false, down:false, gold:60, restDone:false, rewardDone:false
+      });
+      state.privData[uid] = {deck:[],draw:[],hand:[],disc:[],rewardChoices:[]};
+      saveSession(); enterRoom();
+    }
+  }else{
+    isHost = false; state = null; saveSession(); enterRoom();
+  }
+  const __back = $('backLink');
+  __back.textContent = '← ロビーに戻る';
+  __back.href = 'index.html?lobby=' + __code + '&name=' + encodeURIComponent(myName) + '&host=' + (__host ? '1' : '0');
+})();
+</script>
+</body>
+</html>
