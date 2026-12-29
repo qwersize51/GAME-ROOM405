@@ -489,8 +489,13 @@ const BROKERS = window.__MQTT_BROKER__ ? [window.__MQTT_BROKER__] : [
   'wss://broker.hivemq.com:8884/mqtt'
 ];
 
-let uid = Math.random().toString(36).slice(2, 10);
-let client = null, brokerIdx = 0, connectedOnce = false;
+let uid = (() => { try {
+  let v = localStorage.getItem('jumpcoop_uid');
+  if(!v || v.length < 6){ v = Math.random().toString(36).slice(2, 10); localStorage.setItem('jumpcoop_uid', v); }
+  return v;
+} catch(e){ return Math.random().toString(36).slice(2, 10); } })();
+let client = null, brokerIdx = 0, connectedOnce = false, clientEverConnected = false, disconnectedSince = 0;
+let pendingActs = []; // 切断中のチャット等（入力は古くなるので溜めない）
 let code = null, isHost = false, myName = '', state = null, stateSeq = 0;
 let joinTimer = null, sessionLeft = false;
 
@@ -665,7 +670,12 @@ function stepHostPhysics(dt){
 
   // 2) 各プレイヤーの移動・ジャンプ・重力・地形＆プレイヤー同士の当たり判定
   for(const p of state.players){
-    const inp = hostInputs[p.id] || { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+    let inp = hostInputs[p.id] || { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+    // 入力が途絶えたゲスト（切断・画面を閉じた等）は押しっぱなし扱いにしない
+    if(p.id !== uid && inp.at && Date.now() - inp.at > 3000 && (inp.left || inp.right || inp.jump)){
+      inp = hostInputs[p.id] = { left: false, right: false, jump: false,
+        jumpSeq: inp.jumpSeq || 0, handledJumpSeq: inp.handledJumpSeq || 0, at: inp.at };
+    }
     let move = 0;
     if(inp.left) move -= 1;
     if(inp.right) move += 1;
@@ -907,13 +917,16 @@ function applyAct(a){
     if(existing){
       // 同じ名前で再参加したら元のプレイヤー状態・座標・鍵を引き継ぐ
       const oldId = existing.id;
+      const sameId = oldId === a.from;
       if(oldId !== a.from){
         existing.id = a.from;
         hostInputs[a.from] = hostInputs[oldId] || { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+        hostInputs[a.from].at = Date.now();
         delete hostInputs[oldId];
         state.keys.forEach(k => { if(k.holderId === oldId) k.holderId = a.from; });
       }
-      logMsg(name + 'さんが復帰しました');
+      if(hostInputs[a.from]) hostInputs[a.from].at = Date.now();
+      if(!sameId) logMsg(name + 'さんが復帰しました');
       pubState(true);
       return;
     }
@@ -928,7 +941,7 @@ function applyAct(a){
         id: a.from, name, colorIdx: cIdx,
         x: sp.x, y: sp.y, vx: 0, vy: 0, onGround: false, facing: 1, inGoal: false
       });
-      hostInputs[a.from] = { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0 };
+      hostInputs[a.from] = { left: false, right: false, jump: false, jumpSeq: 0, handledJumpSeq: 0, at: Date.now() };
       logMsg(name + 'さんが参加しました');
       pubState(true);
     }
@@ -945,7 +958,8 @@ function applyAct(a){
       right: !!a.r,
       jump: !!a.j,
       jumpSeq: Math.max(prev.jumpSeq || 0, Number(a.js) || 0),
-      handledJumpSeq: prev.handledJumpSeq || 0
+      handledJumpSeq: prev.handledJumpSeq || 0,
+      at: Date.now()
     };
     stateDirty = true;
     return;
@@ -1000,7 +1014,12 @@ function act(a, qos = 1){
     applyAct(a);
     return;
   }
-  publish('act', { t: 'a', a }, false, qos);
+  if(client && client.connected){
+    publish('act', { t: 'a', a }, false, qos);
+  } else if(a.type !== 'join' && a.type !== 'input'){
+    pendingActs.push(a);
+    pendingActs = pendingActs.slice(-20);
+  }
 }
 
 /* =====================================================================
@@ -1026,6 +1045,8 @@ async function connect(){
 
   c.on('connect', () => {
     connectedOnce = true;
+    clientEverConnected = true;
+    disconnectedSince = 0;
     clearTimeout(failTimer);
     $('conn').textContent = '接続済み';
     c.subscribe(base() + 'state', { qos: 1 });
@@ -1035,6 +1056,9 @@ async function connect(){
       pubState(true);
     } else {
       act({ type: 'join' });
+      lastSentInputStr = ''; // 再接続後は現在の入力を送り直す
+      const queued = pendingActs; pendingActs = [];
+      queued.forEach(a => publish('act', { t: 'a', a }, false, 1));
       clearInterval(joinTimer);
       joinTimer = setInterval(() => {
         if(state && state.players && state.players.some(p => p.id === uid)){
@@ -1046,8 +1070,9 @@ async function connect(){
     }
   });
 
-  c.on('reconnect', () => { $('conn').textContent = '再接続中…'; });
-  c.on('offline',   () => { $('conn').textContent = '再接続中…'; });
+  c.on('reconnect', () => { $('conn').textContent = '再接続中…'; if(!disconnectedSince) disconnectedSince = Date.now(); });
+  c.on('offline',   () => { $('conn').textContent = '再接続中…'; if(!disconnectedSince) disconnectedSince = Date.now(); });
+  c.on('close',     () => { $('conn').textContent = '再接続中…'; if(!disconnectedSince) disconnectedSince = Date.now(); });
   c.on('error',     () => {});
 
   c.on('message', (topic, payload) => {
@@ -1058,7 +1083,8 @@ async function connect(){
     if(kind === 'act' && msg.t === 'a' && msg.a && isHost){
       applyAct(msg.a);
     } else if(kind === 'state' && msg.t === 's' && !isHost){
-      if(state && msg.state.seq <= (state.seq || 0) && msg.state.hostId === state.hostId) return;
+      if(state && msg.state.seq <= (state.seq || 0) && msg.state.hostId === state.hostId
+        && (msg.state.hostSeen || 0) <= (state.hostSeen || 0) + 2000) return;
       const prevPhase = state ? state.phase : null;
       const prevStage = state ? state.stageIdx : -1;
       const prevChatLen = state && state.chat ? state.chat.length : 0;
@@ -1087,6 +1113,64 @@ async function connect(){
     }
   });
 }
+
+// セッション切れ・画面切替からの復帰: 切れていたら再接続し、ゲストは再参加（＝状態の再同期要求）を送り直す
+let reconnectWatchdog = null;
+function ensureConnected(){
+  if(!code || sessionLeft) return;
+  if(client && !client.connected && clientEverConnected && !client.reconnecting){
+    // 接続試行中のクライアントに reconnect() を呼ぶと接続が壊れるので、確立後の切断だけ対象にする
+    try{ client.reconnect(); }catch(e){}
+  } else if(!client){
+    connect().catch(() => {});
+  }
+  if(client && client.connected){
+    if(isHost) pubState(true);
+    else { act({ type: 'join' }); lastSentInputStr = ''; }
+  }
+}
+function startReconnectWatchdog(){
+  if(reconnectWatchdog) return;
+  reconnectWatchdog = setInterval(() => {
+    if(!code || sessionLeft || document.hidden) return;
+    if(client && !client.connected && clientEverConnected){
+      // 長時間つながらない場合は次のブローカーへ切り替える（全員同じ順序で切り替わる）
+      if(disconnectedSince && Date.now() - disconnectedSince > 25000 && BROKERS.length > 1){
+        disconnectedSince = Date.now();
+        brokerIdx = (brokerIdx + 1) % BROKERS.length;
+        const old = client; client = null; connectedOnce = false; clientEverConnected = false;
+        try{ old.end(true); }catch(e){}
+        connect().catch(() => {});
+      } else ensureConnected();
+    } else if(client && client.connected && !isHost && (!state || !state.players || !state.players.some(p => p.id === uid))){
+      act({ type: 'join' });
+    }
+  }, 5000);
+}
+['pageshow', 'focus', 'online'].forEach(ev => window.addEventListener(ev, () => setTimeout(ensureConnected, 150)));
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden){
+    // 背面に回ったら入力を離し、最新状態を保存しておく（閉じられても復帰できるように）
+    myInput.left = false; myInput.right = false; myInput.jump = false;
+    syncBtnVisual();
+    if(code && !isHost && client && client.connected){
+      act({ type: 'input', l: 0, r: 0, j: 0, js: myInput.jumpSeq }, 0);
+    }
+    saveSession();
+    // 背面に回る直前に予約したrequestAnimationFrameは発火しないため、タイマーループを起こし直す
+    loopGen++;
+    const g = loopGen;
+    setTimeout(() => mainLoop(performance.now(), g), 50);
+  } else {
+    loopGen++;
+    const g = loopGen;
+    lastFrameTime = performance.now();
+    requestAnimationFrame(t => mainLoop(t, g));
+    setTimeout(ensureConnected, 150);
+  }
+});
+window.addEventListener('pagehide', () => saveSession());
+window.addEventListener('beforeunload', () => saveSession());
 
 /* =====================================================================
  * 8. クライアント予測・補間＆Canvas描画ループ
@@ -1526,10 +1610,13 @@ function drawScene(now){
  * 9. メインゲームループ（入力送信 25Hz・ホスト状態配信 18Hz・物理 60Hz）
  * ===================================================================== */
 let lastFrameTime = performance.now();
+let loopGen = 0; // 表示/背面切替で古いループ予約を無効化する世代番号
 let lastInputSendTime = 0;
 
-function mainLoop(now){
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+function mainLoop(now, gen){
+  if(gen !== undefined && gen !== loopGen) return; // 古い世代の予約は捨てる
+  // 背面でタイマーが間引かれても物理が遅れないよう、経過時間を細かく刻んで追いつく（最大1秒分）
+  const dt = Math.min(1.0, Math.max(0.001, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
 
   if(code && state){
@@ -1545,7 +1632,13 @@ function mainLoop(now){
       };
 
       if(state.phase === 'playing'){
-        stepHostPhysics(dt);
+        let remain = dt;
+        while(remain > 0){
+          const step = Math.min(remain, 1 / 60);
+          stepHostPhysics(step);
+          remain -= step;
+          if(state.phase !== 'playing') break;
+        }
 
         // 誰かが動いているか変化がある時のみ約18回/秒 (55ms間隔) で配信、静止時も1秒に1回同期
         const someoneMoving = state.players.some(p => Math.abs(p.vx) > 1 || Math.abs(p.vy) > 1 || !p.onGround);
@@ -1558,7 +1651,7 @@ function mainLoop(now){
       // 参加者側：入力に変化がある時のみ最大25回/秒 (40ms間隔) で act 送信
       if(state.phase === 'playing' && now - lastInputSendTime >= 40){
         const curStr = (myInput.left ? '1' : '0') + (myInput.right ? '1' : '0') + (myInput.jump ? '1' : '0') + ':' + myInput.jumpSeq;
-        if(curStr !== lastSentInputStr){
+        if(curStr !== lastSentInputStr || now - lastInputSendTime >= 1000){
           lastSentInputStr = curStr;
           lastInputSendTime = now;
           act({
@@ -1572,14 +1665,15 @@ function mainLoop(now){
       }
     }
 
-    updateClientPredictionAndInterpolation(dt);
+    updateClientPredictionAndInterpolation(Math.min(dt, 0.05));
   }
 
   drawScene(now);
   if(IS_TEST) updateDebugOverlay();
   // ホスト画面が背面でも物理・配信が止まらないよう、非表示時はタイマーで継続
-  if(document.hidden) setTimeout(() => mainLoop(performance.now()), 50);
-  else requestAnimationFrame(mainLoop);
+  const g = loopGen;
+  if(document.hidden) setTimeout(() => mainLoop(performance.now(), g), 50);
+  else requestAnimationFrame(t => mainLoop(t, g));
 }
 
 /* =====================================================================
@@ -1768,6 +1862,7 @@ function enterRoom(){
   $('roomCode').textContent = code;
   $('conn').textContent = '接続中…';
   connect().catch(() => { $('conn').textContent = '接続できません'; });
+  startReconnectWatchdog();
   updateUI();
 }
 
@@ -1920,6 +2015,9 @@ window.__gameTest = {
   state: () => state ? JSON.parse(JSON.stringify(state)) : null,
   isHost: () => isHost,
   uid: () => uid,
+  ensureConnected,
+  connState: () => client ? (client.connected ? 'connected' : 'disconnected') : 'none',
+  debugDrop: () => { if(!IS_TEST) return false; if(client) try{ client.end(true); }catch(e){} return true; },
   code: () => code,
   stages: () => STAGES,
   act: (a) => act(a),
@@ -1944,7 +2042,7 @@ window.__gameTest = {
 window.__game = window.__gameTest;
 
 // 描画＆物理ループ開始
-requestAnimationFrame(mainLoop);
+requestAnimationFrame(t => mainLoop(t, loopGen));
 </script>
 
 <script>

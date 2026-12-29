@@ -265,8 +265,11 @@ const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const BROKERS=window.__MQTT_BROKER__?[window.__MQTT_BROKER__]
   :['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-let uid=Math.random().toString(36).slice(2,10);
-let client=null,brokerIdx=0,connectedOnce=false;
+let uid=(()=>{try{let v=localStorage.getItem('scout_uid');
+  if(!v||v.length<6){v=Math.random().toString(36).slice(2,10);localStorage.setItem('scout_uid',v)}
+  return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
+let client=null,brokerIdx=0,connectedOnce=false,clientEverConnected=false,disconnectedSince=0;
+let pendingActs=[]; // 切断中に出した操作（再接続時に送り直す。ホスト側で妥当性は再判定される）
 let code=null,isHost=false,myName='',state=null,myHand=[],stateSeq=0;
 let myKeyPair=null,myPubJwk=null,joinTimer=null,sessionLeft=false;
 const base=()=>'scout/v1/'+code.toLowerCase()+'-k7x3q9w2z8/';
@@ -482,6 +485,7 @@ function applyAct(a){
     if(!name)return;
     const existing=state.players.find(p=>p.name===name);
     if(existing){
+      const sameId=existing.id===a.from;
       if(existing.id!==a.from){
         state.hands[a.from]=state.hands[existing.id]||[];
         delete state.hands[existing.id];
@@ -489,7 +493,7 @@ function applyAct(a){
         existing.id=a.from;
       }
       existing.pub=a.pub||existing.pub;
-      logMsg(name+'さんが戻ってきました');
+      if(!sameId)logMsg(name+'さんが戻ってきました');
     }else if(state.phase==='lobby'&&state.players.length<5){
       state.players.push({id:a.from,name,pub:a.pub||null,total:0,captured:0,chips:0,ssUsed:false,ready:false});
       state.hands[a.from]=[];
@@ -568,7 +572,8 @@ function applyAct(a){
 function act(a){
   a.from=uid;a.name=myName;
   if(isHost){applyAct(a);return}
-  publish('act',{t:'a',a});
+  if(client&&client.connected)publish('act',{t:'a',a});
+  else if(a.type!=='join'){pendingActs.push(a);pendingActs=pendingActs.slice(-20)}
 }
 </script>
 
@@ -583,7 +588,7 @@ async function connect(){
   client=c;
   let failTimer=setTimeout(()=>{if(!connectedOnce&&brokerIdx<BROKERS.length-1){brokerIdx++;try{c.end(true)}catch(e){}connect()}},9000);
   c.on('connect',()=>{
-    connectedOnce=true;clearTimeout(failTimer);
+    connectedOnce=true;clientEverConnected=true;disconnectedSince=0;clearTimeout(failTimer);
     $('conn').textContent='接続済み';
     c.subscribe(base()+'state',{qos:1});
     c.subscribe(base()+'act',{qos:1});
@@ -591,6 +596,8 @@ async function connect(){
     if(isHost){pubState()}
     else{
       act({type:'join',pub:myPubJwk});
+      const queued=pendingActs;pendingActs=[];
+      queued.forEach(a=>publish('act',{t:'a',a}));
       clearInterval(joinTimer);
       joinTimer=setInterval(()=>{
         if(state&&state.players.some(p=>p.id===uid)){clearInterval(joinTimer);return}
@@ -598,15 +605,17 @@ async function connect(){
       },4000);
     }
   });
-  c.on('reconnect',()=>{$('conn').textContent='再接続中…'});
-  c.on('offline',()=>{$('conn').textContent='再接続中…'});
+  c.on('reconnect',()=>{$('conn').textContent='再接続中…';if(!disconnectedSince)disconnectedSince=Date.now()});
+  c.on('offline',()=>{$('conn').textContent='再接続中…';if(!disconnectedSince)disconnectedSince=Date.now()});
+  c.on('close',()=>{$('conn').textContent='再接続中…';if(!disconnectedSince)disconnectedSince=Date.now()});
   c.on('error',()=>{});
   c.on('message',async(topic,payload)=>{
     let msg;try{msg=JSON.parse(payload.toString())}catch(e){return}
     const kind=topic.split('/').pop();
     if(kind==='act'&&msg.t==='a'&&msg.a&&isHost)applyAct(msg.a);
     else if(kind==='state'&&msg.t==='s'&&!isHost){
-      if(state&&msg.state.seq<=(state.seq||0)&&msg.state.hostId===state.hostId)return;
+      if(state&&msg.state.seq<=(state.seq||0)&&msg.state.hostId===state.hostId
+        &&(msg.state.hostSeen||0)<=(state.hostSeen||0)+2000)return;
       state=msg.state;render();
     }
     else if(kind==='priv'&&msg.t==='priv'&&msg.to===uid&&!isHost){
@@ -617,12 +626,50 @@ async function connect(){
     }
   });
 }
+// セッション切れ・画面切替からの復帰: 切れていたら再接続し、ゲストは再参加（＝状態・手札の再同期要求）を送り直す
+let reconnectWatchdog=null;
+function ensureConnected(){
+  if(!code||sessionLeft)return;
+  if(client&&!client.connected&&clientEverConnected&&!client.reconnecting){
+    // 接続試行中のクライアントに reconnect() を呼ぶと接続が壊れるので、確立後の切断だけ対象にする
+    try{client.reconnect()}catch(e){}
+  }else if(!client){connect().catch(()=>{})}
+  if(client&&client.connected){
+    if(isHost)pubState();
+    else act({type:'join',pub:myPubJwk});
+  }
+}
+function startReconnectWatchdog(){
+  if(reconnectWatchdog)return;
+  reconnectWatchdog=setInterval(()=>{
+    if(!code||sessionLeft||document.hidden)return;
+    if(client&&!client.connected&&clientEverConnected){
+      // 長時間つながらない場合は次のブローカーへ切り替える（全員同じ順序で切り替わる）
+      if(disconnectedSince&&Date.now()-disconnectedSince>25000&&BROKERS.length>1){
+        disconnectedSince=Date.now();brokerIdx=(brokerIdx+1)%BROKERS.length;
+        const old=client;client=null;connectedOnce=false;clientEverConnected=false;
+        try{old.end(true)}catch(e){}
+        connect().catch(()=>{});
+      }else ensureConnected();
+    }else if(client&&client.connected&&!isHost&&(!state||!state.players.some(p=>p.id===uid))){
+      act({type:'join',pub:myPubJwk});
+    }
+  },5000);
+}
+['pageshow','focus','online'].forEach(ev=>window.addEventListener(ev,()=>setTimeout(ensureConnected,150)));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)saveSession();
+  else setTimeout(ensureConnected,150);
+});
+window.addEventListener('pagehide',()=>saveSession());
+window.addEventListener('beforeunload',()=>saveSession());
 function enterRoom(){
   $('home').classList.add('hidden');
   $('room').classList.remove('hidden');
   $('roomCode').textContent=code;
   $('conn').textContent='接続中…';
   connect().catch(()=>{$('conn').textContent='接続できません'});
+  startReconnectWatchdog();
   render();
 }
 function genCode(){
@@ -991,7 +1038,10 @@ function restoreFrom(s){
   restoreFrom(s);
 })();
 window.__game={getState:()=>isHost?publicState():state,getHand:()=>myHand.map(c=>({...c})),act,
-  isHost:()=>isHost,uid:()=>uid,
+  isHost:()=>isHost,uid:()=>uid,ensureConnected,
+  connState:()=>client?(client.connected?'connected':'disconnected'):'none',
+  debugDrop:()=>{if(!new URLSearchParams(location.search).get('test'))return false;
+    if(client)try{client.end(true)}catch(e){} return true},
   debugDeal:(hands)=>{ // テスト用（?test=1 の部屋主のみ）
     if(!isHost||!new URLSearchParams(location.search).get('test'))return false;
     state.players.forEach((p,i)=>{state.hands[p.id]=(hands[i]||[]).map(c=>({a:c[0],b:c[1]}))});

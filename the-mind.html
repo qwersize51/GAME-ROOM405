@@ -281,11 +281,20 @@ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const FINAL={2:12,3:10,4:8};
 const REWARD={2:'star',3:'life',5:'star',6:'life',8:'star',9:'life'};
 const BROKERS=window.__MQTT_BROKER__?[window.__MQTT_BROKER__]
+  :(new URLSearchParams(location.search).get('test')&&LS.get('themind_broker'))?[LS.get('themind_broker')]
   :['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-let uid=Math.random().toString(36).slice(2,10);
+const savedSession0=LS.get('themind_session');
+let uid=LS.get('themind_uid')||(savedSession0&&savedSession0.uid)
+  ||Math.random().toString(36).slice(2,10);
+LS.set('themind_uid',uid);
 let client=null,brokerIdx=0,connectedOnce=false;
 let code=null,isHost=false,myName='',state=null,myHand=[],stateSeq=0;
 let myKeyPair=null,myPubJwk=null,joinTimer=null,sessionLeft=false;
+let disconnectedSince=0,connectingPromise=null,lastEnsureAt=0,lastJoinAt=0;
+let recoveringHost=false,recoveredState=null,lastHostSeen=0,leaving=false;
+let heartbeatTimer=null,presenceTimer=null;
+let pendingActs=LS.get('themind_pending_acts')||[]; // 部屋主の確認(processedActs)まで再送する操作
+function savePendingActs(){LS.set('themind_pending_acts',pendingActs)}
 const base=()=>'themind/v1/'+code.toLowerCase()+'-k7x3q9w2z8/';
 function loadMqttLib(){
   if(window.mqtt)return Promise.resolve();
@@ -322,12 +331,56 @@ function publicState(){
   const s=state;
   return {code:s.code,phase:s.phase,hostId:s.hostId,level:s.level,finalLevel:s.finalLevel,
     lives:s.lives,stars:s.stars,pile:s.pile,discarded:s.discarded,chat:s.chat,log:s.log,
-    shuriken:s.shuriken,seq:s.seq,hostSeen:Date.now(),
+    shuriken:s.shuriken,seq:s.seq,hostSeen:Date.now(),processedActs:s.processedActs||[],
     players:s.players.map(p=>({id:p.id,name:p.name,count:(s.hands[p.id]||[]).length}))};
 }
 function saveSession(){
-  if(code)LS.set('themind_session',{code,name:myName,isHost,left:sessionLeft,
+  if(code)LS.set('themind_session',{code,name:myName,uid,isHost,left:sessionLeft,
     snapshot:isHost&&state?state:null,seq:stateSeq});
+}
+function saveGuestSnapshot(){
+  if(!isHost&&state&&code)LS.set('themind_guest_'+code,{state,hand:myHand,ts:Date.now()});
+}
+function pubStateRetained(){
+  if(!isHost||!state||!client||!client.connected)return;
+  publish('state',{t:'s',state:publicState()},true);
+  saveSession();sendHands();
+}
+function handMismatch(){
+  if(!state||state.phase!=='playing')return false;
+  const me=state.players.find(pl=>pl.id===uid);
+  return !!me&&me.count!==myHand.length;
+}
+function sendJoin(){
+  const now=Date.now();
+  if(now-lastJoinAt<3000)return;
+  lastJoinAt=now;
+  act({type:'join',pub:myPubJwk});
+}
+function resyncNow(){
+  if(!code||!client||!client.connected||recoveringHost)return;
+  if(isHost){pubStateRetained()}
+  else{
+    if(!state||!state.players.some(pl=>pl.id===uid)||handMismatch())sendJoin();
+    flushPendingActs();
+  }
+}
+// 切断・セッション切れ・画面復帰時の接続保証。長時間切断や終了済みクライアントは
+// 次のブローカーで作り直す（ブローカー障害時の自動切替）。
+function ensureConnected(force){
+  if(!code||leaving)return;
+  const now=Date.now();
+  if(!force&&now-lastEnsureAt<1000)return;
+  lastEnsureAt=now;
+  if(client&&client.connected){disconnectedSince=0;resyncNow();return}
+  if(connectingPromise&&now-(disconnectedSince||now)<25000)return; // 初回接続中は邪魔しない
+  if(client&&client.reconnecting&&now-(disconnectedSince||now)<25000){
+    try{client.reconnect()}catch(e){}return;
+  }
+  if(client){try{client.end(true)}catch(e){}client=null;
+    if(connectedOnce)brokerIdx=(brokerIdx+1)%BROKERS.length}
+  disconnectedSince=now;
+  connect();
 }
 async function sendHands(){
   if(!isHost||!state)return;
@@ -343,6 +396,8 @@ async function sendHands(){
 }
 function pubState(){
   if(!isHost||!state)return;
+  state.processedActs=state.processedActs||[];
+  const me=state.players.find(pl=>pl.id===uid);if(me)me.seen=Date.now();
   state.seq=++stateSeq;
   publish('state',{t:'s',state:publicState()},true);
   saveSession();
@@ -352,7 +407,7 @@ function pubState(){
 function logMsg(text){state.log.push(text);state.log=state.log.slice(-40)}
 function newState(){
   return {code,phase:'lobby',hostId:uid,players:[],hands:{},level:0,finalLevel:0,
-    lives:0,stars:0,pile:[],discarded:[],chat:[],log:[],shuriken:null,seq:0};
+    lives:0,stars:0,pile:[],discarded:[],chat:[],log:[],shuriken:null,seq:0,processedActs:[]};
 }
 function dealLevel(){
   const deck=shuffle(Array.from({length:100},(_,i)=>i+1));
@@ -381,13 +436,20 @@ function checkLevelEnd(){
 }
 function applyAct(a){
   if(!isHost||!state)return;
+  state.processedActs=state.processedActs||[];
   const me=state.players.find(p=>p.id===a.from);
+  if(a.type==='ping'){if(me)me.seen=Date.now();return}
+  if(a.type!=='join'&&a.actId&&state.processedActs.includes(a.actId)){pubState();return}
   if(a.type==='join'){
     const name=String(a.name||'').slice(0,12).trim();
     if(!name)return;
     const existing=state.players.find(p=>p.name===name);
     if(existing){
-      // 同じ名前で再参加: 元の席・手札を引き継ぐ
+      // 同じ名前で再参加: 元の席・手札を引き継ぐ。
+      // ロビーで同名の人が今もいる場合は乗っ取らず、離席が確認できてから引き継ぐ。
+      const stale=!existing.seen||Date.now()-existing.seen>12000;
+      if(existing.id!==a.from&&state.phase==='lobby'&&!stale)return;
+      const wasAway=existing.id!==a.from||stale;
       if(existing.id!==a.from){
         state.hands[a.from]=state.hands[existing.id]||[];
         delete state.hands[existing.id];
@@ -398,9 +460,10 @@ function applyAct(a){
         existing.id=a.from;
       }
       existing.pub=a.pub||existing.pub;
-      logMsg(name+'さんが戻ってきました');
+      existing.seen=Date.now();
+      if(wasAway)logMsg(name+'さんが戻ってきました');
     }else if(state.phase==='lobby'&&state.players.length<4){
-      state.players.push({id:a.from,name,pub:a.pub||null});
+      state.players.push({id:a.from,name,pub:a.pub||null,seen:Date.now()});
       state.hands[a.from]=[];
       logMsg(name+'さんが参加しました');
     }else{
@@ -409,6 +472,9 @@ function applyAct(a){
     pubState();return;
   }
   if(!me)return;
+  me.seen=Date.now();
+  if(a.actId){state.processedActs.push(a.actId);
+    state.processedActs=state.processedActs.slice(-120)}
   if(a.type==='chat'){
     const text=String(a.text||'').slice(0,200).trim();
     if(text){state.chat.push({name:me.name,text});state.chat=state.chat.slice(-60);pubState()}
@@ -498,59 +564,193 @@ function maybeFireShuriken(){
   state.shuriken=null;
   checkLevelEnd();
 }
+const ACK_TYPES=['play','chat','shurikenPropose','shurikenAgree','shurikenDisagree','start','next','rematch'];
 function act(a){
   a.from=uid;a.name=myName;
+  if(!a.actId)a.actId=uid+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   if(isHost){applyAct(a);return}
-  publish('act',{t:'a',a});
+  a.code=code;
+  if(ACK_TYPES.includes(a.type)&&!pendingActs.some(x=>x.actId===a.actId)){
+    pendingActs.push(a);savePendingActs();
+  }
+  if(client&&client.connected)publish('act',{t:'a',a});
+  else if(a.type!=='ping'&&a.type!=='join')
+    $('conn').textContent='再接続中…（操作は自動で再送します）';
 }
-async function connect(){
+function flushPendingActs(){
+  if(isHost){
+    const mine=pendingActs.filter(a=>a.code===undefined||a.code===code);
+    if(mine.length){pendingActs=pendingActs.filter(a=>!(a.code===undefined||a.code===code));
+      savePendingActs();mine.forEach(a=>applyAct(a))}
+    return;
+  }
+  if(!state||!client||!client.connected)return;
+  const done=new Set(state.processedActs||[]);
+  const before=pendingActs.length;
+  pendingActs=pendingActs.filter(a=>a.code===undefined||a.code===code)
+    .filter(a=>!done.has(a.actId));
+  if(pendingActs.length!==before)savePendingActs();
+  pendingActs.forEach(a=>publish('act',{t:'a',a}));
+}
+function connect(){
+  if(connectingPromise)return connectingPromise;
+  connectingPromise=(async()=>{
   await makeKeys();
   await loadMqttLib();
-  const url=BROKERS[brokerIdx];
-  const c=mqtt.connect(url,{clientId:'themind-'+uid+'-'+Math.random().toString(36).slice(2,8),
-    reconnectPeriod:2000,connectTimeout:8000});
-  client=c;
-  let failTimer=setTimeout(()=>{if(!connectedOnce&&brokerIdx<BROKERS.length-1){brokerIdx++;try{c.end(true)}catch(e){}connect()}},9000);
-  c.on('connect',()=>{
-    connectedOnce=true;clearTimeout(failTimer);
-    $('conn').textContent='接続済み';
-    c.subscribe(base()+'state',{qos:1});
-    c.subscribe(base()+'act',{qos:1});
-    c.subscribe(base()+'priv',{qos:1});
-    if(isHost){pubState()}
-    else{
-      act({type:'join',pub:myPubJwk});
-      clearInterval(joinTimer);
-      joinTimer=setInterval(()=>{
-        if(state&&state.players.some(p=>p.id===uid)){clearInterval(joinTimer);return}
-        act({type:'join',pub:myPubJwk});
-      },4000);
-    }
-  });
-  c.on('reconnect',()=>{$('conn').textContent='再接続中…'});
-  c.on('offline',()=>{$('conn').textContent='再接続中…'});
-  c.on('error',()=>{});
-  c.on('message',async(topic,payload)=>{
-    let msg;try{msg=JSON.parse(payload.toString())}catch(e){return}
-    const kind=topic.split('/').pop();
-    if(kind==='act'&&msg.t==='a'&&msg.a&&isHost)applyAct(msg.a);
-    else if(kind==='state'&&msg.t==='s'&&!isHost){
-      if(state&&msg.state.seq<=(state.seq||0)&&msg.state.hostId===state.hostId)return;
-      state=msg.state;render();
-    }
-    else if(kind==='priv'&&msg.t==='priv'&&msg.to===uid&&!isHost){
-      try{
-        const d=await decryptMine(msg);
-        myHand=d.hand||[];render();
-      }catch(e){}
-    }
-  });
+  return new Promise(resolve=>{
+    let settled=false;
+    const tryBroker=()=>{
+      if(brokerIdx>=BROKERS.length){$('conn').textContent='接続できません';
+        if(!settled){settled=true;resolve(false)}return}
+      $('conn').textContent='接続中…';
+      const c=mqtt.connect(BROKERS[brokerIdx],{clientId:'themind-'+uid+'-'+Math.random().toString(36).slice(2,8),
+        clean:true,reconnectPeriod:2000,connectTimeout:8000});
+      client=c;
+      const failTimer=setTimeout(()=>{
+        if(!connectedOnce){try{c.end(true)}catch(e){}brokerIdx++;tryBroker()}
+      },9000);
+      c.on('connect',()=>{
+        if(c!==client)return;
+        clearTimeout(failTimer);connectedOnce=true;disconnectedSince=0;
+        $('conn').textContent='接続済み';
+        c.subscribe([base()+'state',base()+'act',base()+'priv'],{qos:1});
+        if(isHost){pubState()}
+        else if(!recoveringHost){if(state)render();lastJoinAt=0;sendJoin();flushPendingActs()}
+        if(!settled){settled=true;resolve(true)}
+      });
+      c.on('reconnect',()=>{$('conn').textContent='再接続中…'});
+      c.on('offline',()=>{$('conn').textContent='再接続中…';
+        if(!disconnectedSince)disconnectedSince=Date.now()});
+      c.on('close',()=>{if(c===client&&!disconnectedSince)disconnectedSince=Date.now()});
+      c.on('error',()=>{
+        if(!connectedOnce){clearTimeout(failTimer);try{c.end(true)}catch(e){}
+          brokerIdx++;tryBroker()}
+      });
+      c.on('message',async(topic,payload)=>{
+        let msg;try{msg=JSON.parse(payload.toString())}catch(e){return}
+        const kind=topic.split('/').pop();
+        if(kind==='act'&&msg.t==='a'&&msg.a&&isHost)applyAct(msg.a);
+        else if(kind==='state'&&msg.t==='s'&&!isHost){
+          if(recoveringHost){recoveredState=msg.state;lastHostSeen=Date.now();return}
+          const prevHost=state&&state.hostId;
+          if(state&&msg.state.seq<=(state.seq||0)&&msg.state.hostId===state.hostId)return;
+          state=msg.state;lastHostSeen=msg.state.hostSeen||Date.now();
+          saveGuestSnapshot();render();flushPendingActs();
+          // 部屋主交代・手札枚数のずれがあれば再参加して手札を送り直してもらう
+          if(prevHost&&prevHost!==state.hostId)sendJoin();
+          else if(handMismatch())sendJoin();
+        }
+        else if(kind==='priv'&&msg.t==='priv'&&msg.to===uid&&!isHost){
+          try{
+            const d=await decryptMine(msg);
+            myHand=d.hand||[];saveGuestSnapshot();render();
+          }catch(e){}
+        }
+      });
+    };
+    tryBroker();
+  })})().finally(()=>{connectingPromise=null});
+  return connectingPromise;
 }
-function enterRoom(){
+function startTimers(){
+  if(heartbeatTimer)clearInterval(heartbeatTimer);
+  heartbeatTimer=setInterval(()=>{if(isHost)pubStateRetained()},20000);
+  if(presenceTimer)clearInterval(presenceTimer);
+  presenceTimer=setInterval(()=>{
+    if(isHost||!code||recoveringHost||!client||!client.connected)return;
+    if(!state||!state.players.some(pl=>pl.id===uid)||handMismatch())sendJoin();
+    else act({type:'ping'});
+  },8000);
+}
+// retainedの公開状態から部屋主として復帰する。手札の中身は秘匿のため分からないので、
+// 場・捨て札を除いた山から「残り枚数」だけ配り直す（レベル・ライフ・手裏剣は維持）。
+function adoptPublicState(r){
+  const counts=r.players.map(pl=>pl.count||0);
+  state={code,phase:r.phase,hostId:uid,
+    players:r.players.map(pl=>({id:pl.id,name:pl.name,pub:null,seen:0})),
+    hands:{},level:r.level,finalLevel:r.finalLevel,lives:r.lives,stars:r.stars,
+    pile:r.pile||[],discarded:r.discarded||[],chat:r.chat||[],log:r.log||[],
+    shuriken:null,seq:r.seq||0,processedActs:r.processedActs||[]};
+  state.players.forEach(pl=>{state.hands[pl.id]=[]});
+  if(state.phase==='playing'){
+    const used=new Set([...state.pile.map(x=>x.card),
+      ...state.discarded.map(x=>x.card)]);
+    const deck=shuffle(Array.from({length:100},(_,i)=>i+1).filter(c=>!used.has(c)));
+    let at=0;
+    state.players.forEach((pl,i)=>{
+      state.hands[pl.id]=deck.slice(at,at+counts[i]).sort((a,b)=>a-b);
+      at+=counts[i];
+    });
+    logMsg('部屋主が戻ってきました。手札は残り枚数で配り直しました');
+  }else{
+    logMsg('部屋主が戻ってきました');
+  }
+  remapSelfToUid();
+}
+function remapSelfToUid(){
+  const me=state.players.find(pl=>pl.name===myName);
+  if(me&&me.id!==uid){
+    state.hands[uid]=state.hands[me.id]||[];
+    delete state.hands[me.id];
+    if(state.shuriken){
+      state.shuriken.agrees=state.shuriken.agrees.map(id=>id===me.id?uid:id);
+      if(state.shuriken.by===me.id)state.shuriken.by=uid;
+    }
+    me.id=uid;
+  }
+  if(me)me.seen=Date.now();
+  state.hostId=uid;
+  myHand=[...(state.hands[uid]||[])].sort((a,b)=>a-b);
+}
+async function enterRoom(opts){
+  opts=opts||{};
   $('home').classList.add('hidden');
   $('room').classList.remove('hidden');
   $('roomCode').textContent=code;
   $('conn').textContent='接続中…';
+  startTimers();
+  if(opts.restore||opts.check){
+    // 部屋主復帰: retained状態を収集し、保存スナップショットと新しい方を採用する
+    // （新規ロビーで進行中の盤面を上書きしない）
+    const snapshot=(state&&state.code===code)?state:null;
+    isHost=false;recoveringHost=true;recoveredState=null;
+    LS.set('themind_session',{code,name:myName,uid,isHost:true,left:false,
+      snapshot,seq:snapshot?(snapshot.seq||0):0});
+    if(snapshot){state=snapshot;remapSelfToUid();render()}
+    await connect().catch(()=>{$('conn').textContent='接続できません'});
+    const t0=Date.now();
+    while(Date.now()-t0<1500&&!recoveredState)
+      await new Promise(r=>setTimeout(r,100));
+    await new Promise(r=>setTimeout(r,300));
+    recoveringHost=false;
+    const r=recoveredState;
+    const rUsable=r&&r.players&&r.players.some(pl=>pl.name===myName)
+      &&(!snapshot||(r.seq||0)>(snapshot.seq||0))
+      &&(opts.restore||(['playing','levelclear'].includes(r.phase)
+          &&Date.now()-(r.hostSeen||0)<15*60*1000));
+    if(rUsable){
+      adoptPublicState(r);
+    }else if(snapshot){
+      state=snapshot;state.processedActs=state.processedActs||[];
+      remapSelfToUid();
+    }else{
+      state=newState();
+      state.players.push({id:uid,name:myName,pub:null,seen:Date.now()});
+      state.hands[uid]=[];myHand=[];
+      logMsg(myName+'さんが部屋を作りました');
+    }
+    isHost=true;
+    stateSeq=Math.max(state.seq||0,snapshot?(snapshot.seq||0):0);
+    saveSession();render();
+    if(client&&client.connected)pubState();
+    flushPendingActs();
+    return;
+  }
+  if(!isHost&&!state){
+    const gs=LS.get('themind_guest_'+code);
+    if(gs&&gs.state&&gs.state.code===code){state=gs.state;myHand=gs.hand||[]}
+  }
+  saveSession();
   connect().catch(()=>{$('conn').textContent='接続できません'});
   render();
 }
@@ -564,10 +764,10 @@ $('createBtn').onclick=()=>{
   if(!myName){$('status').textContent='名前を入力してください';return}
   code=genCode();isHost=true;sessionLeft=false;
   state=newState();
-  state.players.push({id:uid,name:myName,pub:null});
+  state.players.push({id:uid,name:myName,pub:null,seen:Date.now()});
   state.hands[uid]=[];
   logMsg(myName+'さんが部屋を作りました');
-  saveSession();enterRoom();
+  saveSession();enterRoom({fresh:true});
 };
 $('joinBtn').onclick=()=>{
   myName=$('name').value.trim().slice(0,12);
@@ -578,12 +778,13 @@ $('joinBtn').onclick=()=>{
   saveSession();enterRoom();
 };
 $('leaveBtn').onclick=()=>{
-  sessionLeft=true;saveSession();
+  leaving=true;sessionLeft=true;saveSession();
+  pendingActs=[];savePendingActs();
   if(client)try{client.end(true)}catch(e){}
   location.href=location.pathname;
 };
 $('copyBtn').onclick=()=>{
-  const text='ザ・マインド（ゲームROOM405 No.405-03）で遊びましょう！\n'+location.origin+location.pathname+'\n部屋コード: '+code;
+  const text='ザ・マインド（ゲームROOM405 No.405-03）で遊びましょう！\n'+location.origin+location.pathname+'?room='+code+'\n部屋コード: '+code;
   if(navigator.clipboard)navigator.clipboard.writeText(text);
   $('copyBtn').textContent='コピーしました';
   setTimeout(()=>$('copyBtn').textContent='招待文をコピー',1500);
@@ -732,40 +933,61 @@ function render(){
   cl.innerHTML=log+chat;
   if(nearBottom)cl.scrollTop=cl.scrollHeight;
 }
+// 切断監視: 終了済み・25秒以上切断なら次のブローカーで作り直す
+setInterval(()=>{
+  if(!code||leaving)return;
+  if(client&&client.connected){disconnectedSince=0;return}
+  if(connectingPromise)return;
+  if(!disconnectedSince)disconnectedSince=Date.now();
+  if(!client||(client.disconnected&&!client.reconnecting)
+     ||Date.now()-disconnectedSince>25000)ensureConnected(true);
+},5000);
+// タブ/アプリ切替・bfcache復帰・オンライン復帰で再接続と再同期
+function onWake(){if(document.visibilityState&&document.visibilityState!=='visible')return;ensureConnected()}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')onWake();
+  else if(!leaving){saveSession();saveGuestSnapshot();savePendingActs()}
+});
+window.addEventListener('pageshow',onWake);
+window.addEventListener('focus',onWake);
+window.addEventListener('online',()=>ensureConnected(true));
+window.addEventListener('pagehide',()=>{if(leaving)return;
+  saveSession();saveGuestSnapshot();savePendingActs()});
 // 復帰
 (function restore(){
-  if(new URLSearchParams(location.search).get('lobby'))return;
+  const q=new URLSearchParams(location.search);
+  if(q.get('lobby'))return;
   const s=LS.get('themind_session');
-  if(!s)return;
-  $('name').value=s.name||'';$('codeIn').value=s.code||'';
+  const roomParam=(q.get('room')||'').toUpperCase();
+  if(!s||!s.code){
+    if(roomParam)$('codeIn').value=roomParam;
+    return;
+  }
+  $('name').value=s.name||'';
+  $('codeIn').value=roomParam||s.code||'';
+  // 別の部屋への招待リンクを開いた場合は前回の部屋へ自動復帰しない
+  if(roomParam&&roomParam!==s.code)return;
+  const enter=()=>{
+    myName=s.name;code=s.code;sessionLeft=false;
+    if(s.isHost){isHost=true;state=s.snapshot||null;enterRoom({restore:true})}
+    else{isHost=false;state=null;enterRoom()}
+  };
   if(s.left){
     $('returnBtn').textContent='前回の部屋に戻る（'+s.code+'・'+s.name+'）';
     $('returnBox').classList.remove('hidden');
-    $('returnBtn').onclick=()=>{
-      myName=s.name;code=s.code;sessionLeft=false;
-      if(s.isHost&&s.snapshot){isHost=true;state=s.snapshot;stateSeq=s.seq||state.seq||0;
-        state.hostId=uid;
-        const me=state.players.find(p=>p.name===myName);
-        if(me&&me.id!==uid){state.hands[uid]=state.hands[me.id]||[];delete state.hands[me.id];me.id=uid}
-        myHand=[...(state.hands[uid]||[])].sort((a,b)=>a-b);
-      }else{isHost=false;state=null}
-      saveSession();enterRoom();
-    };
-    $('forgetBtn').onclick=()=>{LS.del('themind_session');$('returnBox').classList.add('hidden')};
+    $('returnBtn').onclick=enter;
+    $('forgetBtn').onclick=()=>{LS.del('themind_session');
+      $('returnBox').classList.add('hidden')};
     return;
   }
-  // リロードは自動復帰
-  myName=s.name;code=s.code;sessionLeft=false;
-  if(s.isHost&&s.snapshot){isHost=true;state=s.snapshot;stateSeq=s.seq||state.seq||0;
-    state.hostId=uid;
-    const me=state.players.find(p=>p.name===myName);
-    if(me&&me.id!==uid){state.hands[uid]=state.hands[me.id]||[];delete state.hands[me.id];me.id=uid}
-    myHand=[...(state.hands[uid]||[])].sort((a,b)=>a-b);
-  }else{isHost=false;state=null}
-  enterRoom();
+  // リロード・画面を閉じて開き直しは自動復帰
+  enter();
 })();
 window.__game={getState:()=>isHost?publicState():state,getHand:()=>[...myHand],act,
-  isHost:()=>isHost,uid:()=>uid,
+  isHost:()=>isHost,uid:()=>uid,ensureConnected,
+  connected:()=>!!(client&&client.connected),
+  disconnect:()=>{try{client&&client.end(true)}catch(e){}},
+  forgetSession:()=>{leaving=true;LS.del('themind_session');LS.del('themind_uid');LS.del('themind_pending_acts');if(code)LS.del('themind_guest_'+code)},
   debugDeal:(hands)=>{ // テスト用（?test=1 の部屋主のみ）
     if(!isHost||!new URLSearchParams(location.search).get('test'))return false;
     state.players.forEach((p,i)=>{state.hands[p.id]=[...(hands[i]||[])].sort((a,b)=>a-b)});
@@ -786,27 +1008,15 @@ let __seen='';try{__seen=localStorage.getItem('themind_go')||'';}catch(e){}
 code=__code;sessionLeft=false;
 if(__host&&__go&&__seen!==__go){
   try{localStorage.setItem('themind_go',__go);}catch(e){}
-  isHost=true;state=newState();
-  state.players.push({id:uid,name:myName,pub:null});
-  state.hands[uid]=[];
-  logMsg(myName+'さんが部屋を作りました');
-  saveSession();enterRoom();
+  // 保存が消えた状態での再読み込みかもしれないため、進行中の盤面があれば復帰を優先
+  isHost=true;state=null;enterRoom({check:true});
 }else if(__host){
   const __s=LS.get('themind_session');
-  if(__s&&__s.isHost&&__s.snapshot&&__s.code===__code){
-    isHost=true;state=__s.snapshot;stateSeq=__s.seq||state.seq||0;state.hostId=uid;
-    const me=state.players.find(p=>p.name===myName);
-    if(me&&me.id!==uid){state.hands[uid]=state.hands[me.id]||[];delete state.hands[me.id];me.id=uid}
-    myHand=[...(state.hands[uid]||[])].sort((a,b)=>a-b);
-    saveSession();enterRoom();
-  }else{
-    isHost=true;state=newState();
-    state.players.push({id:uid,name:myName,pub:null});
-    state.hands[uid]=[];
-    saveSession();enterRoom();
-  }
+  isHost=true;
+  state=(__s&&__s.isHost&&__s.snapshot&&__s.code===__code)?__s.snapshot:null;
+  enterRoom({restore:true});
 }else{
-  isHost=false;state=null;saveSession();enterRoom();
+  isHost=false;state=null;enterRoom();
 }
 const __back=$('backLink');
 __back.textContent='← ロビーに戻る';

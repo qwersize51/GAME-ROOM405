@@ -3201,9 +3201,10 @@ function applyAct(a){
     const ex = state.players.find(p=>p.name === name);
     if(ex){
       // 別ブラウザ・保存消去などで新しいIDになっていても、同名なら元のプレイヤーを引き継ぐ
+      const changedId = ex.id !== a.from;
       remapPlayerId(ex, a.from);
       ex.pub = a.pub || ex.pub;
-      logMsg(`${name}さんが復帰しました`);
+      if(changedId) logMsg(`${name}さんが復帰しました`);
     }else if(state.phase === 'lobby' && state.players.length < 4){
       const want = CLASSES.some(c=>c.id===a.charId) ? a.charId : CLASSES[0].id;
       const variant = freeVariant(state.players, want);
@@ -3571,20 +3572,27 @@ function applyAct(a){
   }
 }
 
+let pendingActs = [];
 function act(a){
   a.from = uid;
   a.name = myName;
-  a.aid = uid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,6);
+  if(!a.aid) a.aid = uid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2,6);
   if(isHost){ applyAct(a); return; }
+  if(a.type !== 'join' && !(client && client.connected)){
+    if(pendingActs.length < 20) pendingActs.push(a);
+    $('conn').textContent = '再接続中…（操作は接続後に送信）'; $('conn').className = 'err';
+    return;
+  }
   publish('act', {t:'a', a});
 }
 
 // =========================================================
 // 7. MQTT接続（フォールバック付き）
 // =========================================================
-// 固定テスト部屋: ホストは生存ハートビートを送り続ける
+// ホストは生存ハートビートを送り続ける（テスト部屋のホスト判定＋ゲストのホスト不在表示）
+let lastHostBeatAt = 0;
 function startHostHeartbeat(){
-  if(!isTestRoom || !isHost) return;
+  if(!isHost) return;
   const beat = ()=> publish('host', {t:'host', hostId:uid, ts:Date.now()}, true);
   beat();
   clearInterval(hostBeatTimer);
@@ -3653,10 +3661,12 @@ async function connect(){
     c.subscribe(base()+'state', {qos:1});
     c.subscribe(base()+'act', {qos:1});
     c.subscribe(base()+'priv', {qos:1});
-    if(isTestRoom) c.subscribe(base()+'host', {qos:1});
+    c.subscribe(base()+'host', {qos:1});
     if(isHost){ pubState(); startHostHeartbeat(); }
     else{
       act({type:'join', pub:myPubJwk, charId:myCharPref});
+      const queued = pendingActs; pendingActs = [];
+      queued.forEach(a=>act(a));
       clearInterval(joinTimer);
       joinTimer = setInterval(()=>{
         if(state && state.players.some(p=>p.id===uid)){ clearInterval(joinTimer); return; }
@@ -3673,6 +3683,7 @@ async function connect(){
     let msg; try{ msg = JSON.parse(payload.toString()); }catch(e){ return; }
     const kind = topic.split('/').pop();
     if(kind==='host' && msg.t==='host' && msg.hostId !== uid){
+      lastHostBeatAt = msg.ts || Date.now();
       // 保持された古いハートビートは1回だけ届く。繰り返し届けばホストは生きている
       testHostBeats++;
       if(testHostBeats >= 2 && testClaimTimer){ clearTimeout(testClaimTimer); testClaimTimer = null; }
@@ -3685,6 +3696,8 @@ async function connect(){
     else if(kind==='state' && msg.t==='s' && !isHost){
       if(state && msg.state.seq <= (state.seq||0) && msg.state.hostId === state.hostId) return;
       state = msg.state;
+      lastHostBeatAt = Date.now();
+      if($('conn').textContent.includes('ホスト待ち')){ $('conn').textContent = '接続済み'; $('conn').className = 'ok'; }
       if(state.players.some(p=>p.id===uid)) saveSession();
       render();
     }else if(kind==='priv' && msg.t==='priv' && msg.to===uid && !isHost){
@@ -3717,6 +3730,9 @@ function startReconnectWatchdog(){
     if(client && !client.connected && clientEverConnected) ensureConnected();
     else if(client && client.connected && !isHost && (!state || !state.players.some(p=>p.id===uid))){
       act({type:'join', pub:myPubJwk, charId:myCharPref});
+    }else if(client && client.connected && !isHost && state && lastHostBeatAt
+             && Date.now() - lastHostBeatAt > 30000){
+      $('conn').textContent = 'ホスト待ち…（部屋主の復帰を待っています）'; $('conn').className = 'err';
     }
   }, 5000);
 }
@@ -4517,6 +4533,14 @@ function genCode(){
   return s;
 }
 function enterRoom(){
+  if(!isTestRoom){
+    try{
+      const u = new URL(location.href);
+      u.searchParams.set('room', code); u.searchParams.set('name', myName);
+      if(!u.searchParams.get('lobby')) u.searchParams.delete('host');
+      history.replaceState(null, '', u);
+    }catch(e){}
+  }
   $('home').classList.add('hidden');
   $('room').classList.remove('hidden');
   $('roomCodeDisp').textContent = code;
@@ -4634,6 +4658,15 @@ document.addEventListener('gesturestart', e=>e.preventDefault(), {passive:false}
   }
   if(new URLSearchParams(location.search).get('lobby')) return;
   const s = LS.get('spirecoop_session');
+  const linkRoom = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  const linkName = (new URLSearchParams(location.search).get('name') || '').trim().slice(0,12);
+  if(linkRoom && linkName && !(s && s.code === linkRoom && !s.left)){
+    // 同じリンクを開き直した（保存が消えていても同名で元のプレイヤーを引き継ぐ）
+    myName = linkName; code = linkRoom; isHost = false; state = null; sessionLeft = false;
+    $('nameIn').value = myName; $('codeIn').value = code;
+    saveSession(); enterRoom();
+    return;
+  }
   if(!s) return;
   $('nameIn').value = s.name || '';
   $('codeIn').value = s.code || '';
@@ -4662,6 +4695,7 @@ window.__gameTest = {
   soundWake: ()=>{ if(isTestMode) Sound.wake(); return Sound.info(); },
   soundSuspend: ()=>{ if(isTestMode) Sound.debugSuspend(); return Sound.info(); },
   soundClose: ()=>{ if(isTestMode) Sound.debugClose(); return Sound.info(); },
+  setHostBeatAge: (ms)=>{ if(!isTestMode) return false; lastHostBeatAt = Date.now()-ms; return true; },
   dropConnection: ()=>{ if(!isTestMode || !client) return false; try{ client.stream.destroy(); }catch(e){ try{ client.end(true); }catch(e2){} } return true; },
   fxInfo: ()=>({batchId:(getPublicView()?.fxBatch||{}).id||0, played:fxPlayedCount, fxEls:document.querySelectorAll('#fxLayer .fx-el, #fxLayer .fx-anim').length, presentationLocked:presentationLocked(), shownPhase:document.body.dataset.phase}),
   hand: ()=> [...(myPriv.hand||[])],

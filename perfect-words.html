@@ -245,7 +245,7 @@ function faceHTML(word,label,big){const n=[...word.w].length,fs=big?(n<=3?21:n==
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const savedSession=LS.get('pwjp_session');
-let uid=(savedSession&&savedSession.uid)||Math.random().toString(36).slice(2,10);
+let uid=LS.get('pwjp_uid')||(savedSession&&savedSession.uid)||Math.random().toString(36).slice(2,10);LS.set('pwjp_uid',uid);
 let client=null,code=null,isHost=false,state=null,myName='',sel=null,zoom=1,hostSecrets=null,lastHostSeen=0;
 let stateSeq=0,joinTimer=null,heartbeatTimer=null,brokerIdx=0,connectedOnce=false;
 let hostKeyPair=null,hostPubJwk=null,pendingSecret=null;
@@ -253,6 +253,7 @@ let prevPhase=null,prevMyTurn=false,prevChatId=-1,boardDims='',chatUnread=0,chat
 let pendingGuess=null,pendingVote=null,guessSentAt=0,voteSentAt=0,resendTimer=null;
 let panX=0,panY=0,handMode=false,audioCtx=null,muted=!!LS.get('pwjp_muted');
 let recoveringHost=false,recoveredState=null,presenceTimer=null,leaving=false;
+let disconnectedSince=0,connectingPromise=null,lastEnsureAt=0,heartbeatCount=0;
 let pendingActs=LS.get('pwjp_pending_acts')||[]; // 部屋主の確認（processedActs）が取れるまで再送する操作
 function savePendingActs(){LS.set('pwjp_pending_acts',pendingActs)}
 function beep(freqs){if(muted)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
@@ -292,11 +293,42 @@ function publish(topic,obj,retain){
 }
 function pubState(){
   if(!isHost||!state)return;state.hostSeen=Date.now();state.seq=++stateSeq;
+  const me=state.players.find(pl=>pl.id===uid);if(me)me.seen=Date.now();
   publish('state',{t:'s',state},true);saveHostSnapshot();
 }
 function pubHost(){
   if(!isHost)return;
   publish('host',{t:'h',hostId:uid,pub:hostPubJwk,ts:Date.now()},true);
+}
+function pubStateRetained(){if(!isHost||!state)return;state.hostSeen=Date.now();
+  publish('state',{t:'s',state},true);saveHostSnapshot()}
+function saveGuestSnapshot(){if(!isHost&&state&&code)LS.set('pwjp_guest_'+code,{state,ts:Date.now()})}
+// 接続が生きている時の再同期（画面復帰・フォーカス時）
+function resyncNow(){
+  if(!code||!client||!client.connected||recoveringHost)return;
+  if(isHost){pubHost();pubStateRetained()}
+  else{
+    if(!state||!state.players.some(pl=>pl.id===uid))act({type:'join'});
+    flushPendingActs();
+    if(pendingGuess)sendGuess();if(pendingVote)sendVote();
+  }
+}
+// 切断・セッション切れ・画面復帰時の接続保証。長時間切断や終了済みクライアントは
+// 次のブローカーで作り直す（ブローカー障害時の自動切替）。
+function ensureConnected(force){
+  if(!code||leaving)return;
+  const now=Date.now();
+  if(!force&&now-lastEnsureAt<1000)return;
+  lastEnsureAt=now;
+  if(client&&client.connected){disconnectedSince=0;resyncNow();return}
+  if(connectingPromise&&now-(disconnectedSince||now)<25000)return; // 初回接続中は邪魔しない
+  if(client&&client.reconnecting&&now-(disconnectedSince||now)<25000){
+    try{client.reconnect()}catch(e){}return;
+  }
+  if(client){try{client.end(true)}catch(e){}client=null;
+    if(connectedOnce)brokerIdx=(brokerIdx+1)%BROKERS.length}
+  disconnectedSince=now;
+  connectMqtt();
 }
 async function makeHostKeys(){
   hostKeyPair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
@@ -338,7 +370,14 @@ async function act(a){
   if(!sent&&a.type!=='ping')$('status').textContent='送信待ちです。接続が戻り次第、自動で再送します…';
 }
 function flushPendingActs(){
-  if(isHost||!state)return;
+  if(isHost){
+    // 部屋主復帰の最中にした自分の操作は、復帰後に自分で適用する
+    const mine=pendingActs.filter(a=>a.code===undefined||a.code===code);
+    if(mine.length){pendingActs=pendingActs.filter(a=>!(a.code===undefined||a.code===code));
+      savePendingActs();mine.forEach(a=>applyAct(a))}
+    return;
+  }
+  if(!state)return;
   const done=new Set(state.processedActs||[]);
   const before=pendingActs.length;
   pendingActs=pendingActs.filter(a=>a.code===undefined||a.code===code).filter(a=>!done.has(a.actId));
@@ -357,7 +396,7 @@ async function onMessage(topic,payload){
     if(isHost)return;
     if(recoveringHost){recoveredState=msg.state;lastHostSeen=Date.now();return}
     if(state&&(msg.state.epoch||'')===(state.epoch||'')&&msg.state.seq<=(state.seq||0))return;
-    state=msg.state;lastHostSeen=Date.now();render();flushPendingActs();return;
+    state=msg.state;lastHostSeen=Date.now();saveGuestSnapshot();render();flushPendingActs();return;
   }
   if(kind==='act'&&msg.t==='a'&&msg.a&&isHost){
     let a=msg.a;
@@ -368,7 +407,9 @@ async function onMessage(topic,payload){
     applyAct(a);
   }
 }
-async function connectMqtt(){
+function connectMqtt(){
+  if(connectingPromise)return connectingPromise;
+  connectingPromise=(async()=>{
   await loadMqttLib();
   return new Promise(resolve=>{
     let settled=false;
@@ -382,21 +423,25 @@ async function connectMqtt(){
       client=c;
       const failTimer=setTimeout(()=>{if(!connectedOnce){try{c.end(true)}catch(e){}brokerIdx++;tryBroker()}},9000);
       c.on('connect',()=>{
-        clearTimeout(failTimer);connectedOnce=true;$('conn').textContent='接続済み';
+        if(c!==client)return;
+        clearTimeout(failTimer);connectedOnce=true;disconnectedSince=0;
+        $('conn').textContent='接続済み';
         c.subscribe([base()+'state',base()+'act',base()+'host'],{qos:1});
         if(isHost){pubHost();pubState()}
-        else if(recoveringHost){/* retained状態の収集中 */}
-        else if(state||code){act({type:'join'});flushPendingActs();
+        else if(!recoveringHost){if(state)render();act({type:'join'});flushPendingActs();
           if(pendingGuess)sendGuess();if(pendingVote)sendVote()}
         if(!settled){settled=true;resolve(true)}
       });
       c.on('message',onMessage);
       c.on('reconnect',()=>{$('conn').textContent='再接続中…'});
-      c.on('offline',()=>{$('conn').textContent='再接続中…'});
+      c.on('offline',()=>{$('conn').textContent='再接続中…';
+        if(!disconnectedSince)disconnectedSince=Date.now()});
+      c.on('close',()=>{if(c===client&&!disconnectedSince)disconnectedSince=Date.now()});
       c.on('error',()=>{if(!connectedOnce){clearTimeout(failTimer);try{c.end(true)}catch(e){}brokerIdx++;tryBroker()}});
     };
     tryBroker();
-  });
+  })})().finally(()=>{connectingPromise=null});
+  return connectingPromise;
 }
 function checkConn(){$('conn').textContent='待機中'}
 function newState(hostName){
@@ -452,7 +497,7 @@ function markProcessed(a){if(!a.actId)return;state.processedActs=state.processed
 function remapPlayerId(oldId,newId){
   const pl=state.players.find(p=>p.id===oldId);if(pl){pl.id=newId;pl.seen=Date.now()}
   if(state.pendingArrow&&state.pendingArrow.player===oldId)state.pendingArrow.player=newId;
-  for(const m of[state.submitted,state.voted])if(m&&m[oldId]){m[newId]=m[oldId];delete m[oldId]}
+  for(const m of[state.submitted,state.voted,state.secretError])if(m&&m[oldId]){m[newId]=m[oldId];delete m[oldId]}
   if(hostSecrets){for(const m of[hostSecrets.guesses,hostSecrets.votes])
     if(m&&m[oldId]){m[newId]=m[oldId];delete m[oldId]}}
 }
@@ -630,20 +675,25 @@ function syncArrowChoice(){
   if(sig!==arrowChoiceSig){arrowChoiceSig=sig;arrowChoiceCell=null}
 }
 function startHeartbeat(){if(heartbeatTimer)clearInterval(heartbeatTimer);
-  heartbeatTimer=setInterval(()=>{if(isHost)pubHost()},8000);
+  heartbeatTimer=setInterval(()=>{if(isHost){pubHost();
+    if(++heartbeatCount%3===0)pubStateRetained()}},8000);
   if(presenceTimer)clearInterval(presenceTimer);
-  presenceTimer=setInterval(()=>{if(!isHost&&code&&client&&client.connected)act({type:'ping'})},8000)}
+  presenceTimer=setInterval(()=>{
+    if(isHost||!code||recoveringHost||!client||!client.connected)return;
+    if(!state||!state.players.some(pl=>pl.id===uid))act({type:'join'});
+    else act({type:'ping'});
+  },8000)}
 function normalizeState(){
   state.chat=state.chat||[];state.history=state.history||[];state.submitted=state.submitted||{};
   state.voted=state.voted||{};state.processedActs=state.processedActs||[];
   state.epoch=state.epoch||Math.random().toString(36).slice(2,10);
   if(![5,7,10].includes(state.answerCount))state.answerCount=10;
 }
-async function enterRoom(c,host,restore){
+async function enterRoom(c,host,restore,fresh){
   code=c;$('home').style.display='none';$('game').style.display='grid';$('roomCode').textContent=code;
   if(host&&restore){
     // 復帰時はまずretained状態を収集し、snapshotと新しい方を採用する（盤面を新規ロビーで上書きしない）
-    isHost=false;recoveringHost=true;recoveredState=null;saveSession();
+    isHost=false;recoveringHost=true;recoveredState=null;LS.set('pwjp_session',{code,name:myName,uid,isHost:true});
     const snap=LS.get('pwjp_host_'+code);
     if(snap&&snap.state&&snap.state.code===code){state=snap.state;normalizeState();prevPhase=state.phase;render()}
     $('status').textContent='部屋に再接続しています…';
@@ -668,15 +718,52 @@ async function enterRoom(c,host,restore){
       state=newState(myName);hostSecrets={guesses:{},votes:{}};
     }
     isHost=true;state.hostId=uid;stateSeq=Math.max(state.seq||0,(snap&&snap.seq)||0);
+    if(!state.players.some(pl=>pl.id===uid)){
+      const byName=state.players.find(pl=>pl.name===myName);
+      if(byName)remapPlayerId(byName.id,uid);
+    }
     const me=state.players.find(pl=>pl.id===uid);if(me)me.seen=Date.now();
     saveSession();prevPhase=state.phase;render();
-    await makeHostKeys();pubHost();pubState();startHeartbeat();render();
+    await makeHostKeys();pubHost();pubState();startHeartbeat();flushPendingActs();render();
+  }else if(host&&!fresh){
+    // 共通ロビーからの新規開始でも、保存が消えた状態での再読み込みかもしれない。
+    // retainedに進行中の盤面（直近15分・同名参加）が残っていれば上書きせず復帰する。
+    isHost=false;recoveringHost=true;recoveredState=null;LS.set('pwjp_session',{code,name:myName,uid,isHost:true});
+    $('status').textContent='部屋に接続しています…';
+    await connectMqtt();
+    const t0=Date.now();
+    while(Date.now()-t0<1500&&!recoveredState)await new Promise(r=>setTimeout(r,100));
+    await new Promise(r=>setTimeout(r,300));
+    recoveringHost=false;
+    const r=recoveredState;
+    if(r&&['grid','guess','vote'].includes(r.phase)
+       &&Date.now()-(r.hostSeen||0)<15*60*1000
+       &&r.players.some(pl=>pl.name===myName)){
+      state=r;normalizeState();hostSecrets={guesses:{},votes:{}};
+      if((state.phase==='guess'||state.phase==='vote')
+         &&!state.players.every(pl=>!state.submitted[pl.id]||hostSecrets.guesses[pl.id])){
+        state.phase='guess';state.submitted={};state.voted={};
+        showBanner('部屋主の復帰のため、連想語の提出から再開します');
+      }else showBanner('進行中の部屋に戻りました');
+    }else{
+      state=newState(myName);hostSecrets={guesses:{},votes:{}};normalizeState();
+    }
+    isHost=true;state.hostId=uid;stateSeq=state.seq||0;
+    if(!state.players.some(pl=>pl.id===uid)){
+      const byName=state.players.find(pl=>pl.name===myName);
+      if(byName)remapPlayerId(byName.id,uid);
+    }
+    const me=state.players.find(pl=>pl.id===uid);if(me)me.seen=Date.now();
+    saveSession();prevPhase=state.phase;render();
+    await makeHostKeys();pubHost();pubState();startHeartbeat();flushPendingActs();render();
   }else if(host){
     isHost=true;saveSession();
     state=newState(myName);hostSecrets={guesses:{},votes:{}};normalizeState();
     render();await makeHostKeys();await connectMqtt();pubHost();pubState();startHeartbeat();
   }else{
     isHost=false;saveSession();
+    const gs=LS.get('pwjp_guest_'+code);
+    if(gs&&gs.state&&gs.state.code===code){state=gs.state;normalizeState();prevPhase=state.phase;render()}
     const pg=LS.get('pwjp_pending_guess');if(pg&&pg.code===code)pendingGuess=pg.guesses;
     const pv=LS.get('pwjp_pending_vote');if(pv&&pv.code===code)pendingVote=pv.vote;
     $('status').textContent='部屋に接続しています…';
@@ -692,12 +779,12 @@ async function enterRoom(c,host,restore){
 }
 $('createBtn').onclick=()=>{myName=$('name').value.trim()||'名無し';
   const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=chars[Math.floor(Math.random()*chars.length)];
-  enterRoom(c,true)};
+  enterRoom(c,true,false,true)};
 $('joinBtn').onclick=()=>{myName=$('name').value.trim()||'名無し';const c=$('codeIn').value.trim().toUpperCase();
   if(c.length!==6){$('homeMsg').textContent='部屋コードは6文字です';return}enterRoom(c,false)};
-$('copyBtn').onclick=async()=>{const text='パーフェクトワーズ（ゲームROOM405）\n'+location.href.split('?')[0]+'\n部屋コード: '+code;
+$('copyBtn').onclick=async()=>{const text='パーフェクトワーズ（ゲームROOM405）\n'+location.href.split('?')[0]+'?room='+code+'\n部屋コード: '+code;
   try{await navigator.clipboard.writeText(text);$('copyBtn').textContent='コピーしました'}catch(e){prompt('コピーしてください',text)}};
-$('leaveBtn').onclick=()=>{leaving=true;LS.del('pwjp_session');LS.del('pwjp_pending_acts');if(code)LS.del('pwjp_host_'+code);location.href=location.pathname};
+$('leaveBtn').onclick=()=>{leaving=true;LS.del('pwjp_session');LS.del('pwjp_pending_acts');if(code){LS.del('pwjp_host_'+code);LS.del('pwjp_guest_'+code)}location.href=location.pathname};
 $('muteBtn').textContent=muted?'🔇 音OFF':'🔊 音ON';
 $('muteBtn').onclick=()=>{muted=!muted;LS.set('pwjp_muted',muted);$('muteBtn').textContent=muted?'🔇 音OFF':'🔊 音ON';if(!muted)beep([880])};
 $('startBtn').onclick=()=>act({type:'start'});
@@ -1077,6 +1164,26 @@ function renderResult(){
     });
   }
 }
+// 切断監視: 終了済み・25秒以上切断なら次のブローカーで作り直す
+setInterval(()=>{
+  if(!code||leaving)return;
+  if(client&&client.connected){disconnectedSince=0;return}
+  if(connectingPromise)return;
+  if(!disconnectedSince)disconnectedSince=Date.now();
+  if(!client||(client.disconnected&&!client.reconnecting)
+     ||Date.now()-disconnectedSince>25000)ensureConnected(true);
+},5000);
+// タブ/アプリ切替・bfcache復帰・オンライン復帰で再接続と再同期
+function onWake(){if(document.visibilityState&&document.visibilityState!=='visible')return;ensureConnected()}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')onWake();
+  else if(!leaving){saveSession();saveHostSnapshot();saveGuestSnapshot();savePendingActs()}
+});
+window.addEventListener('pageshow',onWake);
+window.addEventListener('focus',onWake);
+window.addEventListener('online',()=>ensureConnected(true));
+window.addEventListener('pagehide',()=>{if(leaving)return;
+  saveSession();saveHostSnapshot();saveGuestSnapshot();savePendingActs()});
 const q=new URLSearchParams(location.search);if(q.get('room'))$('codeIn').value=q.get('room').toUpperCase();
 checkConn();
 if(savedSession&&savedSession.code&&!q.get('lobby')&&(!q.get('room')||q.get('room').toUpperCase()===savedSession.code)){
@@ -1088,8 +1195,8 @@ if(window.innerWidth>=900){chatOpen=true;$('chatCard').classList.add('open')}
 applyChatPos();
 window.addEventListener('resize',()=>{boardDims='';if(state)renderBoard()});
 window.addEventListener('beforeunload',()=>{if(leaving)return;saveSession();saveHostSnapshot();savePendingActs()});
-if(q.get('test'))window.__game={getState:()=>state,act,uid:()=>uid,isHost:()=>isHost,disconnect:()=>{try{client&&client.end(true)}catch(e){}},ptsFor,resultComment,forgetSession:()=>{leaving=true;LS.del('pwjp_session');LS.del('pwjp_pending_acts');LS.del('pwjp_pending_guess');LS.del('pwjp_pending_vote')}};
-</script><a href="index.html" style="position:fixed;left:10px;bottom:10px;z-index:9999;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)">← ゲームROOM405</a>
+if(q.get('test'))window.__game={getState:()=>state,act,uid:()=>uid,isHost:()=>isHost,disconnect:()=>{try{client&&client.end(true)}catch(e){}},ptsFor,resultComment,ensureConnected,connected:()=>!!(client&&client.connected),forgetSession:()=>{leaving=true;LS.del('pwjp_session');LS.del('pwjp_uid');LS.del('pwjp_pending_acts');LS.del('pwjp_pending_guess');LS.del('pwjp_pending_vote');if(code){LS.del('pwjp_guest_'+code);LS.del('pwjp_host_'+code)}}};
+</script>
 <script>
 // 共通ロビー（ゲームROOM405）からの自動参加
 (function(){
@@ -1104,8 +1211,8 @@ else enterRoom(__code,__host,true);
 const __back=document.querySelector('a[href="index.html"]')||document.createElement('a');
 __back.textContent='\u2190 \u30ed\u30d3\u30fc\u306b\u623b\u308b';
 __back.href='index.html?lobby='+__code+'&name='+encodeURIComponent(myName)+'&host='+(__host?'1':'0');
-__back.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)';
+__back.style.cssText='position:fixed;left:10px;bottom:10px;z-index:10001;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)';
 if(!__back.parentNode)document.body.appendChild(__back);
 })();
-</script>
+</script><a href="index.html" style="position:fixed;left:10px;bottom:10px;z-index:9999;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)">← ゲームROOM405</a>
 </body></html>
