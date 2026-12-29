@@ -698,25 +698,19 @@ function trayColor(){
   const mine=[0,1,2,3].find(c=>state.colorOwner[c]===me);
   return mine===undefined?0:mine;
 }
+function clearSelection(){sel={piece:null,cells:null,x:9,y:9};}
 function resetSelection(){
+  // 自動選択はゲーム開始直後の初回だけ。それ以降はユーザーが選ぶまで未選択にする
+  const isOpeningTurn=state&&state.phase==='playing'&&state.turnColor===0&&!state.lastMove&&
+    state.passed.every(p=>!p)&&state.board.every(v=>v===-1)&&
+    state.remaining.every(r=>r.length===PIECE_DEFS.length);
+  if(!isOpeningTurn){clearSelection();return;}
   const color=trayColor();
-  const rem=state?state.remaining[color]:[];
-  // default: largest remaining piece, placed at a legal spot so 「置く」 works right away
-  const pid=rem.length?rem.reduce((a,b)=>PIECE_SIZES[b]>PIECE_SIZES[a]?b:a,rem[0]):null;
-  sel={piece:pid,cells:pid===null?null:norm(PIECE_DEFS[pid]),x:0,y:0};
-  if(pid!==null&&state){
-    let anchor=null;
-    if(state.board.includes(color)){
-      let sx=0,sy=0,n=0;
-      state.board.forEach((v,i)=>{if(v===color){sx+=i%SIZE;sy+=Math.floor(i/SIZE);n++;}});
-      anchor={x:Math.round(sx/n)-1,y:Math.round(sy/n)-1,cells:null};
-    }
-    const spot=findLegalSpot(color,pid,anchor);
-    if(spot){sel=spot;return;}
-    const [cx,cy]=COLORS[color].corner;
-    const w=Math.max(...sel.cells.map(c=>c[0]))+1,h=Math.max(...sel.cells.map(c=>c[1]))+1;
-    sel.x=cx===0?0:SIZE-w;sel.y=cy===0?0:SIZE-h;
-  }
+  const rem=state.remaining[color];
+  const pid=rem.reduce((a,b)=>PIECE_SIZES[b]>PIECE_SIZES[a]?b:a,rem[0]);
+  sel={piece:pid,cells:norm(PIECE_DEFS[pid]),x:0,y:0};
+  const spot=findLegalSpot(color,pid,null);
+  if(spot)sel=spot;
 }
 // そのピースを置ける位置を探す（prefer の近くを優先）。なければ null
 function findLegalSpot(color,pid,prefer){
@@ -787,7 +781,9 @@ function explainPlace(){
     return {ok:false,reason:(owner?owner.name+'さんの番です':'相手の番です')+
       '（'+COLORS[state.turnColor].name+'）。あなたの番になったら置けます'};
   }
-  if(sel.piece===null||!sel.cells)return {ok:false,reason:'置けるピースがありません'};
+  if(sel.piece===null||!sel.cells)return {ok:false,reason:state.remaining[state.turnColor].length
+    ?'ピースを選んでください。下のピース一覧から置きたいブロックを選んでください'
+    :'置けるピースがありません'};
   if(!state.remaining[state.turnColor].includes(sel.piece))
     return {ok:false,reason:'そのピースはすでに使われています。別のピースを選んでください'};
   const ng=explainCells(state.board,state.turnColor,ghostCells());
@@ -809,19 +805,7 @@ function showNotice(msg,cls){
   updatePlaceHint();
   clearTimeout(showNotice.t);showNotice.t=setTimeout(updatePlaceHint,6100);
 }
-// タップ／回転の直後、少しずらせば置ける場合は近い合法位置へ寄せる
-function snapLegal(radius){
-  if(!state||!isMyTurn()||!sel.cells)return;
-  if(!explainCells(state.board,state.turnColor,ghostCells()))return;
-  const offs=[];
-  for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++)
-    if(dx||dy)offs.push([dx,dy]);
-  offs.sort((a,b)=>(Math.abs(a[0])+Math.abs(a[1]))-(Math.abs(b[0])+Math.abs(b[1])));
-  for(const [dx,dy] of offs){
-    const cells=sel.cells.map(c=>[c[0]+sel.x+dx,c[1]+sel.y+dy]);
-    if(canPlace(state.board,state.turnColor,cells)){sel.x+=dx;sel.y+=dy;return;}
-  }
-}
+function clearNotice(){noticeText='';noticeUntil=0;clearTimeout(showNotice.t);}
 function beep(){
   try{
     const ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
@@ -856,10 +840,10 @@ function render(){
     if(state.phase==='playing')resetSelection();
     if(isMyTurn()&&!wasMine)beep();
   }
-  // 再描画で選択が消えたり使用済みピースが残ったりしたら、置けるピースを選び直す
-  if(state.phase==='playing'&&isMyTurn()&&
-     (sel.piece===null||!sel.cells||!state.remaining[state.turnColor].includes(sel.piece)))
-    resetSelection();
+  // 使用済みピースが残っていたら未選択に戻す（勝手に選び直さない）
+  if(state.phase==='playing'&&isMyTurn()&&sel.piece!==null&&
+     (!sel.cells||!state.remaining[state.turnColor].includes(sel.piece)))
+    clearSelection();
   render.wasMine=isMyTurn();
 
   const banner=$('turnBanner');
@@ -911,7 +895,10 @@ function render(){
   }
   boardEl.innerHTML=html;
   // スタート角タグ: 誰がどの隅から始めるかを表示（未配置の自分の角は強調、配置後は小さく）
-  $('cornerMarks').innerHTML=COLORS.map((col,c)=>{
+  // 自分の番でピース選択中は、置こうとするブロックと重なって見えなくなるため消す
+  // （スタート位置は上の手番バナーにも表示される）
+  const pieceSelected=state.phase==='playing'&&isMyTurn()&&sel.piece!==null&&!!sel.cells;
+  $('cornerMarks').innerHTML=pieceSelected?'':COLORS.map((col,c)=>{
     const ownerIdx=state.colorOwner[c];
     const owner=ownerIdx===null||ownerIdx===undefined?null:state.players[ownerIdx];
     const mine=ownerIdx===me&&me>=0;
@@ -938,7 +925,8 @@ function render(){
 
   // tray
   const tc=trayColor();
-  $('trayLabel').textContent='ピース（'+COLORS[tc].name+'・'+COLORS[tc].pos+'から）'+(isMyTurn()?'：選んで盤面をタップ／ドラッグ':'');
+  $('trayLabel').textContent='ピース（'+COLORS[tc].name+'・'+COLORS[tc].pos+'から）'+(isMyTurn()
+    ?(sel.piece===null?'：置きたいピースを選んでください':'：選んで盤面をタップ／ドラッグ'):'');
   $('tray').innerHTML=PIECE_DEFS.map((def,pid)=>{
     const cells=norm(def);
     const w=Math.max(...cells.map(c=>c[0]))+1,h=Math.max(...cells.map(c=>c[1]))+1;
@@ -954,7 +942,8 @@ function render(){
   // 「置く」は無効化しない。置けない時は押した時に理由を表示する
   $('placeBtn').disabled=false;
   $('passBtn').disabled=!canAct;
-  $('rotateBtn').disabled=!canAct;$('flipBtn').disabled=!canAct;
+  $('rotateBtn').disabled=!canAct||sel.piece===null;$('flipBtn').disabled=!canAct||sel.piece===null;
+  document.querySelectorAll('#controls .arrows button').forEach(b=>b.disabled=!canAct||sel.piece===null);
   updatePlaceHint();
 
   // result
@@ -1064,9 +1053,10 @@ $('board').addEventListener('pointerdown',e=>{
     if(state&&state.phase==='playing')showNotice(explainPlace().reason);
     return;
   }
+  clearNotice();
   const [x,y]=cellAtPoint(e.clientX,e.clientY);
   const inGhost=ghostCells().some(c=>c[0]===x&&c[1]===y);
-  if(!inGhost){centerGhostAt(x,y);snapLegal(2);} // ゴースト外タップは中心合わせ＋近い合法位置へ寄せる
+  if(!inGhost)centerGhostAt(x,y); // ゴースト外タップは、その場所へそのまま中心合わせする
   drag={id:e.pointerId,startX:x,startY:y,origX:sel.x,origY:sel.y,moved:false};
   suppressClick=true; // pointerdownで処理済み。直後のclickでゴーストを再中心合わせしない
   try{$('board').setPointerCapture(e.pointerId);}catch(err){}
@@ -1092,8 +1082,8 @@ $('board').addEventListener('click',e=>{
     if(state&&state.phase==='playing')showNotice(explainPlace().reason);
     return;
   }
+  clearNotice();
   centerGhostAt(Number(cell.dataset.x),Number(cell.dataset.y));
-  snapLegal(2);
   render();
 });
 $('tray').addEventListener('click',e=>{
@@ -1106,19 +1096,24 @@ $('tray').addEventListener('click',e=>{
   if(!state.remaining[state.turnColor].includes(pid)){
     showNotice('そのピースはすでに使われています。別のピースを選んでください');return;
   }
-  const keepX=sel.x,keepY=sel.y;
-  sel={piece:pid,cells:norm(PIECE_DEFS[pid]),x:keepX,y:keepY};
-  // 今の位置に置けないピースは、近い置ける位置へ自動で移す
-  if(explainCells(state.board,state.turnColor,ghostCells())){
-    const spot=findLegalSpot(state.turnColor,pid,{x:keepX,y:keepY,cells:sel.cells});
-    if(spot)sel=spot;
-  }
+  clearNotice();
+  const cells=norm(PIECE_DEFS[pid]);
+  // 選択時は必ず自分のスタート角（陣地）側の固定位置から始める。
+  // 合法位置を探して寄せることはしない。そこからユーザーが動かして決める
+  const w=Math.max(...cells.map(c=>c[0]))+1,h=Math.max(...cells.map(c=>c[1]))+1;
+  const [cx,cy]=COLORS[state.turnColor].corner;
+  sel={piece:pid,cells,x:cx===0?0:SIZE-w,y:cy===0?0:SIZE-h};
   render();
 });
-$('rotateBtn').onclick=()=>{if(sel.cells){sel.cells=norm(sel.cells.map(c=>[-c[1],c[0]]));snapLegal(2);render();}};
-$('flipBtn').onclick=()=>{if(sel.cells){sel.cells=norm(sel.cells.map(c=>[-c[0],c[1]]));snapLegal(2);render();}};
+function clampGhost(){
+  const w=Math.max(...sel.cells.map(c=>c[0]))+1,h=Math.max(...sel.cells.map(c=>c[1]))+1;
+  sel.x=Math.max(0,Math.min(SIZE-w,sel.x));
+  sel.y=Math.max(0,Math.min(SIZE-h,sel.y));
+}
+$('rotateBtn').onclick=()=>{if(sel.cells){clearNotice();sel.cells=norm(sel.cells.map(c=>[-c[1],c[0]]));clampGhost();render();}};
+$('flipBtn').onclick=()=>{if(sel.cells){clearNotice();sel.cells=norm(sel.cells.map(c=>[-c[0],c[1]]));clampGhost();render();}};
 document.querySelectorAll('#controls .arrows button').forEach(b=>{
-  b.onclick=()=>{sel.x+=Number(b.dataset.dx);sel.y+=Number(b.dataset.dy);render();};
+  b.onclick=()=>{if(sel.cells){clearNotice();sel.x+=Number(b.dataset.dx);sel.y+=Number(b.dataset.dy);render();}};
 });
 function tryPlace(){
   const ex=explainPlace();
