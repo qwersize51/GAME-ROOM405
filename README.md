@@ -9,7 +9,7 @@ Litehost 1プロジェクト（fast-sun-69）に全ゲームをまとめた構�
 - `the-mind.html` — 405-03 ザ・マインド（元: ~/workspace/the-mind-game/index.html、そのままコピー）
 - `scout.html` — 405-04 SCOUT（スカウト）（元: ~/workspace/scout-game/index.html、そのままコピー。ポーカー卓風の深紅フェルト）
 - `jump-coop.html` — 405-90 みんなでジャンプ大作戦（検証中）（外部AI作成。90番台は検証用。GitHub Pages版のみ、Litehost版には含めない）
-- `spire-coop.html` — 405-91 星屑の塔のぼり（検証中）（外部AI作成。90番台は検証用。GitHub Pages版のみ、Litehost版には含めない）
+- `spire-coop.html` — 405-05 星屑の塔のぼり（外部AI作成。2026-12-29に検証を外して405-91から405-05へ昇格。GitHub Pages版のみ）
 
 ## ゲーム追加手順
 1. ゲームHTMLをこのフォルダに置く（戻るリンク `<a href="index.html">← ゲームROOM405</a>` を付ける）。
@@ -40,9 +40,9 @@ Litehost CLIは引数128KB上限があるため、3ゲーム合計をそのま�
 - 注意: 属性引用符の除去はHTML属性名に限定すること（JSの文字列代入を壊すため）。
 
 ## 番号ルール（2026-12-28）
-- 01〜: 完成度順の通常ゲーム。90番台: 検証用（405-90 ジャンプ大作戦・検証中、405-91 星屑の塔のぼり・検証中）。405-99: 星屑タウン試作。
+- 01〜: 完成度順の通常ゲーム。90番台: 検証用（405-90 ジャンプ大作戦・検証中）。星屑の塔のぼりは2026-12-29に405-05へ昇格。405-99: 星屑タウン試作。
 
-## 素材クレジット（星屑の塔のぼり No.405-91）
+## 素材クレジット（星屑の塔のぼり No.405-05）
 - キャラクター・モンスター: LuizMelo（itch.io）Wizard Pack / Evil Wizard / Evil Wizard 2 / Evil Wizard 3 / Hero Knight / Huntress / Huntress 2 / Martial Hero 3 / Fantasy Warrior / Medieval King Pack 2 / Monsters Creatures Fantasy — CC0 1.0（商用利用・再配布可、クレジット任意）
 - 戦闘背景: ansimuz（Forest / SunnyLand / Gothicvania / Mountain at Dusk / Warped Caves）、PWL（Seamless cave）— OpenGameArt経由 CC0 1.0
 - 魔法・斬撃エフェクト: ぴぽや倉庫 https://pipoya.net/ 無料素材（商用利用可、クレジット任意。素材データ自体の販売・有料再配布は不可のため、本リポジトリではゲームに組み込んだ形でのみ使用）
