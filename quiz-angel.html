@@ -20,6 +20,9 @@ header h1{font-size:15px;margin:0;flex:1;text-align:center;white-space:nowrap}
 #child img{height:min(300px,36dvh);width:auto;max-width:184px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 4px 5px #0003)}
 #stage.big #child img{height:min(318px,38dvh);max-width:204px}
 #stage.form #child img{height:min(178px,24dvh);max-width:124px}
+#app[data-phase=eventResult] #child{flex:1 1 auto;background:none;border-radius:12px}
+#app[data-phase=eventResult] #stage>div:last-child{display:none}
+#child img.scene{width:100%;height:min(330px,40dvh);max-width:none;object-fit:cover;border-radius:12px;filter:none}
 #album img{height:42px;width:auto;vertical-align:middle;margin-right:6px}
 #child small{display:block;font-size:10px;color:#977;margin-top:2px}
 #params{flex:1;display:grid;grid-template-columns:1fr;gap:6px;font-size:11px}
@@ -249,11 +252,12 @@ function advanceAge(){
  state.album.push({age:state.age,text:state.age+'歳をクリア（'+personality(state.params)+'）'});
  if(state.age>=25){
    state.phase='event';
-   state.event={partner:true,age:25,title:'💐 結婚相手の紹介',
+   state.event={partner:true,age:25,artBase:'ev25',title:'💐 結婚相手の紹介',
      text:state.childName+'が素敵な人を紹介してくれました。最後にエキストラステージ（5問中3問正解）で勝負です！',
      choices:[['温かく見守る',0,0],['一緒にスポーツで祝う',1,0],['おしゃれな食事会',2,-1000],['好きな作品で盛り上がる',3,0]]};
    return}
- const ev=EVENTS[state.age]||{title:state.age+'歳の出来事',
+ const band=state.age<3?0:state.age<6?3:state.age<9?6:state.age<12?9:state.age<15?12:state.age<18?15:state.age<21?18:21;
+ const ev=EVENTS[state.age]?{...EVENTS[state.age],artBase:'ev'+state.age}:{artBase:'gen'+band,title:state.age+'歳の出来事',
    text:state.childName+'が'+(state.age+1)+'歳になります。どんな1年にしますか？',
    choices:[['勉強をがんばる',0,200],['外で元気に遊ぶ',1,200],['おしゃれを楽しむ',2,200],['好きなことに没頭する',3,200]]};
  state.phase='event';state.event={...ev,age:state.age};
@@ -295,12 +299,17 @@ function applyAct(a){
    if(state.event.irregular==='genre'){state.special={type:'genre',genre:c[1],left:3};
      state.event=null;pickQuestion();pubState();return}
    state.params[c[1]]+=3;state.money=Math.max(0,state.money+c[2]);
-   if(state.event.partner){state.partner=c[0];state.album.push({age:25,text:'結婚相手の紹介: '+c[0]});
-     state.event=null;state.extra=true;state.age=26;state.quota=3;state.correct=0;state.answered=0;state.lives=5;
+   const ev=state.event;
+   if(ev.partner)state.partner=c[0];
+   state.album.push({age:ev.age,text:ev.title+': '+c[0],art:ev.artBase?ev.artBase+'-'+a.choice:null});
+   logMsg(ev.title+': '+c[0]);
+   state.result={key:ev.artBase?ev.artBase+'-'+a.choice:null,title:ev.title,choice:c[0],genre:c[1],money:c[2],partner:!!ev.partner,age:ev.age};
+   state.event=null;state.phase='eventResult';pubState();return}
+ if(a.type==='eventNext'&&state.phase==='eventResult'&&state.result){
+   const r=state.result;state.result=null;
+   if(r.partner){state.extra=true;state.age=26;state.quota=3;state.correct=0;state.answered=0;state.lives=5;
      logMsg('エキストラステージ開始！');pickQuestion();pubState();return}
-   state.album.push({age:state.event.age,text:state.event.title+': '+c[0]});
-   logMsg(state.event.title+': '+c[0]);
-   state.event=null;state.age++;startStage();pubState();return}
+   state.age=r.age+1;startStage();pubState();return}
  if(a.type==='restart'&&state.phase==='ending'){
    const players=state.players;state=newState(state.childName);state.players=players;state.phase='lobby';pubState();return}
 }
@@ -376,9 +385,12 @@ function render(){
  $('stQuota').textContent=EXAM[s.age]?('試験 '+s.correct+'/'+s.answered+'問'):s.correct+'/'+s.quota+'問';
  $('stMoney').textContent='¥'+s.money.toLocaleString();
  $('stLife').textContent='❤️'.repeat(Math.max(0,s.lives))||'0';
- const ch=$('child');setChildArt(s.age,s.params,s.phase);
+ const ch=$('child');
+ if(s.phase==='eventResult'&&s.result&&ART[s.result.key]){const img=$('childArt');
+   if(img.dataset.key!==s.result.key){img.dataset.key=s.result.key;img.src=ART[s.result.key]}img.classList.add('scene')}
+ else{$('childArt').classList.remove('scene');setChildArt(s.age,s.params,s.phase)}
  ch.style.transform=`scale(${childScale(s.age)})`;
- $('stage').classList.toggle('big',['event','ending'].includes(s.phase));
+ $('stage').classList.toggle('big',['event','eventResult','ending'].includes(s.phase));
  $('stage').classList.toggle('form',s.phase==='lobby');
  $('childName').textContent=s.childName+'（'+s.age+'歳）';
  $('personality').textContent='性格: '+personality(s.params)+(dominantGenre(s.params)===1?'（わんぱく版）':dominantGenre(s.params)===2?'（いろけ版）':dominantGenre(s.params)===3&&childArtKey(s.age,s.params).startsWith('o')?'（おたく版）':dominantGenre(s.params)>=0?'（真面目版）':'')+(EXAM[s.age]?' ／ '+EXAM[s.age].label:'');
@@ -434,6 +446,14 @@ function render(){
    document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>act({type:'event',choice:+b.dataset.i}));
    return;
  }
+ if(s.phase==='eventResult'&&s.result){
+   const r=s.result;
+   $('question').textContent=r.title;
+   $('msg').textContent='「'+r.choice+'」\n'+GICON[r.genre]+' '+GENRES[r.genre]+' +3'+(r.money?' ／ 養育費 '+(r.money>0?'+':'')+'¥'+r.money.toLocaleString():'');
+   $('controls').innerHTML='<button class="btn" id="eventNextBtn">次へ ▶</button>';
+   $('eventNextBtn').onclick=()=>act({type:'eventNext'});
+   return;
+ }
  if(s.phase==='ending'&&s.ending){
    $('question').textContent='🎓 25歳、巣立ちの日';
    $('msg').textContent=s.childName+'は「'+s.ending.personality+'」に育ち、'+s.ending.career+'になりました！\n養育費 ¥'+s.money.toLocaleString()+' ／ 試験合格 '+s.examPass+'回'+(s.ending.extraWin?'\n💐 エキストラステージ勝利！幸せな結婚です':'\nエキストラステージは惜敗。これからの人生に期待です');
@@ -447,7 +467,7 @@ function render(){
 function showAlbum(){
  const s=state;if(!s)return;
  $('album').classList.remove('hidden');
- $('album').innerHTML='<b>📖 思い出アルバム</b><br>'+(s.album.length?s.album.map(a=>`<img src="${ART[childArtKey(a.age,null)]}" alt="">`+a.age+'歳: '+esc(a.text)).join('<br>'):'まだ思い出がありません');
+ $('album').innerHTML='<b>📖 思い出アルバム</b><br>'+(s.album.length?s.album.map(a=>`<img src="${ART[a.art]||ART[childArtKey(a.age,null)]}" alt="">`+a.age+'歳: '+esc(a.text)).join('<br>'):'まだ思い出がありません');
 }
 function renderStart(){
  $('question').textContent='クイズに答えて、娘を0歳から25歳まで育てよう！';
@@ -513,7 +533,7 @@ if(new URLSearchParams(location.search).get('test')){
   startSolo:(n,c)=>{LS.del('quizangel_solo');startSolo(n||'テスト',c||'ひかり',false);act({type:'start'});return state},
   answerCorrect:()=>{if(state&&state.current)act({type:'answer',choice:state.current.correctPos})},
   answerWrong:()=>{if(state&&state.current)act({type:'answer',choice:(state.current.correctPos+1)%state.current.choices.length})},
-  chooseEvent:i=>act({type:'event',choice:i||0}),
+  chooseEvent:i=>act({type:'event',choice:i||0}),eventNext:()=>act({type:'eventNext'}),
   next:()=>nextAfterReveal(),
   setAge:a=>{state.age=a;startStage();pubState()},
   forceIrregular:kind=>{state.irregularCount++;
