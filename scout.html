@@ -2,8 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>SCOUT（スカウト） | ゲームROOM405</title>
+<title>てふだハンター | ゲームROOM405</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{touch-action:manipulation}
@@ -149,8 +150,46 @@ ul.rules{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.75}
 </style>
 </head>
 <body>
+<!-- room405-gate -->
+<script>
+(function(){
+  var HASH='ec8ea8f2caa7289437fcf2a277c88cd6d1d2b7464bdf597199f1e1e128b91423';
+  var KEY='room405-auth';
+  var force=/[?&]gate-test=1/.test(location.search);
+  var local=(location.protocol==='file:'||location.hostname==='localhost'||location.hostname==='127.0.0.1');
+  try{ if(!force && (local || localStorage.getItem(KEY)===HASH)) return; }catch(e){ if(!force && local) return; }
+  function sha(s){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(b){
+    return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join(''); }); }
+  function show(){
+    var ov=document.createElement('div');
+    ov.id='room405-gate';
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#faf5e9;display:flex;align-items:center;justify-content:center;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;padding:20px;box-sizing:border-box';
+    ov.innerHTML='<div style="background:#fffdf7;border:2px solid #e3d7bd;border-radius:20px;padding:28px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 8px 30px rgba(120,100,60,.2)">'
+      +'<div style="font-size:40px">🔑</div>'
+      +'<h1 style="font-size:19px;color:#3b362b;margin:8px 0 4px">ゲームROOM405</h1>'
+      +'<p style="font-size:13px;color:#8a7f68;margin:0 0 16px;line-height:1.6">知り合い向けの合言葉を入れてください。<br>一度入れれば次回から不要です。</p>'
+      +'<input id="room405-gate-input" type="password" autocomplete="current-password" placeholder="合言葉" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:2px solid #e3d7bd;border-radius:12px;text-align:center;background:#fff;color:#3b362b">'
+      +'<div id="room405-gate-err" style="font-size:12.5px;color:#c73e2e;min-height:18px;margin:6px 0"></div>'
+      +'<button id="room405-gate-btn" style="width:100%;padding:13px;font-size:16px;font-weight:700;border:none;border-radius:12px;background:#e9b44c;color:#3b362b;cursor:pointer">入る</button>'
+      +'</div>';
+    document.body.appendChild(ov);
+    var input=document.getElementById('room405-gate-input');
+    var err=document.getElementById('room405-gate-err');
+    function tryOpen(){
+      sha(input.value.trim()).then(function(h){
+        if(h===HASH){ try{localStorage.setItem(KEY,HASH);}catch(e){} ov.remove(); }
+        else{ err.textContent='合言葉が違います'; input.select(); }
+      });
+    }
+    document.getElementById('room405-gate-btn').addEventListener('click',tryOpen);
+    input.addEventListener('keydown',function(e){ if(e.key==='Enter') tryOpen(); });
+    setTimeout(function(){ input.focus(); },50);
+  }
+  if(document.body) show(); else document.addEventListener('DOMContentLoaded',show);
+})();
+</script>
 <header>
-  <h1>SCOUT（スカウト）</h1>
+  <h1>てふだハンター</h1>
   <span class="sub">No.405-04 ・ 並べ替えできない手札で、場より強い組を出すカードゲーム（2〜5人）</span>
   <span id="conn">未接続</span>
 </header>
@@ -210,8 +249,8 @@ ul.rules{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.75}
           <div class="actions" id="mainActions">
             <a id="backLink" href="index.html">← ゲームROOM405</a>
             <button id="showBtn" class="red">ショー（Enter）</button>
-            <button id="scoutBtn" class="sub">スカウト</button>
-            <button id="ssBtn" class="sub">スカウト＆ショー</button>
+            <button id="scoutBtn" class="sub">ゲット</button>
+            <button id="ssBtn" class="sub">ゲット＆ショー</button>
           </div>
           <div id="modeBox" class="hidden"></div>
           <div id="orientBox" class="hidden" style="margin-top:10px">
@@ -242,13 +281,13 @@ ul.rules{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.75}
           <h2>遊び方</h2>
           <ul class="rules">
             <li>カードは上下で違う数字。ラウンド開始時に手札全体の向きを決めたら、<b>並べ替えも向き変更もできません</b>。</li>
-            <li>手番では<b>ショー</b>（手札で隣り合う同数セットか連番を出す。場のセットより強い場合のみ）か、<b>スカウト</b>（場のセットの端の1枚を取って、手札の好きな位置・向きで入れる）を選びます。</li>
+            <li>手番では<b>ショー</b>（手札で隣り合う同数セットか連番を出す。場のセットより強い場合のみ）か、<b>ゲット</b>（場のセットの端の1枚を取って、手札の好きな位置・向きで入れる）を選びます。</li>
             <li>強さは「枚数が多い方 ＞ 同枚数なら同数セット ＞ 連番 ＞ 数字が大きい方」。</li>
-            <li>ショーすると、場にあったセットは自分の得点カードになります。スカウトされると、場のセットの持ち主はチップ1枚（1点）をもらえます。</li>
-            <li><b>スカウト＆ショー</b>はラウンドに1回、スカウトしてすぐショーできます（2人プレイでは使いません）。</li>
-            <li>誰かが手札を出し切るか、場のセットの持ち主まで全員スカウトで回るとラウンド終了。獲得カード＋チップが各1点、残り手札は1枚-1点（ラウンドを終わらせた人はマイナスなし）。</li>
+            <li>ショーすると、場にあったセットは自分の得点カードになります。ゲットされると、場のセットの持ち主はチップ1枚（1点）をもらえます。</li>
+            <li><b>ゲット＆ショー</b>はラウンドに1回、ゲットしてすぐショーできます（2人プレイでは使いません）。</li>
+            <li>誰かが手札を出し切るか、場のセットの持ち主まで全員ゲットで回るとラウンド終了。獲得カード＋チップが各1点、残り手札は1枚-1点（ラウンドを終わらせた人はマイナスなし）。</li>
             <li>ラウンド数は人数分（2人プレイは2ラウンド）。合計点が一番高い人の勝ちです。</li>
-            <li>2人プレイ: 各自チップ3枚を持ち、スカウトのたびに自分のチップを1枚払って、もう一度自分の番になります。残ったチップは1枚1点です。</li>
+            <li>2人プレイ: 各自チップ3枚を持ち、ゲットのたびに自分のチップを1枚払って、もう一度自分の番になります。残ったチップは1枚1点です。</li>
           </ul>
         </div>
       </div>
@@ -437,7 +476,7 @@ function commitShow(me,result){
   if(n===2){
     const opp=state.players.find(p=>p.id!==me.id);
     if(opp.chips<=0&&!hasShow(state.hands[opp.id]||[],state.active.cards)){
-      endRound(me.id,'相手がショーもスカウトもできなくなりました');return;
+      endRound(me.id,'相手がショーもゲットもできなくなりました');return;
     }
     state.turnIdx=state.players.indexOf(opp);
   }else{
@@ -461,18 +500,18 @@ function commitScout(me,r,ss){
   state.lastAct={id:(state.actSeq=(state.actSeq||0)+1),kind:'scout',byId:me.id,byName:me.name,vals:[r.taken.a]};
   if(n===2){
     me.chips--;
-    logMsg(me.name+'がスカウト（'+r.taken.a+'を獲得、チップ残り'+me.chips+'）');
+    logMsg(me.name+'がゲット（'+r.taken.a+'を獲得、チップ残り'+me.chips+'）');
     // 続けて自分の番。チップ切れでショーもできなければ終了
     if(!ss&&me.chips<=0&&state.active&&!hasShow(state.hands[me.id],state.active.cards)){
-      endRound(owner.id,'ショーもスカウトもできなくなりました');
+      endRound(owner.id,'ショーもゲットもできなくなりました');
     }
     // turnIdxはそのまま（同じ人の番）
   }else{
     if(owner)owner.chips++;
     state.streak++;
-    logMsg(me.name+'がスカウト（'+r.taken.a+'を獲得、'+(owner?owner.name:'')+'にチップ1枚）');
+    logMsg(me.name+'がゲット（'+r.taken.a+'を獲得、'+(owner?owner.name:'')+'にチップ1枚）');
     if(!ss){
-      if(state.streak>=n-1){endRound(owner.id,'全員がスカウトで回りました');return}
+      if(state.streak>=n-1){endRound(owner.id,'全員がゲットで回りました');return}
       state.turnIdx=(state.turnIdx+1)%n;
     }
   }
@@ -556,14 +595,14 @@ function applyAct(a){
     if(n===2||me.ssUsed)return;
     const sr=doScout(me,hand,a.side,a.pos|0,!!a.flip);
     if(!sr)return;
-    // スカウト後の場に対してショーを検証（失敗したら全体を不成立）
+    // ゲット後の場に対してショーを検証（失敗したら全体を不成立）
     const savedActive=state.active;
     state.active=sr.remain.length?{cards:sr.remain,ownerId:savedActive.ownerId}:null;
     const r=doShow(me,sr.newHand,a.start|0,a.end|0);
     state.active=savedActive;
     if(!r)return;
     me.ssUsed=true;
-    logMsg(me.name+'がスカウト＆ショー！');
+    logMsg(me.name+'がゲット＆ショー！');
     commitScout(me,sr,true);
     commitShow(me,r);
     pubState();return;
@@ -701,7 +740,7 @@ $('leaveBtn').onclick=()=>{
   location.href=location.pathname;
 };
 $('copyBtn').onclick=()=>{
-  const text='SCOUT（スカウト）（ゲームROOM405 No.405-04）で遊びましょう！\n'+location.origin+location.pathname+'\n部屋コード: '+code;
+  const text='てふだハンター（ゲームROOM405 No.405-04）で遊びましょう！\n'+location.origin+location.pathname+'\n部屋コード: '+code;
   if(navigator.clipboard)navigator.clipboard.writeText(text);
   $('copyBtn').textContent='コピーしました';
   setTimeout(()=>$('copyBtn').textContent='招待文をコピー',1500);
@@ -725,12 +764,12 @@ $('chatIn').addEventListener('keydown',e=>{
 
 // --- ローカルUI状態 ---
 let sel=null; // {s,e} ショー選択範囲
-let mode=null; // null | 'scout' | 'ss1'（スカウト選択中） | 'ss2'（ショー選択中）
+let mode=null; // null | 'scout' | 'ss1'（ゲット選択中） | 'ss2'（ショー選択中）
 let scoutSel={side:null,pos:null,flip:false};
 let uiKey='';
 function resetUi(){sel=null;mode=null;scoutSel={side:null,pos:null,flip:false}}
 function myTurn(s){return s&&s.phase==='playing'&&s.turnId===uid}
-function previewHand(){ // ss2: スカウト後の手札プレビュー
+function previewHand(){ // ss2: ゲット後の手札プレビュー
   const s=isHost?publicState():state;
   if(mode!=='ss2'||!s||!s.active)return myHand;
   const cards=s.active.cards;
@@ -873,7 +912,7 @@ function render(){
   }else if(s.phase==='orient'){
     banner.textContent='ラウンド'+s.round+'：手札の向きを選んでください（'+s.players.filter(p=>p.ready).length+'/'+s.players.length+'人決定）';
   }else if(s.phase==='playing'){
-    banner.textContent=myTurn(s)?'あなたの番です！ショーかスカウトを選んでください'
+    banner.textContent=myTurn(s)?'あなたの番です！ショーかゲットを選んでください'
       :(turnP?turnP.name+'さんの番です':'');
     if(myTurn(s))banner.className='good';
   }else if(s.phase==='roundend'){
@@ -940,7 +979,7 @@ function render(){
   });
   const st=selStatus(s);
   const si=$('selInfo');
-  si.textContent=(mode==='ss2'?'スカウト＆ショー: ':'')+st.msg;
+  si.textContent=(mode==='ss2'?'ゲット＆ショー: ':'')+st.msg;
   si.className=st.ok?'ok':(sel?'ng':'');
   si.id='selInfo';
   // ボタン状態
@@ -962,7 +1001,7 @@ function render(){
     const taken=s.active?(scoutSel.side==='L'?s.active.cards[0]:scoutSel.side==='R'?s.active.cards[s.active.cards.length-1]:null):null;
     let html='';
     if(mode==='scout'||mode==='ss1'){
-      html='<b>'+(mode==='scout'?'スカウト':'スカウト＆ショー')+'</b>：'+
+      html='<b>'+(mode==='scout'?'ゲット':'ゲット＆ショー')+'</b>：'+
         (scoutSel.side===null?'場のセットの左端か右端をタップしてください'
           :'取るカードは「'+taken.a+'／'+taken.b+'」。手札の＋をタップして入れる位置を選んでください')+
         (taken?'<div class="actions"><span>使う数字:</span>'+
@@ -974,8 +1013,8 @@ function render(){
           :'<button id="modeOk" class="red" '+(scoutSel.side!==null&&scoutSel.pos!==null?'':'disabled')+'>次へ：ショーを選ぶ</button>')+
         '<button id="modeCancel" class="ghostbtn">やめる</button></div>';
     }else if(mode==='ss2'){
-      html='<b>スカウト＆ショー</b>：入れたカード（緑の破線）を含む手札から、場に残ったセットより強い組を選んでください'+
-        '<div class="actions"><button id="modeOk" class="red" '+(st.ok?'':'disabled')+'>スカウト＆ショー実行（Enter）</button>'+
+      html='<b>ゲット＆ショー</b>：入れたカード（緑の破線）を含む手札から、場に残ったセットより強い組を選んでください'+
+        '<div class="actions"><button id="modeOk" class="red" '+(st.ok?'':'disabled')+'>ゲット＆ショー実行（Enter）</button>'+
         '<button id="modeBack" class="ghostbtn">戻る</button>'+
         '<button id="modeCancel" class="ghostbtn">やめる</button></div>';
     }

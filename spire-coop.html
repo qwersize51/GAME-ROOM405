@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>星屑の塔のぼり</title>
 <style>
@@ -856,6 +857,44 @@ html{overflow-anchor:none}
 </style>
 </head>
 <body>
+<!-- room405-gate -->
+<script>
+(function(){
+  var HASH='ec8ea8f2caa7289437fcf2a277c88cd6d1d2b7464bdf597199f1e1e128b91423';
+  var KEY='room405-auth';
+  var force=/[?&]gate-test=1/.test(location.search);
+  var local=(location.protocol==='file:'||location.hostname==='localhost'||location.hostname==='127.0.0.1');
+  try{ if(!force && (local || localStorage.getItem(KEY)===HASH)) return; }catch(e){ if(!force && local) return; }
+  function sha(s){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(b){
+    return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join(''); }); }
+  function show(){
+    var ov=document.createElement('div');
+    ov.id='room405-gate';
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#faf5e9;display:flex;align-items:center;justify-content:center;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;padding:20px;box-sizing:border-box';
+    ov.innerHTML='<div style="background:#fffdf7;border:2px solid #e3d7bd;border-radius:20px;padding:28px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 8px 30px rgba(120,100,60,.2)">'
+      +'<div style="font-size:40px">🔑</div>'
+      +'<h1 style="font-size:19px;color:#3b362b;margin:8px 0 4px">ゲームROOM405</h1>'
+      +'<p style="font-size:13px;color:#8a7f68;margin:0 0 16px;line-height:1.6">知り合い向けの合言葉を入れてください。<br>一度入れれば次回から不要です。</p>'
+      +'<input id="room405-gate-input" type="password" autocomplete="current-password" placeholder="合言葉" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:2px solid #e3d7bd;border-radius:12px;text-align:center;background:#fff;color:#3b362b">'
+      +'<div id="room405-gate-err" style="font-size:12.5px;color:#c73e2e;min-height:18px;margin:6px 0"></div>'
+      +'<button id="room405-gate-btn" style="width:100%;padding:13px;font-size:16px;font-weight:700;border:none;border-radius:12px;background:#e9b44c;color:#3b362b;cursor:pointer">入る</button>'
+      +'</div>';
+    document.body.appendChild(ov);
+    var input=document.getElementById('room405-gate-input');
+    var err=document.getElementById('room405-gate-err');
+    function tryOpen(){
+      sha(input.value.trim()).then(function(h){
+        if(h===HASH){ try{localStorage.setItem(KEY,HASH);}catch(e){} ov.remove(); }
+        else{ err.textContent='合言葉が違います'; input.select(); }
+      });
+    }
+    document.getElementById('room405-gate-btn').addEventListener('click',tryOpen);
+    input.addEventListener('keydown',function(e){ if(e.key==='Enter') tryOpen(); });
+    setTimeout(function(){ input.focus(); },50);
+  }
+  if(document.body) show(); else document.addEventListener('DOMContentLoaded',show);
+})();
+</script>
 <header>
   <h1>⭐ 星屑の塔のぼり</h1>
   <span class="sub">No.405-05 ・ 1〜4人オンライン協力ローグライク・デッキ構築</span>
