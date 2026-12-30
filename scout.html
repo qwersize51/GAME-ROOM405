@@ -430,7 +430,7 @@ function commitShow(me,result){
   state.hands[me.id]=result.rest;
   state.active={cards:result.shown,ownerId:me.id};
   state.streak=0;
-  state.lastAct={kind:'show',byId:me.id,byName:me.name,vals:result.shown.map(c=>c.a)};
+  state.lastAct={id:(state.actSeq=(state.actSeq||0)+1),kind:'show',byId:me.id,byName:me.name,vals:result.shown.map(c=>c.a)};
   logMsg(me.name+'がショー: '+result.info.label);
   if(result.rest.length===0){endRound(me.id,me.name+'が手札を出し切りました');return}
   const n=state.players.length;
@@ -458,7 +458,7 @@ function commitScout(me,r,ss){
   const owner=state.players.find(p=>p.id===state.active.ownerId);
   state.hands[me.id]=r.newHand;
   state.active=r.remain.length?{cards:r.remain,ownerId:state.active.ownerId}:null;
-  state.lastAct={kind:'scout',byId:me.id,byName:me.name,vals:[r.taken.a]};
+  state.lastAct={id:(state.actSeq=(state.actSeq||0)+1),kind:'scout',byId:me.id,byName:me.name,vals:[r.taken.a]};
   if(n===2){
     me.chips--;
     logMsg(me.name+'がスカウト（'+r.taken.a+'を獲得、チップ残り'+me.chips+'）');
@@ -823,11 +823,11 @@ function renderSeats(s){
   $('seatRight').innerHTML=seatHtml(seat.right,s);
   $('seatBottom').innerHTML=seatHtml(seat.bottom,s);
 }
-let prevActKey=null;
+let prevActKey; // undefined=未同期（途中参加時は旧演出を出さない）
 function animateAct(s){
-  if(!s.lastAct)return;
-  const key=s.seq+'-'+s.lastAct.kind+'-'+s.lastAct.byId;
-  if(prevActKey===null||prevActKey===key){prevActKey=key;return}
+  const key=s.lastAct?(s.lastAct.id!=null?'act'+s.lastAct.id:s.lastAct.kind+'-'+s.lastAct.byId+'-'+s.lastAct.vals.join(',')):'';
+  if(prevActKey===undefined||prevActKey===key){prevActKey=key;return}
+  if(!s.lastAct){prevActKey=key;return}
   prevActKey=key;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const pile=$('pile');if(!pile)return;
@@ -857,7 +857,7 @@ function render(){
   if(!code)return;
   const s=isHost?publicState():state;
   if(!s){$('banner').textContent='部屋に接続しています…';return}
-  const key=s.phase+'/'+s.round+'/'+s.turnId+'/'+s.seq;
+  const key=s.phase+'/'+s.round+'/'+s.turnId;
   if(key!==uiKey){
     // 手番やフェーズが変わったら選択をリセット（自分の操作直後のseq変化では保持しない）
     if(!myTurn(s)||mode===null)resetUi();
@@ -912,6 +912,7 @@ function render(){
   if(s.phase==='orient'&&orientRound!==s.round){orientRound=s.round;orientPreviewFlip=false}
   const hand=mode==='ss2'?previewHand()
     :(s.phase==='orient'&&orientPreviewFlip?[...myHand].reverse().map(c=>({a:c.b,b:c.a})):myHand);
+  if(sel&&sel.e>=hand.length)sel=null; // 手札が減っていたら範囲外の選択だけ解除
   $('flipBtn').textContent=orientPreviewFlip?'元の向きに戻して見る':'ひっくり返した見た目を見る';
   const showSlots=(mode==='scout'||mode==='ss1')&&scoutSel.side!==null;
   let handHtml='';
@@ -1082,6 +1083,9 @@ if(__host&&__go&&__seen!==__go){
 const __back=$('backLink');
 __back.textContent='← ロビーに戻る';
 __back.href='index.html?lobby='+__code+'&name='+encodeURIComponent(myName)+'&host='+(__host?'1':'0');
+__back.style.cssText='position:static;display:inline-flex;align-items:center;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap;box-shadow:none';
+const __leave=$('leaveBtn');
+if(__leave&&__leave.parentNode){const __grp=document.createElement('span');__grp.style.cssText='display:inline-flex;gap:8px;align-items:center;margin-left:auto;flex:none';__leave.parentNode.insertBefore(__grp,__leave);__grp.appendChild(__back);__grp.appendChild(__leave);}
 })();
 </script>
 </body>

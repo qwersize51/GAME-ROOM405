@@ -817,6 +817,42 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 10px 6
   #battleStage[data-enemies="1"] .enemy-card .fighter-avatar{height:104px}
   #battleStage[data-allies="1"] .ally-card .fighter-avatar{height:104px}
 }
+
+/* ===== 2026-12-30修正: ラベル被り回避・HP常時表示・状態異常バッジ・スクロール保持・強化プレビュー ===== */
+html{overflow-anchor:none}
+#handRow{min-height:140px}
+.fighter-stats{flex-wrap:wrap;white-space:normal;overflow:visible;justify-content:center}
+.fighter-stats .hp-txt{font-weight:900;color:#c92a2a;white-space:nowrap}
+#battleStage .fighter-stats>span{display:inline-block!important}
+.status-row{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:1px;line-height:1.25}
+.status-row:empty{display:none}
+.st-badge{display:inline-block;border-radius:5px;padding:0 4px;font-size:9px;font-weight:900;white-space:nowrap}
+.st-vuln{background:#f3d9fa;color:#862e9c}.st-weak{background:#e5dbff;color:#5f3dc4}
+.st-burn{background:#ffe3e3;color:#c92a2a}.st-poison{background:#e6fcf5;color:#087f5b}
+.st-armor{background:#e7f5ff;color:#1864ab}.st-thorns{background:#fff4e6;color:#d9480f}
+.st-str{background:#ffe3e3;color:#c92a2a}.st-true{background:#5f3dc4;color:#fff}.st-hand{background:#eef2f7;color:#495057}
+/* 行動表示・ターンバッジは頭上の帯に置き、顔に重ねない */
+.fighter-avatar{margin-top:24px}
+.fighter .enemy-intent{top:-2px;left:-2px}
+.turn-state-badge{top:-2px;right:-2px}
+.upgrade-choice{display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.upgrade-choice .gcard{flex:none;width:104px;min-height:118px}
+.upgrade-arrow{font-size:11px;font-weight:900;color:#e67700;line-height:1.3}
+.upgrade-btn{margin-top:3px;padding:5px 12px;font-size:12px}
+#toMapFromRewardBtn:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){
+  #handRow{min-height:116px}
+  .fighter-avatar{margin-top:21px}
+  #battleStage[data-allies="3"] .fighter-avatar,#battleStage[data-allies="4"] .fighter-avatar,
+  #battleStage[data-enemies="3"] .fighter-avatar,#battleStage[data-enemies="4"] .fighter-avatar{margin-top:19px}
+  .ally-card .fighter-avatar .sprite.art-ally{height:100%}
+  #battleStage[data-allies="3"] .ally-card .fighter-avatar .sprite.art-ally,
+  #battleStage[data-allies="4"] .ally-card .fighter-avatar .sprite.art-ally{height:98%}
+  .fighter .enemy-intent{font-size:8.5px;padding:0 5px;max-width:88px;overflow:hidden;text-overflow:ellipsis}
+  .turn-state-badge{font-size:8.5px;padding:0 5px}
+  .st-badge{font-size:8px;padding:0 3px}
+  .upgrade-choice .gcard{width:96px;min-height:104px}
+}
 </style>
 </head>
 <body>
@@ -1286,11 +1322,28 @@ const NORMAL_GROUPS = [...NORMAL_GROUPS_BY_BAND.early, ...NORMAL_GROUPS_BY_BAND.
 // 影双子・盗賊は削除。狩人は影狩人・こそこそ盗賊と組ませ、合計HP72〜90で他エリート（70〜92）と同水準にする
 const ELITE_GROUPS = [['twilight_owl'],['crystal_bear'],['fallen_king'],['twin_hunter','shadow_hunter','sneak_thief']];
 const BOSS_GROUPS = [['comet_dragon'],['eclipse_warlock'],['iron_colossus']];
-// 人数別HP倍率。協力では火力が人数分増えるため、HPも人数にほぼ比例させる
-// （2人で1人の約2.1倍、3人で約3.1倍、4人で約4倍。幕が進むほど少し上乗せ）。
-// 攻撃力は人数分をそのまま乗せず、筋力+(人数-1)の緩やかな加算に留める。
-const ENEMY_HP_SCALE = [0,0.7,1.7,2.45,3.2];
-const ACT_HP_SCALE = {1:[0,0.7,1.7,2.45,3.2], 2:[0,0.5,1.3,1.85,2.4], 3:[0,0.42,1.15,1.6,2.1]}; // 幕×人数HP倍率
+// 人数スケーリング（2026-12-30再調整: 4人実プレイで簡単すぎたため）。
+// 1〜2人は従来通り。3〜4人はHP・攻撃力・全体攻撃・眠り・大技・激昂で複合的に強くする。
+// sim.mjs（貪欲AI自動プレイ200回）: 1人約10% / 2人混成67% / 3人混成54% / 4人混成48%
+const ENEMY_HP_SCALE = [0,0.7,1.7,2.6,3.9];
+const ACT_HP_SCALE = {1:[0,0.7,1.7,2.6,3.9], 2:[0,0.5,1.3,2.0,3.05], 3:[0,0.42,1.15,1.8,2.75]}; // 幕×人数HP倍率
+const ENEMY_STR_SCALE = [0,0,1,4,7]; // 人数別の敵攻撃力加算（幕ボーナス・格ボーナス別）
+// 3人以上: エリート/ボスと弱体役は「眠り」を行動パターンに混ぜる。ボスは全体攻撃も追加。
+// 4人の通常敵で全体攻撃を持たないものにも全体攻撃を追加する。
+function enemyIntentsFor(def, n, act){
+  const list = def.intents.map(x=>({...x}));
+  if(n >= 3){
+    if(def.kind === 'elite' || def.kind === 'boss'){
+      list.splice(Math.min(2, list.length), 0, {t:'sleep'});
+      if(def.kind === 'boss') list.push({t:'atkAll', v:8 + 2*act});
+    }else if(def.role === 'debuff'){
+      list.splice(Math.min(1, list.length), 0, {t:'sleep'});
+    }else if(n === 4 && !list.some(x=>x.t === 'atkAll')){
+      list.push({t:'atkAll', v:5 + 2*act});
+    }
+  }
+  return list;
+}
 
 // 幕定義（第3幕が最終幕）。攻撃力は人数加算に加えて幕ごとに上乗せする
 const ACT_DEFS = {
@@ -1938,8 +1991,8 @@ const EVENTS = [
     id:'comet_box',emoji:'🎁',title:'落ちてきた流れ星の箱',
     text:'リボンがかかった小さな箱が落ちている。開けると何が出るだろう？',
     choices:[
-      {label:'開けてみる（+40G と HP-5）',effect:'goldRisk',gold:40,hp:-5},
-      {label:'お守りにする（全員最大HP+5）',effect:'maxHpAll',v:5}
+      {label:'箱を開けてみる（中身は開けてのお楽しみ）',effect:'goldRisk',gold:40,hp:-5},
+      {label:'開けずにお守りにする',effect:'maxHpAll',v:5}
     ]
   }
 ];
@@ -2613,7 +2666,7 @@ function publicState(){
       return {
         id:p.id, name:p.name, color:p.color, charId:p.charId || CLASSES[0].id, variant:p.variant||0,
         hp:p.hp, maxHp:p.maxHp, block:p.block,
-        energy:p.energy, maxEnergy:p.maxEnergy, str:p.str, weak:p.weak||0,
+        energy:p.energy, maxEnergy:p.maxEnergy, str:p.str, weak:p.weak||0, asleep:!!p.asleep, sleep:p.sleep||0,
         ended:p.ended, down:p.down, gold:p.gold, removals:p.removals || 0,
         restDone:p.restDone, rewardDone:p.rewardDone,
         handCount:pr.hand.length, drawCount:pr.draw.length,
@@ -2862,7 +2915,7 @@ function pickEnemyIntent(e){
   e.intentIdx = idx + 1;
   const raw = e.intents[idx];
   const alive = state.players.filter(p=>!p.down);
-  const target = ['atk','curse','drain'].includes(raw.t) && alive.length ? pick(alive).id : null;
+  const target = ['atk','curse','drain','sleep'].includes(raw.t) && alive.length ? pick(alive).id : null;
   e.intent = {...raw, targetId:target};
 }
 
@@ -2877,10 +2930,14 @@ function makeEnemy(ek, idx, n, scale, act){
   const hp = rollEnemyHp(def, scale);
   const atkBonusRaw = (ACT_DEFS[act||def.act||1]||ACT_DEFS[1]).atkBonus;
   const atkBonus = n===1 ? Math.ceil(atkBonusRaw/2) : atkBonusRaw; // 1人時は幕攻撃ボーナス半減
+  const kindBonus = n>=3 ? (def.kind==='boss' ? 2 : def.kind==='elite' ? 1 : 0) : 0;
+  const intents = enemyIntentsFor(def, n, act || def.act || 1);
   const e = {
-    uid:`e${idx}_${ek}`, key:ek, name:def.name, emoji:def.emoji,
-    hp, maxHp:hp, block:0, str:(n-1)+atkBonus, vuln:0, weak:0, burn:0, poison:0, phase:1, armor:def.armor||0, thorns:def.thorns||0, // 人数+幕で攻撃力加算
-    intents:def.intents, intentIdx:idx % def.intents.length, intent:null
+    uid:`e${idx}_${ek}`, key:ek, name:def.name, emoji:def.emoji, kind:def.kind,
+    hp, maxHp:hp, block:0, str:(ENEMY_STR_SCALE[n]||0)+atkBonus+kindBonus,
+    aoeBonus:(n>=3 ? n-2 : 0), charged:0, // 全体攻撃の上乗せ / 大技予告後の強化フラグ
+    vuln:0, weak:0, burn:0, poison:0, phase:1, armor:def.armor||0, thorns:def.thorns||0,
+    intents, intentIdx:idx % intents.length, intent:null
   };
   pickEnemyIntent(e);
   return e;
@@ -2893,7 +2950,8 @@ function checkFinalBossPhase(e){
   e.name = def.name + '・真形態';
   e.str += 3;
   e.block += 20;
-  e.intents = def.phase2Intents || def.intents;
+  e.intents = (def.phase2Intents || def.intents).map(x=>({...x}));
+  if(state.players.length >= 3) e.intents.splice(2, 0, {t:'sleep'});
   e.intentIdx = 0;
   pickEnemyIntent(e);
   emitFx({kind:'buff', to:enemyRef(e), text:'真形態！', label:`${def.name}が真の姿を現した！`});
@@ -2936,6 +2994,7 @@ function startBattle(kind){
     p.str = (hasRelic('ruby_pin') ? 1 : 0) + (hasRelic('tower_crown') ? 2 : 0);
     p.energy = p.maxEnergy;
     p.weak = 0;
+    p.sleep = 0; p.asleep = false; p.sleepImmune = 0;
     p.ended = p.down;
     if(!p.down){
       drawCards(p, 5 + (hasRelic('draw_feather') ? 1 : 0) + (hasRelic('void_compass') ? 2 : 0));
@@ -2971,15 +3030,17 @@ function dealDamageToEnemy(e, rawDmg, attacker, pierce){
   return real;
 }
 
-function dealDamageToPlayer(p, rawDmg, enemy){
+function dealDamageToPlayer(p, rawDmg, enemy, pierceHalf){
   if(p.down) return 0;
   let dmg = rawDmg + (enemy ? enemy.str : 0);
   if(enemy && enemy.weak > 0) dmg = Math.floor(dmg * 0.75);
   dmg = Math.max(0, dmg);
-  const blocked = Math.min(p.block, dmg);
+  const effBlock = pierceHalf ? Math.floor(p.block / 2) : p.block; // 大技はブロック半分貫通
+  const blocked = Math.min(effBlock, dmg);
   p.block -= blocked;
   const real = dmg - blocked;
   p.hp = Math.max(0, p.hp - real);
+  if(real > 0 && p.sleep > 0){ p.sleep = 0; logMsg(`👀 ${p.name}はダメージで目を覚ました！`); }
   if(p.hp <= 0 && !p.down){
     p.down = true;
     p.ended = true;
@@ -3006,7 +3067,7 @@ function checkBattleEnd(){
       }
       if(hasRelic('warm_scarf')) p.hp = Math.min(p.maxHp, p.hp + 5);
       if(hasRelic('phoenix_feather')) p.hp = Math.min(p.maxHp, p.hp + 10);
-      p.block = 0; p.str = 0; p.ended = false;
+      p.block = 0; p.str = 0; p.ended = false; p.sleep = 0; p.asleep = false;
       p.rewardDone = false;
     });
     if(isBoss && act >= 3){
@@ -3073,6 +3134,14 @@ function checkBattleEnd(){
 }
 
 function resolveEnemyTurn(){
+  const nP = state.players.length;
+  if(nP >= 3 && state.battle.turn % 4 === 0){
+    state.battle.enemies.filter(e=>e.hp>0 && (e.kind==='elite' || e.kind==='boss')).forEach(e=>{
+      e.str += 2;
+      emitFx({kind:'buff', to:enemyRef(e), text:'💢激昂+2', label:`${e.name}が激昂した！`});
+      logMsg(`💢 ${e.name}が激昂！攻撃力+2（長引くほど危険）`);
+    });
+  }
   const aliveEnemies = state.battle.enemies.filter(e=>e.hp > 0);
   for(const e of aliveEnemies){
     // 燃焼・毒: 敵の行動前にブロック無視ダメージ、スタックは1ずつ減る
@@ -3094,19 +3163,39 @@ function resolveEnemyTurn(){
       if(!t){ const al = state.players.filter(p=>!p.down); t = al.length ? pick(al) : null; }
       if(t){
         const hits = it.hits || 1;
+        const big = !!(e.charged && nP >= 3);
+        const raw = big ? Math.ceil(it.v * 1.5) : it.v;
         let tot = 0;
-        for(let h=0; h<hits; h++) tot += dealDamageToPlayer(t, it.v, e);
+        for(let h=0; h<hits; h++) tot += dealDamageToPlayer(t, raw, e, big);
+        e.charged = 0;
         emitFx({kind:(e.key==='comet_dragon'?'fire':'enemySlash'), from:enemyRef(e), to:allyRef(t),
                 text: tot>0 ? '-'+tot : 'ガード!', label:`${e.name}の攻撃`});
         logMsg(`${e.emoji}${e.name} → ${t.name}に${tot}ダメージ`);
       }
     }else if(it.t === 'atkAll'){
+      const big = !!(e.charged && nP >= 3);
+      const raw = (big ? Math.ceil(it.v * 1.5) : it.v) + (e.aoeBonus || 0);
       state.players.filter(p=>!p.down).forEach(p=>{
-        const dealt = dealDamageToPlayer(p, it.v, e);
+        const dealt = dealDamageToPlayer(p, raw, e, big);
         emitFx({kind:'wave', from:enemyRef(e), to:allyRef(p),
-                text: dealt>0 ? '-'+dealt : 'ガード!', label:`${e.name}の全体攻撃`});
+                text: dealt>0 ? '-'+dealt : 'ガード!', label:`${e.name}の${big?'大技・':''}全体攻撃`});
       });
-      logMsg(`${e.emoji}${e.name}が全体に${it.v}ダメージ攻撃！`);
+      e.charged = 0;
+      logMsg(`${e.emoji}${e.name}が全体に${raw}ダメージ攻撃！`);
+    }else if(it.t === 'sleep'){
+      // 眠り: 対象は次のターン行動不能（最大1人・眠った直後は2ターン耐性・HPダメージで覚醒）
+      const already = state.players.some(p=>p.sleep > 0);
+      let t = state.players.find(p=>p.id===it.targetId && !p.down && !p.sleep && !p.sleepImmune);
+      if(!t){ const al = state.players.filter(p=>!p.down && !p.sleep && !p.sleepImmune); t = al.length ? pick(al) : null; }
+      if(t && !already){
+        t.sleep = 1;
+        emitFx({kind:'debuff', from:enemyRef(e), to:allyRef(t), text:'💤眠り', label:`${e.name}の眠りの歌`});
+        logMsg(`💤 ${e.name}の眠りの歌！${t.name}は眠ってしまった（次のターン行動不能）`);
+      }else if(t){
+        t.weak = (t.weak||0) + 1;
+        emitFx({kind:'debuff', from:enemyRef(e), to:allyRef(t), text:'脱力+1', label:`${e.name}の眠りの歌`});
+        logMsg(`💤 ${e.name}の眠りの歌は効かず、${t.name}に脱力1`);
+      }
     }else if(it.t === 'def'){
       e.block += it.v;
       emitFx({kind:'guard', to:enemyRef(e), text:'🛡️+'+it.v, label:`${e.name}は身を守った`});
@@ -3132,14 +3221,16 @@ function resolveEnemyTurn(){
     }else if(it.t === 'drain'){
       let t = state.players.find(p=>p.id===it.targetId && !p.down);
       if(!t){ const al = state.players.filter(p=>!p.down); t = al.length ? pick(al) : null; }
-      if(t){ const tot = dealDamageToPlayer(t, it.v, e);
+      if(t){ const big = !!(e.charged && nP >= 3);
+        const tot = dealDamageToPlayer(t, big ? Math.ceil(it.v * 1.5) : it.v, e, big);
+        e.charged = 0;
         const before=e.hp; e.hp = Math.min(e.maxHp, e.hp + Math.ceil(it.v/2));
         emitFx({kind:'dark', from:enemyRef(e), to:allyRef(t), text: tot>0?'-'+tot:'ガード!', label:`${e.name}の吸収`});
         logMsg(`${e.emoji}${e.name} → ${t.name}に${tot}ダメージ、${e.hp-before}回復！`); }
     }else if(it.t === 'curse' || it.t === 'curseAll'){
       const targets = it.t==='curseAll' ? state.players.filter(p=>!p.down)
         : [state.players.find(p=>p.id===it.targetId && !p.down) || pick(state.players.filter(p=>!p.down))].filter(Boolean);
-      targets.forEach(t=>{ const tot = it.v ? dealDamageToPlayer(t, it.v, e) : 0;
+      targets.forEach(t=>{ const tot = it.v ? dealDamageToPlayer(t, it.v + (it.t==='curseAll' ? (e.aoeBonus||0) : 0), e) : 0;
         t.weak = (t.weak||0) + 1;
         emitFx({kind:'debuff', from:enemyRef(e), to:allyRef(t), text:'脱力+1', label:`${e.name}の呪い`});
         logMsg(`${e.emoji}${e.name} → ${t.name}に${tot?tot+'ダメージと':''}脱力1！`); });
@@ -3157,7 +3248,7 @@ function resolveEnemyTurn(){
         emitFx({kind:'guard', to:enemyRef(e), text:'🛡️+12', label:`${e.name}は身を守った`});
       }
     }else if(it.t === 'charge'){
-      e.str += 2; e.block += 15;
+      e.str += 2; e.block += 15; e.charged = 1;
       emitFx({kind:'buff', to:enemyRef(e), text:'⚠️大技予告', label:`${e.name}が力を溜めている…！`});
       logMsg(`⚠️ ${e.name}が力を溜めている！次の大技に注意！`);
     }else if(it.t === 'weak'){
@@ -3176,9 +3267,19 @@ function resolveEnemyTurn(){
     if(p.down) return;
     p.block = 0; // 自分のターン開始時に消える
     if(p.weak > 0) p.weak--;
-    p.energy = p.maxEnergy;
-    p.ended = false;
-    drawCards(p, 5);
+    const pr = state.privData[p.id];
+    if(pr){ while(pr.hand.length) pr.disc.push(pr.hand.pop()); }
+    if(p.sleep > 0){
+      p.sleep = 0; p.asleep = true; p.sleepImmune = 2;
+      p.energy = 0; p.ended = true; // 眠っている間は行動不能（手札も引けない）
+      logMsg(`💤 ${p.name}は眠っていて行動できない…`);
+    }else{
+      p.asleep = false;
+      if(p.sleepImmune > 0) p.sleepImmune--;
+      p.energy = p.maxEnergy;
+      p.ended = false;
+      drawCards(p, 5);
+    }
   });
 }
 
@@ -3350,13 +3451,15 @@ function applyAct(a){
         emitFx({kind:'heal', from:allyRef(me), to:allyRef(ally), text:'+'+(ally.hp-before), label:cs.block?undefined:fxLabel});
       }
       if(cs.allyStr){ ally.str += cs.allyStr; emitFx({kind:'buff', from:allyRef(me), to:allyRef(ally), text:'💪+'+cs.allyStr}); }
-      if(cs.energy){ ally.energy += cs.energy; emitFx({kind:'buff', from:allyRef(me), to:allyRef(ally), text:'⚡+'+cs.energy}); }
+      if(cs.energy){ ally.energy += cs.energy; emitFx({kind:'buff', from:allyRef(me), to:allyRef(ally), text:'⚡+'+cs.energy});
+        if(ally.ended && !ally.down && !ally.asleep && ally.id !== me.id){ ally.ended = false; logMsg(`⚡ ${ally.name}はエネルギーをもらって再行動できるようになった！`); } }
       if(cs.allyDraw){ drawCards(ally, cs.allyDraw); emitFx({kind:'buff', from:allyRef(me), to:allyRef(ally), text:'🃏+'+cs.allyDraw, label:fxLabel}); }
       logMsg(`${me.name}「${cs.name}」→ ${ally.name}を支援！`);
     }else if(cs.target === 'allAllies'){
       state.players.filter(p=>!p.down).forEach((p,i)=>{
         if(cs.allyStr){ p.str += cs.allyStr; emitFx({kind:'buff', from:allyRef(me), to:allyRef(p), text:'💪+'+cs.allyStr, label:i===0?fxLabel:undefined}); }
-        if(cs.energy){ p.energy += cs.energy; emitFx({kind:'buff', from:allyRef(me), to:allyRef(p), text:'⚡+'+cs.energy, label:(!cs.allyStr&&i===0)?fxLabel:undefined}); }
+        if(cs.energy){ p.energy += cs.energy; emitFx({kind:'buff', from:allyRef(me), to:allyRef(p), text:'⚡+'+cs.energy, label:(!cs.allyStr&&i===0)?fxLabel:undefined});
+          if(p.ended && !p.down && !p.asleep && p.id !== me.id){ p.ended = false; logMsg(`⚡ ${p.name}はエネルギーをもらって再行動できるようになった！`); } }
         if(cs.block){ p.block += cs.block + supBonus; emitFx({kind:'guard', from:allyRef(me), to:allyRef(p), text:'🛡️+'+(cs.block+supBonus), label:i===0?fxLabel:undefined}); }
         if(cs.heal){
           const before = p.hp;
@@ -3407,8 +3510,8 @@ function applyAct(a){
   if(a.type === 'endTurn' && state.phase === 'battle'){
     if(me.down || me.ended) return;
     me.ended = true;
-    const pr = state.privData[me.id];
-    while(pr.hand.length) pr.disc.push(pr.hand.pop());
+    // 手札は保持する（他の人のカードでエネルギーをもらえたら再行動できるため）。
+    // 捨てるのは次の自分のターン開始時（resolveEnemyTurn）。
     logMsg(`${me.name}がターン終了`);
     if(state.players.every(p=>p.down || p.ended)){
       resolveEnemyTurn();
@@ -3563,6 +3666,8 @@ function applyAct(a){
 
   if(a.type === 'toMap'){
     if(a.from !== state.hostId) return;
+    // 報酬画面は全員の選択完了まで進めない（ホストが先に選んでも他が選べなくならないように）
+    if(state.phase === 'reward' && !state.players.every(p=>p.rewardDone)) return;
     if(['reward','rest','shop','event'].includes(state.phase)){
       state.phase = 'map';
       state.shop = null; state.event = null;
@@ -3849,14 +3954,21 @@ function intentText(e){
   const it = e.intent;
   if(!it) return {txt:'...', cls:''};
   const s = getPublicView();
+  const big = !!(e.charged && s.players.length >= 3);
   if(it.t==='atk'){
     const t = s.players.find(p=>p.id===it.targetId);
-    const dmg = Math.max(0, Math.floor((it.v + e.str) * (e.weak>0?0.75:1)));
-    return {txt:`⚔️ ${t?esc(t.name):'誰か'}に ${dmg}${it.hits?`×${it.hits}`:''}`, cls:''};
+    const raw = big ? Math.ceil(it.v * 1.5) : it.v;
+    const dmg = Math.max(0, Math.floor((raw + e.str) * (e.weak>0?0.75:1)));
+    return {txt:`${big?'💥大技 ':''}⚔️ ${t?esc(t.name):'誰か'}に ${dmg}${it.hits?`×${it.hits}`:''}${big?'（ブロック半分貫通）':''}`, cls:''};
   }
   if(it.t==='atkAll'){
-    const dmg = Math.max(0, Math.floor((it.v + e.str) * (e.weak>0?0.75:1)));
-    return {txt:`⚔️ 全員に ${dmg}`, cls:''};
+    const raw = (big ? Math.ceil(it.v * 1.5) : it.v) + (e.aoeBonus||0);
+    const dmg = Math.max(0, Math.floor((raw + e.str) * (e.weak>0?0.75:1)));
+    return {txt:`${big?'💥大技 ':''}⚔️ 全員に ${dmg}${big?'（ブロック半分貫通）':''}`, cls:''};
+  }
+  if(it.t==='sleep'){
+    const t = s.players.find(p=>p.id===it.targetId);
+    return {txt:`💤 ${t?esc(t.name):'誰か'}を眠らせる（次ターン行動不能）`, cls:'buf'};
   }
   if(it.t==='def') return {txt:`🛡️ 防御 ${it.v}${it.buf?` & 強化`:''}`, cls:'def'};
   if(it.t==='buf') return {txt:`💪 強化 +${it.v}`, cls:'buf'};
@@ -3864,13 +3976,13 @@ function intentText(e){
   if(it.t==='defAll') return {txt:`🛡️ 敵全体 防御 ${it.v}`, cls:'def'};
   if(it.t==='healAlly') return {txt:`💚 仲間を回復 ${it.v}`, cls:'buf'};
   if(it.t==='drain'){ const t=s.players.find(p=>p.id===it.targetId);
-    const dmg=Math.max(0,Math.floor((it.v+e.str)*(e.weak>0?0.75:1)));
+    const dmg=Math.max(0,Math.floor(((big?Math.ceil(it.v*1.5):it.v)+e.str)*(e.weak>0?0.75:1)));
     return {txt:`🩸 ${t?esc(t.name):'誰か'}に ${dmg} 吸収`, cls:''}; }
   if(it.t==='curse'){ const t=s.players.find(p=>p.id===it.targetId);
     return {txt:`✨ ${t?esc(t.name):'誰か'}に脱力${it.v?`+${it.v}ダメージ`:''}`, cls:'buf'}; }
-  if(it.t==='curseAll') return {txt:`✨ 全員に脱力${it.v?`+${it.v}ダメージ`:''}`, cls:'buf'};
+  if(it.t==='curseAll') return {txt:`✨ 全員に脱力${it.v?`+${it.v+(e.aoeBonus||0)}ダメージ`:''}`, cls:'buf'};
   if(it.t==='summon') return {txt:`✨ ${ENEMIES[it.summon]?ENEMIES[it.summon].name:'仲間'}を召喚`, cls:'buf'};
-  if(it.t==='charge') return {txt:'⚠️ 大技予告！', cls:''};
+  if(it.t==='charge') return {txt:'⚠️ 大技予告！（次の攻撃1.5倍・ブロック半分貫通）', cls:''};
   if(it.t==='weak') return {txt:'✨ ゆらめき（防御）', cls:'def'};
   return {txt:'✨ 特殊', cls:'buf'};
 }
@@ -4146,11 +4258,16 @@ function playFxEvent(ev){
   }
 }
 
+let lastRenderPhase = null;
 function render(){
   if(!code) return;
   const actual = getPublicView();
   if(!actual) return;
   const s = presentationView(actual);
+  // 再描画（innerHTML差し替え＋手札の増減）でページ高さが変わり、
+  // スクロール位置が最上部へ戻されることがあるため、同一フェーズ内では位置を保持する
+  const keepScrollY = (lastRenderPhase === s.phase) ? window.scrollY : null;
+  lastRenderPhase = s.phase;
   document.body.dataset.phase = s.phase;
   const me = s.players.find(p=>p.id===uid);
   Sound.sceneFor(s); Sound.observe(s, me);
@@ -4242,7 +4359,8 @@ function render(){
         <div class="fighter-info">
           <div class="fighter-name">${esc(e.name)}</div>
           <div class="hp-bar"><div class="hp-fill enemy" style="width:${pct}%"></div></div>
-          <div class="fighter-stats"><span>HP ${shownHp}/${e.maxHp}</span>${e.block?`<span class="badge b-blk">🛡️${e.block}</span>`:''}${e.str?`<span class="badge b-str">💪${e.str}</span>`:''}${e.vuln?`<span class="badge b-vuln">弱体${e.vuln}</span>`:''}${e.weak?`<span class="badge b-weak">脱力${e.weak}</span>`:''}${e.burn?`<span class="badge" style="background:#ffe3e3;color:#c92a2a">🔥燃焼${e.burn}</span>`:''}${e.poison?`<span class="badge" style="background:#e6fcf5;color:#087f5b">☠️毒${e.poison}</span>`:''}${e.armor?`<span class="badge" style="background:#e7f5ff;color:#1864ab">装甲${e.armor}</span>`:''}${e.thorns?`<span class="badge" style="background:#fff4e6;color:#d9480f">とげ${e.thorns}</span>`:''}${e.phase===2?`<span class="badge" style="background:#5f3dc4;color:#fff">真形態</span>`:''}</div>
+          <div class="fighter-stats"><span class="hp-txt">HP ${shownHp}/${e.maxHp}</span>${e.block?`<span class="badge b-blk">🛡️${e.block}</span>`:''}</div>
+          <div class="status-row">${e.str?`<span class="st-badge st-str" title="攻撃力+${e.str}">力${e.str}</span>`:''}${e.vuln?`<span class="st-badge st-vuln" title="弱体${e.vuln}（受けるダメージ1.5倍）">弱${e.vuln}</span>`:''}${e.weak?`<span class="st-badge st-weak" title="脱力${e.weak}（与えるダメージ減少）">脱${e.weak}</span>`:''}${e.burn?`<span class="st-badge st-burn" title="燃焼${e.burn}">燃${e.burn}</span>`:''}${e.poison?`<span class="st-badge st-poison" title="毒${e.poison}">毒${e.poison}</span>`:''}${e.armor?`<span class="st-badge st-armor" title="装甲${e.armor}">装${e.armor}</span>`:''}${e.thorns?`<span class="st-badge st-thorns" title="とげ${e.thorns}">棘${e.thorns}</span>`:''}${e.phase===2?`<span class="st-badge st-true">真</span>`:''}</div>
         </div>
       </div>`;
     }).join('');
@@ -4260,7 +4378,8 @@ function render(){
         <div class="fighter-info" style="border-color:${p.color}">
           <div class="fighter-name"><span class="ally-dot" style="background:${p.color};display:inline-block"></span> ${esc(p.name)}${p.id===uid?'(自)':''}</div>
           <div class="hp-bar"><div class="hp-fill" style="width:${pct}%"></div></div>
-          <div class="fighter-stats"><span>HP ${p.hp}/${p.maxHp}</span><span class="badge b-blk">🛡️${p.block}</span><span class="badge b-eng">⚡${p.energy}/${p.maxEnergy}</span>${p.str?`<span class="badge b-str">💪${p.str}</span>`:''}${p.weak?`<span class="badge b-weak">脱力${p.weak}</span>`:''}<span>🃏${p.handCount}</span></div>
+          <div class="fighter-stats"><span class="hp-txt">HP ${p.hp}/${p.maxHp}</span><span class="badge b-blk">🛡️${p.block}</span><span class="badge b-eng">⚡${p.energy}/${p.maxEnergy}</span></div>
+          <div class="status-row">${p.str?`<span class="st-badge st-str" title="攻撃力+${p.str}">力${p.str}</span>`:''}${p.weak?`<span class="st-badge st-weak" title="脱力${p.weak}（与えるダメージ減少）">脱${p.weak}</span>`:''}<span class="st-badge st-hand" title="手札${p.handCount}枚">🃏${p.handCount}</span></div>
         </div>
       </div>`;
     }).join('');
@@ -4275,7 +4394,7 @@ function render(){
       else if(actingPs.length){ main=`✓ あなたは行動終了 — ${waitingNames}さんの行動待ち`; cls='waiting'; }
       else { main='敵のターン…'; cls='waiting'; }
       const chips = s.players.map(p=>{
-        const st = p.down ? '💤戦闘不能' : p.ended ? '✓終了' : '▶行動中';
+        const st = p.down ? '💤戦闘不能' : p.asleep ? '💤眠り中' : p.ended ? '✓終了' : '▶行動中';
         const c = (!p.down && !p.ended) ? 'acting' : 'done';
         return `<span class="ts-chip ${c}"><span class="ally-dot" style="background:${p.color}"></span>${esc(p.name)}${p.id===uid?'(自)':''} ${st} ⚡${p.energy}/${p.maxEnergy}</span>`;
       }).join('');
@@ -4296,7 +4415,7 @@ function render(){
       else $('targetHint').textContent = `「${selCs.name}」（⚡${selCs.cost}消費）をもう一度タップで発動！`;
     }else{
       $('targetHint').textContent = me && me.down ? '倒れています（戦闘終了後に復活）'
-        : me && me.ended ? '他のメンバーの行動終了を待っています…'
+        : me && me.ended ? '行動終了済み（味方にエネルギーをもらうと再行動できます）'
         : me ? `カードを選んで使おう（残りエネルギー ⚡${me.energy}/${me.maxEnergy}）` : '';
     }
     $('cancelSelBtn').classList.toggle('hidden', !selCs);
@@ -4365,7 +4484,8 @@ function render(){
     const done = me && me.rewardDone;
     $('rewardCardArea').classList.toggle('hidden', done);
     $('rewardDoneMsg').classList.toggle('hidden', !done);
-    $('rewardDoneMsg').textContent = 'あなたの報酬選択は完了しました。' + (isHost?'準備できたらマップへ進んでください。':'ホストがマップへ進めます。');
+    const rewardWaiting = s.players.filter(p=>!p.rewardDone).map(p=>esc(p.name));
+    $('rewardDoneMsg').textContent = 'あなたの報酬選択は完了しました。' + (rewardWaiting.length ? `${rewardWaiting.join('・')}さんの選択待ちです…` : (isHost?'全員選択完了！マップへ進んでください。':'全員選択完了！ホストがマップへ進めます。'));
     if(!done){
       $('rewardCards').innerHTML = (myPriv.rewardChoices||[]).map(cid=>
         renderCardHtml(cardStats(cid,false), {hasSup, attr:`data-rcid="${cid}"`})
@@ -4375,7 +4495,9 @@ function render(){
       });
     }
     $('toMapFromRewardBtn').classList.toggle('hidden', !isHost);
-    $('toMapFromRewardBtn').textContent = s.players.every(p=>p.rewardDone) ? 'マップへ進む' : 'マップへ進む（未選択の人がいます）';
+    const allRewardDone = s.players.every(p=>p.rewardDone);
+    $('toMapFromRewardBtn').disabled = !allRewardDone;
+    $('toMapFromRewardBtn').textContent = allRewardDone ? 'マップへ進む' : '全員の選択待ち…';
   }
   else if(s.phase === 'actClear' && s.actReward){
     showOnly('viewActClear');
@@ -4412,9 +4534,14 @@ function render(){
     if(!done && showUpgradePicker){
       const ups = (myPriv.deck||[]).filter(c=>!c.up);
       $('upgradeList').innerHTML = ups.map(c=>
-        renderCardHtml(cardStats(c.id,false), {hasSup, attr:`data-ucid="${c.uid}"`})
+        `<div class="upgrade-choice" data-ucid="${c.uid}" title="タップでこのカードを強化">
+          ${renderCardHtml(cardStats(c.id,false), {hasSup})}
+          <div class="upgrade-arrow">⬇ 強化すると ⬇</div>
+          ${renderCardHtml(cardStats(c.id,true), {hasSup})}
+          <button class="amber upgrade-btn">✨ このカードを強化</button>
+        </div>`
       ).join('') || '<span class="note">強化できるカードがありません</span>';
-      $('upgradeList').querySelectorAll('.gcard').forEach(el=>{
+      $('upgradeList').querySelectorAll('.upgrade-choice').forEach(el=>{
         el.onclick = ()=>{ showUpgradePicker=false; act({type:'restUpgrade', cardUid:el.dataset.ucid}); };
       });
     }
@@ -4485,6 +4612,9 @@ function render(){
   // 演出イベント再生（新しいバッチだけ・全プレイヤー共通）
   maybePlayFx(actual);
 
+  if(keepScrollY !== null && Math.abs(window.scrollY - keepScrollY) > 2){
+    window.scrollTo(0, keepScrollY);
+  }
   // デバッグ表示（?test=1 の時だけ）
   if(isTestMode){
     $('debugBox').classList.remove('hidden');
@@ -4614,7 +4744,7 @@ $('copyInviteBtn').onclick = ()=>{
 
 $('startBtn').onclick = ()=> act({type:'start'});
 $('restartBtn').onclick = ()=> act({type:'restart'});
-$('endTurnBtn').onclick = ()=>{ if(presentationLocked()) return; selectedCardIdx=null; act({type:'endTurn'}); };
+$('endTurnBtn').onclick = (e)=>{ if(presentationLocked()) return; selectedCardIdx=null; if(e.currentTarget) e.currentTarget.blur(); act({type:'endTurn'}); };
 $('cancelSelBtn').onclick = ()=>{ selectedCardIdx=null; render(); };
 $('skipRewardBtn').onclick = ()=> act({type:'pickReward', cardId:null});
 $('toMapFromRewardBtn').onclick = ()=> act({type:'toMap'});
@@ -4871,6 +5001,9 @@ window.__gameTest = {
   const __back = $('backLink');
   __back.textContent = '← ロビーに戻る';
   __back.href = 'index.html?lobby=' + __code + '&name=' + encodeURIComponent(myName) + '&host=' + (__host ? '1' : '0');
+  __back.style.cssText = 'position:static;display:inline-flex;align-items:center;background:#fff;color:#4c6ef5;border:1.5px solid #bac8ff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;box-shadow:none';
+  const __leave = $('leaveBtn');
+  if(__leave && __leave.parentNode){ const __grp = document.createElement('span'); __grp.style.cssText = 'display:inline-flex;gap:8px;align-items:center;margin-left:auto;flex:none'; __leave.parentNode.insertBefore(__grp, __leave); __grp.appendChild(__back); __grp.appendChild(__leave); }
 })();
 </script>
 </body>

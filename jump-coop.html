@@ -2101,6 +2101,9 @@ requestAnimationFrame(t => mainLoop(t, loopGen));
   if(__back){
     __back.textContent = '← ロビーに戻る';
     __back.href = backHref;
+    __back.style.cssText = 'position:static;display:inline-flex;align-items:center;background:#fff;color:#ff6b57;border:2px solid #ffd5ce;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap;box-shadow:none';
+    const __leave = $('leaveBtn');
+    if(__leave && __leave.parentNode){ const __grp=document.createElement('span'); __grp.style.cssText='display:inline-flex;gap:8px;align-items:center;margin-left:auto;flex:none'; __leave.parentNode.insertBefore(__grp, __leave); __grp.appendChild(__back); __grp.appendChild(__leave); }
   }
   const __homeBack = $('homeBackLink');
   if(__homeBack){

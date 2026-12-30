@@ -1230,8 +1230,9 @@ if(__host&&__go&&__seen!==__go){
 const __back=document.querySelector('a[href="index.html"]')||document.createElement('a');
 __back.textContent='\u2190 \u30ed\u30d3\u30fc\u306b\u623b\u308b';
 __back.href='index.html?lobby='+__code+'&name='+encodeURIComponent(myName)+'&host='+(__host?'1':'0');
-__back.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 3px 10px rgba(120,100,60,.25)';
-if(!__back.parentNode)document.body.appendChild(__back);
+__back.style.cssText='display:inline-flex;align-items:center;background:#fffdf7;color:#c73e2e;border:2px solid #e3d7bd;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap';
+const __leave=document.getElementById('leaveBtn');
+if(__leave&&__leave.parentNode){__leave.parentNode.style.flexWrap='wrap';const __grp=document.createElement('span');__grp.style.cssText='display:inline-flex;gap:8px;align-items:center;margin-left:auto;flex:none';__leave.parentNode.insertBefore(__grp,__leave);__grp.appendChild(__back);__grp.appendChild(__leave);}else if(!__back.parentNode)document.body.appendChild(__back);
 })();
 </script>
 </body>
